@@ -70,7 +70,7 @@ jobs:
             - name: Verify package contents
               run: |
                   yarn pack --dry-run --json > /tmp/pack.json
-                  for entry in dist/index.js dist/index.d.ts; do
+                  for entry in dist/index.js dist/index.d.ts dist/compiled/index.js dist/compiled/styles.css; do
                     if ! grep -q "\"location\":\"$entry\"" /tmp/pack.json; then
                       echo "::error::Packed tarball is missing $entry — refusing to publish"
                       exit 1

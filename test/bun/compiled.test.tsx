@@ -195,6 +195,40 @@ describe('@autoguru/overdrive/compiled', () => {
 		).toBe(true);
 	});
 
+	test('reaches the deep-import-only exports through compiled subpaths', async () => {
+		// Not on the main entry: `components/*`, `utils` and `styles` only.
+		const { DataTable, ModalFooter } = await import(
+			'@autoguru/overdrive/compiled/components'
+		);
+		const { isBrowser, mergeRefs } = await import(
+			'@autoguru/overdrive/compiled/utils'
+		);
+		const { darkSurface, LAYER_ORDER } = await import(
+			'@autoguru/overdrive/compiled/styles'
+		);
+
+		const html = renderToString(
+			<OverdriveProvider>
+				<DataTable aria-label="Fleet" columnTemplate="1fr">
+					<span>Cell</span>
+				</DataTable>
+				<ModalFooter primaryLabel="Save" />
+			</OverdriveProvider>,
+		);
+		const dataTable = elementsIn(html)
+			.filter(({ component }) => component === 'data-table')
+			.flatMap(({ classNames }) => classNames.flatMap(rulesFor))
+			.join('\n');
+		expect(dataTable).toMatch(/outline:\s*2px solid var\(--od-/);
+		expect(dataTable).toContain('animation-timeline');
+		expect(html).toMatch(/<button[^>]*>[^]*Save[^]*<\/button>/);
+
+		expect(isBrowser).toBe(false);
+		expect(typeof mergeRefs).toBe('function');
+		expect(LAYER_ORDER).toBe('ag, reset, theme, styleprops, component, util');
+		expect(rulesFor(darkSurface).join('\n')).toContain('--od-');
+	});
+
 	test('ships no runtime style() calls from @vanilla-extract/css', () => {
 		const dir = dirname(entryPath);
 		const offenders = readdirSync(dir, {

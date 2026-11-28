@@ -96,14 +96,26 @@ import { flatRedTheme } from '@autoguru/overdrive/compiled/themes';
 
 - `@autoguru/overdrive/compiled` has the same exports and types as
   `@autoguru/overdrive`. Themes are on `@autoguru/overdrive/compiled/themes`.
+- A few public exports are not on the main entry, only on deep imports. Their
+  compiled versions are on `@autoguru/overdrive/compiled/components` (adds
+  `DataTable` and `ModalFooter`), `@autoguru/overdrive/compiled/styles` (adds
+  `darkSurface` and `LAYER_ORDER`) and `@autoguru/overdrive/compiled/utils`
+  (adds `isBrowser`, `mergeRefs`, `setRef` and the other utilities).
+- Other deep imports, such as `components/*`, `styles/*`, `themes/*`, `hooks` or
+  `utils/*`, are not compiled. Import the same names from
+  `@autoguru/overdrive/compiled` or one of the subpaths above instead.
 - `styles.css` holds every component, theme and token rule, ordered by the same
   CSS cascade layers. The `od-` token variables and `colorOverrides` work as
   they do on the main entry.
 - Nothing touches `window` or `document` at import, so it renders on the server.
-- Pick one entry per app. Class names differ between the two, so mixing them
-  ships the styles twice.
-- Deep imports such as `components/*` or `styles/*` are not compiled; import
-  from the entry instead.
+- Pick one entry per app. Class names differ between the two, so loading both
+  ships about 316 KB of CSS twice, and both define the global `:root` tokens.
+- Each entry has its own React contexts. Every React tree needs an
+  `OverdriveProvider` from the same entry as its components; a component under
+  the other entry's provider throws "You haven't used an `<OverdriveProvider>`".
+- If you embed compiled components beside a host that uses the main entry,
+  consider `noBodyLevelTheming` on your provider, so the two providers don't
+  both set the theme class on `document.body`.
 
 ## Thanks
 
