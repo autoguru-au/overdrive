@@ -35,12 +35,41 @@ const css = readFileSync(cssPath, 'utf8');
 const escapeRegExp = (value: string) =>
 	value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
-/** Declaration blocks of the rules whose selector names the class. */
+/** Every rule block at any depth, with its selector and its raw body. */
+const blocks = (source: string) => {
+	const found: { selector: string; body: string }[] = [];
+	const open: { selector: string; start: number }[] = [];
+	let selectorStart = 0;
+	for (let index = 0; index < source.length; index++) {
+		const char = source[index];
+		if (char === '{') {
+			open.push({
+				selector: source.slice(selectorStart, index).trim(),
+				start: index + 1,
+			});
+			selectorStart = index + 1;
+		} else if (char === '}') {
+			const block = open.pop();
+			if (block)
+				found.push({
+					selector: block.selector,
+					body: source.slice(block.start, index),
+				});
+			selectorStart = index + 1;
+		} else if (char === ';') {
+			selectorStart = index + 1;
+		}
+	}
+	return found;
+};
+const cssBlocks = blocks(css);
+
+/** Bodies (nested rules included) of the blocks whose selector names the class. */
 const rulesFor = (className: string) => {
 	const selector = new RegExp(`\\.${escapeRegExp(className)}(?![\\w-])`);
-	return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-		.filter(([, selectors]) => selector.test(selectors))
-		.map(([, , declarations]) => declarations);
+	return cssBlocks
+		.filter((block) => selector.test(block.selector))
+		.map((block) => block.body);
 };
 
 /** The tag, od component and class list of every element with classes. */
@@ -138,7 +167,7 @@ describe('@autoguru/overdrive/compiled', () => {
 		expect(stylesheet('fonts.css')).toContain('@font-face');
 	});
 
-	test('applies colorOverrides as inline od- variables', () => {
+	test('applies colorOverrides through variables the emitted CSS reads', () => {
 		const html = renderToString(
 			<OverdriveProvider
 				colorOverrides={{ primaryBackground: '#FF0000' }}
@@ -146,7 +175,20 @@ describe('@autoguru/overdrive/compiled', () => {
 				<Button variant="primary">Brand</Button>
 			</OverdriveProvider>,
 		);
-		expect(html).toMatch(/style="[^"]*--od-[^:"]+:#FF0000/i);
+		const overridden = [...html.matchAll(/(--od-[\w-]+):#FF0000/gi)].map(
+			([, name]) => name,
+		);
+		expect(overridden.length).toBeGreaterThan(0);
+
+		const buttonDeclarations = elementsIn(html)
+			.filter(({ tag }) => tag === 'button')
+			.flatMap(({ classNames }) => classNames.flatMap(rulesFor))
+			.join('\n');
+		expect(
+			overridden.some((name) =>
+				new RegExp(`var\\(${name}[,)]`).test(buttonDeclarations),
+			),
+		).toBe(true);
 	});
 
 	test('ships no runtime style() calls from @vanilla-extract/css', () => {
