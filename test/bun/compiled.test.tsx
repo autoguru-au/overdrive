@@ -126,6 +126,10 @@ describe('@autoguru/overdrive/compiled', () => {
 		expect(declarationsOf('badge')).toContain(
 			'--od-typography-size-2-font-size',
 		);
+		// Compound variant (colour green, not inverted) sets the success colours
+		expect(declarationsOf('badge')).toContain(
+			'--od-colours-intent-success-background-standard',
+		);
 		// Recipe with compound variants (primary Button, matched by its tag)
 		expect(declarationsOf('button')).toContain('--od-');
 	});
