@@ -72,6 +72,39 @@ You can also customise the theme colours using the provider props:
 </OverdriveProvider>
 ```
 
+## Precompiled CSS entry
+
+`@autoguru/overdrive` ships vanilla-extract style files that compile in your
+bundler, so it needs the vanilla-extract plugin for webpack, Vite or Next. If
+your bundler or test runner has no such plugin (Bun, `bun test`, Rolldown,
+rspack, esbuild), import from `@autoguru/overdrive/compiled` instead. Its styles
+were compiled when Overdrive was built: the JavaScript only holds class names,
+and the CSS is in plain stylesheets you import once at the root of your app.
+
+```jsx
+import '@autoguru/overdrive/compiled/reset.css'; // optional, as styles/global/reset.css
+import '@autoguru/overdrive/compiled/fonts.css'; // optional, as styles/global/fonts.css
+import '@autoguru/overdrive/compiled/styles.css';
+
+import { OverdriveProvider, Button } from '@autoguru/overdrive/compiled';
+import { flatRedTheme } from '@autoguru/overdrive/compiled/themes';
+
+<OverdriveProvider theme={flatRedTheme}>
+  <Button variant="primary">Hello World</Button>
+</OverdriveProvider>;
+```
+
+- `@autoguru/overdrive/compiled` has the same exports and types as
+  `@autoguru/overdrive`. Themes are on `@autoguru/overdrive/compiled/themes`.
+- `styles.css` holds every component, theme and token rule, ordered by the same
+  CSS cascade layers. The `od-` token variables and `colorOverrides` work as
+  they do on the main entry.
+- Nothing touches `window` or `document` at import, so it renders on the server.
+- Pick one entry per app. Class names differ between the two, so mixing them
+  ships the styles twice.
+- Deep imports such as `components/*` or `styles/*` are not compiled; import
+  from the entry instead.
+
 ## Thanks
 
 [Chromatic](https://www.chromatic.com) for providing visual regression testing.

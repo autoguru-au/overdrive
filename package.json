@@ -11,6 +11,17 @@
 			"default": "./dist/index.js"
 		},
 		"./package.json": "./package.json",
+		"./compiled": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/compiled/index.js"
+		},
+		"./compiled/themes": {
+			"types": "./dist/themes/index.d.ts",
+			"default": "./dist/compiled/themes/index.js"
+		},
+		"./compiled/styles.css": "./dist/compiled/styles.css",
+		"./compiled/reset.css": "./dist/compiled/reset.css",
+		"./compiled/fonts.css": "./dist/compiled/fonts.css",
 		"./components/*": {
 			"types": "./dist/components/*/index.d.ts",
 			"default": "./dist/components/*/index.js"
@@ -91,7 +102,9 @@
 		"./dist/**/*.css.js",
 		"./lib/**/*.css.ts",
 		"./lib/hooks/**/*",
-		"./dist/hooks/**/*"
+		"./dist/hooks/**/*",
+		"./dist/compiled/*.css",
+		"./dist/compiled/hooks/**/*"
 	],
 	"files": [
 		"dist"
@@ -102,7 +115,8 @@
 	},
 	"scripts": {
 		"analyse": "vite build --config vite-analyse.config.ts",
-		"build": "babel lib --out-dir dist --extensions '.ts,.tsx,.css' --ignore 'lib/stories,lib/test,lib/**/*.spec.tsx,lib/**/*.stories.tsx'",
+		"build": "babel lib --out-dir dist --extensions '.ts,.tsx,.css' --ignore 'lib/stories,lib/test,lib/**/*.spec.tsx,lib/**/*.stories.tsx' && yarn run build:compiled",
+		"build:compiled": "rolldown -c rolldown.config.ts",
 		"chromatic": "chromatic test --exit-zero-on-changes --build-script-name storybook:build",
 		"copy:public": "node scripts/copyPublic.js",
 		"check-deps": "npx npm-check-updates@latest --interactive --format group",
@@ -119,6 +133,7 @@
 		"storybook:build": "storybook build",
 		"test": "vitest --project=unit-tests",
 		"test:ci": "yarn vitest run --no-cache --coverage --project=unit-tests",
+		"test:compiled": "bun test ./test/bun",
 		"test:a11y": "vitest run --coverage --project=storybook",
 		"typeEmit": "tsc -p tsconfig.dist.json --emitDeclarationOnly",
 		"watch": "tsc --watch",
@@ -174,6 +189,7 @@
 		"@vanilla-extract/css": "1.17.4",
 		"@vanilla-extract/dynamic": "2.1.5",
 		"@vanilla-extract/recipes": "0.5.7",
+		"@vanilla-extract/rollup-plugin": "1.5.4",
 		"@vanilla-extract/sprinkles": "1.6.5",
 		"@vanilla-extract/vite-plugin": "5.1.1",
 		"@vanilla-extract/webpack-plugin": "2.3.22",
@@ -218,6 +234,7 @@
 		"react-stately": "3.51.0",
 		"react-swipeable": "7.0.2",
 		"remark-gfm": "^4.0.0",
+		"rolldown": "1.3.4",
 		"rollup-plugin-visualizer": "6.0.5",
 		"storybook": "9.1.21",
 		"storybook-addon-tag-badges": "2.0.3",

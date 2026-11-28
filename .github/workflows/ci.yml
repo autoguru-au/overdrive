@@ -72,6 +72,37 @@ jobs:
               with:
                   token: ${{ secrets.CODECOV }}
 
+    # Proves @autoguru/overdrive/compiled works with no vanilla-extract plugin.
+    # Bun is used only here; drop this job to stop testing that entry in Bun.
+    compiled_entry:
+        name: Compiled entry (Bun)
+        needs: setup
+        runs-on: ubuntu-latest
+        env:
+            TZ: Australia/Brisbane
+            CI: true
+        steps:
+            - uses: actions/checkout@main
+
+            - name: Setup Node ${{ needs.setup.outputs.node_version }}
+              uses: actions/setup-node@main
+              with:
+                  node-version: ${{ needs.setup.outputs.node_version }}
+                  cache: 'yarn'
+
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: 1.3.5
+
+            - name: Yarn install
+              run: yarn --immutable
+
+            - name: Build compiled entry
+              run: yarn build:compiled
+
+            - name: Test compiled entry
+              run: yarn test:compiled
+
     visual_test:
         name: Visual changes
         needs: setup
