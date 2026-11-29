@@ -33,12 +33,36 @@ const dropChunks = {
 	},
 };
 
+/**
+ * Vite leaves a `/* empty css *\/` comment where a module imported a stylesheet,
+ * and places it in a racy order. Strip it so the output is reproducible.
+ */
+const stripEmptyCssComments = {
+	name: 'strip-empty-css-comments',
+	// After Vite's CSS plugin, which writes the comments in generateBundle.
+	enforce: 'post',
+	generateBundle(_options, bundle) {
+		for (const output of Object.values(bundle)) {
+			if (output.type === 'chunk') {
+				output.code = output.code.replaceAll(
+					/^\/\* empty css\s*\*\/\n?/gm,
+					'',
+				);
+			}
+		}
+	},
+};
+
 const buildCompiled = ({ entry, cssFileName, emptyOutDir, plugins = [] }) =>
 	build({
 		configFile: false,
 		logLevel: 'warn',
 		publicDir: false,
-		plugins: [vanillaExtractPlugin({ identifiers: 'short' }), ...plugins],
+		plugins: [
+			vanillaExtractPlugin({ identifiers: 'short' }),
+			stripEmptyCssComments,
+			...plugins,
+		],
 		// The Babel build uses the automatic runtime; tsconfig's `jsx` is classic.
 		esbuild: { jsx: 'automatic' },
 		build: {

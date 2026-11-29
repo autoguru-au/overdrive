@@ -80,6 +80,8 @@ your bundler or test runner has no such plugin (Bun, `bun test`, Rolldown,
 rspack, esbuild), import from `@autoguru/overdrive/compiled` instead. Its styles
 were compiled when Overdrive was built: the JavaScript only holds class names,
 and the CSS is in plain stylesheets you import once at the root of your app.
+Rolldown 1.x no longer bundles CSS, so with plain Rolldown load `styles.css`
+outside the bundle, with a `<link>` or a copy step.
 
 ```jsx
 import '@autoguru/overdrive/compiled/reset.css'; // optional, as styles/global/reset.css
@@ -100,10 +102,16 @@ import { flatRedTheme } from '@autoguru/overdrive/compiled/themes';
   compiled versions are on `@autoguru/overdrive/compiled/components` (adds
   `DataTable` and `ModalFooter`), `@autoguru/overdrive/compiled/styles` (adds
   `darkSurface` and `LAYER_ORDER`) and `@autoguru/overdrive/compiled/utils`
-  (adds `isBrowser`, `mergeRefs`, `setRef` and the other utilities).
+  (adds the utils index, such as `isBrowser`, `mergeRefs` and `setRef`).
 - Other deep imports, such as `components/*`, `styles/*`, `themes/*`, `hooks` or
-  `utils/*`, are not compiled. Import the same names from
-  `@autoguru/overdrive/compiled` or one of the subpaths above instead.
+  `utils/*`, are not compiled. Most of their names are also on
+  `@autoguru/overdrive/compiled` or one of the subpaths above, so import them
+  from there. Names only on other deep paths have no compiled version, for
+  example `HintText`, `Popover`, `PopoverTrigger`, `EAlignment`,
+  `useRadioContext`, `dataAttrs`, the `themes/makeTheme` breakpoint helpers and
+  the `utils/dateFormat` and `utils/number` helpers. Vanilla-extract authoring
+  helpers, such as `responsiveStyle`, `focusOutline`, the layer names and the
+  sprinkles internals, need a vanilla-extract plugin by nature.
 - `styles.css` holds every component, theme and token rule, ordered by the same
   CSS cascade layers. The `od-` token variables and `colorOverrides` work as
   they do on the main entry.
