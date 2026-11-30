@@ -543,6 +543,13 @@ const intentTableArgs: IntentTableArgs = {
 	],
 };
 
+/* The intent stories take table copy as args, not TableRow props. */
+const intentControls = {
+	controls: {
+		include: ['assetHeading', 'statusHeading', 'amountHeading', 'rows'],
+	},
+};
+
 const INTENT_STRIPE = '[data-od-component="intent-stripe"]';
 const DATA_INTENT = 'data-intent';
 
@@ -558,6 +565,7 @@ const firstVisibleStripes = (row: HTMLElement) =>
  * never the only signal.
  */
 export const Intents: StoryObj<IntentTableArgs> = {
+	parameters: intentControls,
 	args: intentTableArgs,
 	render: (args) => <IntentTable {...args} />,
 };
@@ -567,6 +575,7 @@ export const Intents: StoryObj<IntentTableArgs> = {
  * The stripe stretches with the row and still takes no space of its own.
  */
 export const IntentLongCopy: StoryObj<IntentTableArgs> = {
+	parameters: intentControls,
 	args: {
 		assetHeading: 'Fahrzeug',
 		statusHeading: 'Wartungsstatus',
@@ -604,12 +613,12 @@ export const IntentLongCopy: StoryObj<IntentTableArgs> = {
 
 /**
  * Interaction Test: the accent sits in the first cell only, at its
- * inline-start edge and full height, is mirrored to `data-intent`, and leaves
- * a plain row untouched.
+ * inline-start edge and full height, paints a distinct colour per intent, is
+ * mirrored to `data-intent`, and leaves a plain row untouched.
  */
 export const IntentInteractionTest: StoryObj<IntentTableArgs> = {
 	tags: ['test', '!autodocs', 'skip-themes'],
-	parameters: { chromatic: { disable: true } },
+	parameters: { ...intentControls, chromatic: { disable: true } },
 	args: intentTableArgs,
 	render: (args) => <IntentTable {...args} />,
 	play: async ({ args, canvasElement, step }) => {
@@ -651,22 +660,32 @@ export const IntentInteractionTest: StoryObj<IntentTableArgs> = {
 				const cellBox = cell.getBoundingClientRect();
 				const stripeBox = stripe.getBoundingClientRect();
 
+				// An absolute 100% height fills the padding box, which stops
+				// above the cell's bottom border.
+				const paddingBoxHeight =
+					cellBox.height -
+					Number.parseFloat(getComputedStyle(cell).borderBottomWidth);
+
 				await expect(stripeBox.left).toBeCloseTo(cellBox.left, 1);
 				await expect(stripeBox.top).toBeCloseTo(cellBox.top, 1);
-				await expect(stripeBox.height).toBeCloseTo(
-					cell.clientHeight,
-					1,
-				);
+				await expect(stripeBox.height).toBeCloseTo(paddingBoxHeight, 1);
 				await expect(stripeBox.width).toBeGreaterThan(0);
 			},
 		);
 
-		await step('the status is also written as text', async () => {
-			for (const [index, row] of bodyRows.entries()) {
-				await expect(
-					within(row).getAllByText(args.rows[index].status)[0],
-				).toBeVisible();
+		await step('each intent paints its own colour', async () => {
+			const colours = bodyRows
+				.filter((_, index) => args.rows[index].intent)
+				.map(
+					(row) =>
+						getComputedStyle(firstVisibleStripes(row)[0])
+							.backgroundColor,
+				);
+
+			for (const colour of colours) {
+				await expect(colour).not.toBe('rgba(0, 0, 0, 0)');
 			}
+			await expect(new Set(colours).size).toBe(colours.length);
 		});
 	},
 };
@@ -714,11 +733,17 @@ const boxesOf = (elements: HTMLElement[]) =>
 
 /**
  * Zero layout shift: the table, every cell and the text inside it keep the
- * same box while the rows go from no intent through each of the four.
+ * same box while the rows go from no intent through each of the four and back
+ * to none.
  */
 export const IntentNoLayoutShift: StoryObj<IntentLayoutArgs> = {
 	tags: ['test', '!autodocs', 'skip-themes'],
-	parameters: { chromatic: { disable: true } },
+	parameters: {
+		controls: {
+			include: [...intentControls.controls.include, 'nextIntentLabel'],
+		},
+		chromatic: { disable: true },
+	},
 	args: {
 		...intentTableArgs,
 		rows: intentTableArgs.rows.slice(0, 2),
@@ -737,12 +762,15 @@ export const IntentNoLayoutShift: StoryObj<IntentLayoutArgs> = {
 		};
 		const before = measured();
 
-		for (const intent of intentCycle.slice(1)) {
-			await step(`${intent} keeps every box`, async () => {
+		// Each click moves to the next intent, wrapping back to none at the end.
+		for (const intent of [...intentCycle.slice(1), intentCycle[0]]) {
+			await step(`${intent ?? 'no intent'} keeps every box`, async () => {
 				await userEvent.click(canvas.getAllByRole('button')[0]);
 				const rows = within(table).getAllByRole('row').slice(1);
 				for (const row of rows) {
-					await expect(row).toHaveAttribute(DATA_INTENT, intent);
+					await (intent
+						? expect(row).toHaveAttribute(DATA_INTENT, intent)
+						: expect(row).not.toHaveAttribute(DATA_INTENT));
 				}
 				await expect(measured()).toEqual(before);
 			});

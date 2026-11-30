@@ -30,8 +30,9 @@ export interface TableRowContext {
 	hover?: boolean;
 
 	/**
-	 * The row's intent accent. When set, the row's first `TableCell` paints
-	 * an `IntentStripe` of this intent along its inline-start edge.
+	 * The row's intent accent. When set, every `TableCell` of the row renders
+	 * an `IntentStripe` of this intent along its inline-start edge, and CSS
+	 * shows only the one in the row's first cell.
 	 */
 	intent?: IntentStripeProps['intent'];
 }

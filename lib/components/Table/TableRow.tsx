@@ -24,16 +24,20 @@ export interface TableRowProps extends TestIdProp {
 
 	/**
 	 * Opt-in intent accent. Paints an `IntentStripe` of this intent along the
-	 * inline-start edge of the row's first `TableCell` (the left edge in
-	 * left-to-right text, the right edge in right-to-left), and mirrors the
-	 * value to `data-intent` on the `<tr>` for styling. Omit it for a plain
-	 * row.
+	 * inline-start edge of the row's first cell (the left edge in left-to-right
+	 * text, the right edge in right-to-left), and mirrors the value to
+	 * `data-intent` on the `<tr>` for styling. Omit it for a plain row.
 	 *
-	 * The stripe is decorative: it has no accessible name and colour alone does
-	 * not carry meaning, so put the status the intent stands for in one of the
-	 * row's cells as text too. It is absolutely positioned, so it takes no space
-	 * and moves nothing when the intent changes; it sits inside the first
-	 * cell's padding, so give that cell some inline padding.
+	 * The first cell must be a `TableCell`: a row that starts with a
+	 * `TableHeadCell` or any other element shows no stripe, though
+	 * `data-intent` is still set.
+	 *
+	 * The stripe is decorative: it has no accessible name, and Windows forced
+	 * colours mode does not paint it. Colour alone must not carry meaning, so
+	 * put the status the intent stands for in one of the row's cells as text
+	 * too. It is absolutely positioned, so it takes no space and moves nothing
+	 * when the intent changes. It sits inside the first cell's padding, so with
+	 * `padding="none"` it covers the start of that cell's content.
 	 *
 	 * @example
 	 * <TableRow intent="danger">
