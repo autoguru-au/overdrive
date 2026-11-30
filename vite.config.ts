@@ -67,6 +67,8 @@ export default defineConfig({
 					environment: 'jsdom',
 					globals: true,
 					name: 'unit-tests',
+					// Bun runs these against the built compiled entry.
+					exclude: [...configDefaults.exclude, 'test/bun/**'],
 					setupFiles: ['lib/test/vitest.setup.ts'],
 				},
 			},

@@ -11,6 +11,29 @@
 			"default": "./dist/index.js"
 		},
 		"./package.json": "./package.json",
+		"./compiled": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/compiled/index.js"
+		},
+		"./compiled/themes": {
+			"types": "./dist/themes/index.d.ts",
+			"default": "./dist/compiled/themes/index.js"
+		},
+		"./compiled/components": {
+			"types": "./dist/components/index.d.ts",
+			"default": "./dist/compiled/components/index.js"
+		},
+		"./compiled/styles": {
+			"types": "./dist/styles/index.d.ts",
+			"default": "./dist/compiled/styles/index.js"
+		},
+		"./compiled/utils": {
+			"types": "./dist/utils/index.d.ts",
+			"default": "./dist/compiled/utils/index.js"
+		},
+		"./compiled/styles.css": "./dist/compiled/styles.css",
+		"./compiled/reset.css": "./dist/compiled/reset.css",
+		"./compiled/fonts.css": "./dist/compiled/fonts.css",
 		"./components/*": {
 			"types": "./dist/components/*/index.d.ts",
 			"default": "./dist/components/*/index.js"
@@ -91,7 +114,9 @@
 		"./dist/**/*.css.js",
 		"./lib/**/*.css.ts",
 		"./lib/hooks/**/*",
-		"./dist/hooks/**/*"
+		"./dist/hooks/**/*",
+		"./dist/compiled/*.css",
+		"./dist/compiled/hooks/**/*"
 	],
 	"files": [
 		"dist"
@@ -102,7 +127,8 @@
 	},
 	"scripts": {
 		"analyse": "vite build --config vite-analyse.config.ts",
-		"build": "babel lib --out-dir dist --extensions '.ts,.tsx,.css' --ignore 'lib/stories,lib/test,lib/**/*.spec.tsx,lib/**/*.stories.tsx'",
+		"build": "babel lib --out-dir dist --extensions '.ts,.tsx,.css' --ignore 'lib/stories,lib/test,lib/**/*.spec.tsx,lib/**/*.stories.tsx' && yarn run build:compiled",
+		"build:compiled": "node scripts/buildCompiled.mjs",
 		"chromatic": "chromatic test --exit-zero-on-changes --build-script-name storybook:build",
 		"copy:public": "node scripts/copyPublic.js",
 		"check-deps": "npx npm-check-updates@latest --interactive --format group",
@@ -119,6 +145,7 @@
 		"storybook:build": "storybook build",
 		"test": "vitest --project=unit-tests",
 		"test:ci": "yarn vitest run --no-cache --coverage --project=unit-tests",
+		"test:compiled": "bun test ./test/bun",
 		"test:a11y": "vitest run --coverage --project=storybook",
 		"typeEmit": "tsc -p tsconfig.dist.json --emitDeclarationOnly",
 		"watch": "tsc --watch",

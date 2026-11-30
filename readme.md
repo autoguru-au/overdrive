@@ -72,6 +72,59 @@ You can also customise the theme colours using the provider props:
 </OverdriveProvider>
 ```
 
+## Precompiled CSS entry
+
+`@autoguru/overdrive` ships vanilla-extract style files that compile in your
+bundler, so it needs the vanilla-extract plugin for webpack, Vite or Next. If
+your bundler or test runner has no such plugin (Bun, `bun test`, Rolldown,
+rspack, esbuild), import from `@autoguru/overdrive/compiled` instead. Its styles
+were compiled when Overdrive was built: the JavaScript only holds class names,
+and the CSS is in plain stylesheets you import once at the root of your app.
+Rolldown 1.x no longer bundles CSS, so with plain Rolldown load `styles.css`
+outside the bundle, with a `<link>` or a copy step.
+
+```jsx
+import '@autoguru/overdrive/compiled/reset.css'; // optional, as styles/global/reset.css
+import '@autoguru/overdrive/compiled/fonts.css'; // optional, as styles/global/fonts.css
+import '@autoguru/overdrive/compiled/styles.css';
+
+import { OverdriveProvider, Button } from '@autoguru/overdrive/compiled';
+import { flatRedTheme } from '@autoguru/overdrive/compiled/themes';
+
+<OverdriveProvider theme={flatRedTheme}>
+  <Button variant="primary">Hello World</Button>
+</OverdriveProvider>;
+```
+
+- `@autoguru/overdrive/compiled` has the same exports and types as
+  `@autoguru/overdrive`. Themes are on `@autoguru/overdrive/compiled/themes`.
+- A few public exports are not on the main entry, only on deep imports. Their
+  compiled versions are on `@autoguru/overdrive/compiled/components` (adds
+  `DataTable` and `ModalFooter`), `@autoguru/overdrive/compiled/styles` (adds
+  `darkSurface` and `LAYER_ORDER`) and `@autoguru/overdrive/compiled/utils`
+  (adds the utils index, such as `isBrowser`, `mergeRefs` and `setRef`).
+- Other deep imports, such as `components/*`, `styles/*`, `themes/*`, `hooks` or
+  `utils/*`, are not compiled. Most of their names are also on
+  `@autoguru/overdrive/compiled` or one of the subpaths above, so import them
+  from there. Names only on other deep paths have no compiled version, for
+  example `HintText`, `Popover`, `PopoverTrigger`, `EAlignment`,
+  `useRadioContext`, `dataAttrs`, the `themes/makeTheme` breakpoint helpers and
+  the `utils/dateFormat` and `utils/number` helpers. Vanilla-extract authoring
+  helpers, such as `responsiveStyle`, `focusOutline`, the layer names and the
+  sprinkles internals, need a vanilla-extract plugin by nature.
+- `styles.css` holds every component, theme and token rule, ordered by the same
+  CSS cascade layers. The `od-` token variables and `colorOverrides` work as
+  they do on the main entry.
+- Nothing touches `window` or `document` at import, so it renders on the server.
+- Pick one entry per app. Class names differ between the two, so loading both
+  ships about 316 KB of CSS twice, and both define the global `:root` tokens.
+- Each entry has its own React contexts. Every React tree needs an
+  `OverdriveProvider` from the same entry as its components; a component under
+  the other entry's provider throws "You haven't used an `<OverdriveProvider>`".
+- If you embed compiled components beside a host that uses the main entry,
+  consider `noBodyLevelTheming` on your provider, so the two providers don't
+  both set the theme class on `document.body`.
+
 ## Thanks
 
 [Chromatic](https://www.chromatic.com) for providing visual regression testing.
