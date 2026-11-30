@@ -37,7 +37,8 @@ system. Use MUST/SHOULD/NEVER to guide decisions.
 `bun.lock` and rewrites it on `bun install`.
 
 ```bash
-bun install                   # Install dependencies (Bun 1.4.5+)
+bun ci                        # Install dependencies from bun.lock (Bun 1.4.5+; fails cleanly on older Bun)
+bun install                   # Only when changing dependencies
 bun run test run ComponentName # Run specific component tests (not `bun test`)
 bun run format                # Format the project consistently
 bun run lint                  # Run ESLint and TypeScript checks

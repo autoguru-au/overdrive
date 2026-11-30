@@ -575,7 +575,7 @@ Once DoD 1-4 hold, hand W4-P4 a checklist: delete (1) `colours` + `intent` + leg
 Product-owner requirement (applies to all wave files). One shared checklist — do **not** duplicate per batch. Runnable by an agent in the MFE monorepo at `/Users/timamehro/grit/github.com/autoguru/mfe` (single `bun.lock`, **mfe is bun-managed** — `bun run overdrive:local`, not `yarn` — manual overdrive bumps, local-link via `.scripts/copy-overdrive.js`; the mfe repo-wide type-check is `bun run lint:tsgo`).
 
 > **Two verified procedure corrections (2026-07-07, from the `cded6390` pre-publish A/B):**
-> (a) **`.scripts/copy-overdrive.js` runs `bun run build` only (Babel) and never refreshes `.d.ts`.** A meaningful type-level check requires first running `bun run typeEmit` in overdrive and syncing the freshly-emitted `.d.ts` into the linked `node_modules/@autoguru/overdrive` — otherwise step 1's type-check silently type-checks against a **stale** `.d.ts`. (Filed as a future fix for `copy-overdrive.js` itself.)
+> (a) **`.scripts/copy-overdrive.js` runs `yarn build` only (Babel) and never refreshes `.d.ts`.** A meaningful type-level check requires first running `bun run typeEmit` in overdrive and syncing the freshly-emitted `.d.ts` into the linked `node_modules/@autoguru/overdrive` — otherwise step 1's type-check silently type-checks against a **stale** `.d.ts`. (Filed as a future fix for `copy-overdrive.js` itself.)
 > (b) **turbo's task cache is insensitive to `node_modules` swaps.** The repo-wide type-check MUST be invoked with `--force` — `./node_modules/.bin/turbo run lint:mfe --force` — or turbo replays a stale cached log and reports a **false PASS** even when the linked build changed.
 
 1. **Pre-publish smoke (local link, before the Version Packages PR merges):**
