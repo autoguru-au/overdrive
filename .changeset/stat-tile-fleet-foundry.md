@@ -1,0 +1,27 @@
+---
+'@autoguru/overdrive': minor
+---
+
+Add `StatTile`, a tile for one figure with its name: a count, a total, an
+average.
+
+- `label` and `value` are required. `value` arrives already formatted for the
+  user's locale and asks the font for tabular figures. Every word arrives
+  through props, so the component holds no copy to translate.
+- `unit` sits after the value, a space apart, in smaller type.
+- `delta` shows how the figure changed: `trend` (`up`, `down` or `flat`) points
+  the arrow and `tone` (`positive`, `negative` or `neutral`, the default) picks
+  the colour. They are separate because a falling cost is good news. The arrow
+  is hidden from assistive technology, so `delta.text` carries the meaning.
+- `caption` is a line of supporting copy.
+- One line each is reserved for the delta and the caption whether or not they
+  are passed, so the tile is the same size either way while each fits on one
+  line. There is no loading prop: pass a placeholder as `value` and the tile
+  stays still when the figure arrives.
+- `as` is `div` (default), a group named by its label, or `li` for a tile in a
+  list of figures.
+
+Additive: a net-new component that uses semantic tokens only. Until it is added
+to the barrels it is reachable at `@autoguru/overdrive/components/StatTile`
+only, and is not part of `@autoguru/overdrive/compiled`. Nothing existing
+changes.
