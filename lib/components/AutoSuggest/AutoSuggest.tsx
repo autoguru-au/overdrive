@@ -129,7 +129,9 @@ export interface AutoSuggestProps<PayloadType>
 	 *
 	 * A string is still forwarded to the input as the native `lang` attribute.
 	 * It is one or the other: with an object the input gets no `lang`
-	 * attribute, so set the language on an ancestor element instead.
+	 * attribute. Set the language on the document root instead. A wrapper
+	 * around the field is not enough, because the suggestion flyout and the
+	 * full-screen view render in a portal outside it.
 	 */
 	lang?: AutoSuggestLang;
 
