@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { type ComponentProps } from 'react';
+import { expect } from 'storybook/test';
 
 import { Box } from '../Box/Box';
 
@@ -79,4 +80,48 @@ export const StandardAllIntents: Story = {
 			<MyStripe {...args} intent="information" />
 		</Box>
 	),
+};
+
+const stripeIn = (container: HTMLElement) =>
+	container.querySelector<HTMLElement>(
+		'[data-od-component="intent-stripe"]',
+	)!;
+
+/**
+ * Regression guard: the stripe sits on the inline-start edge. That is the left
+ * edge in left-to-right text, exactly where the old `left: 0` put it, and the
+ * right edge in right-to-left text.
+ */
+export const InlineStartEdge: Story = {
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disable: true } },
+	args: {
+		intent: 'information',
+	},
+	render: (args) => (
+		<Box display="flex" flexDirection="column" gap="6" width="full">
+			<Box position="relative" padding="6" overflow="hidden" dir="ltr">
+				<IntentStripe {...args} />
+			</Box>
+			<Box position="relative" padding="6" overflow="hidden" dir="rtl">
+				<IntentStripe {...args} />
+			</Box>
+		</Box>
+	),
+	play: async ({ canvasElement, step }) => {
+		const ltr = canvasElement.querySelector<HTMLElement>('[dir="ltr"]')!;
+		const rtl = canvasElement.querySelector<HTMLElement>('[dir="rtl"]')!;
+
+		await step('left-to-right: on the left edge', async () => {
+			await expect(stripeIn(ltr).getBoundingClientRect().left).toBe(
+				ltr.getBoundingClientRect().left,
+			);
+		});
+
+		await step('right-to-left: on the right edge', async () => {
+			await expect(stripeIn(rtl).getBoundingClientRect().right).toBe(
+				rtl.getBoundingClientRect().right,
+			);
+		});
+	},
 };

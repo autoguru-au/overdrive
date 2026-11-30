@@ -45,3 +45,19 @@ globalStyle(`${rowEntering} > [role="gridcell"]`, {
 		},
 	},
 });
+
+/*
+ * Intent accent.
+ *
+ * A row has no box of its own (the `<tr>` is display: contents) and may hold
+ * only cells, so the `IntentStripe` is painted by a cell. A cell cannot know
+ * its own column index without measuring, so every `TableCell` of an intent
+ * row renders the stripe and only the row's first cell shows it.
+ */
+export const intentStripe = style({
+	selectors: {
+		':not(:first-child) > &': {
+			display: 'none',
+		},
+	},
+});

@@ -8,7 +8,7 @@ import { dataAttrs } from '../../utils/dataAttrs';
 import { Box } from '../Box/Box';
 
 import { rowEntering, staggerIndex as staggerIndexVar } from './TableRow.css';
-import { TableRowContextProvider } from './context';
+import { type TableRowContext, TableRowContextProvider } from './context';
 
 export interface TableRowProps extends TestIdProp {
 	/** Click handler fired when any part of the row is clicked. */
@@ -21,6 +21,27 @@ export interface TableRowProps extends TestIdProp {
 	 * row washes just that cell.
 	 */
 	hover?: boolean;
+
+	/**
+	 * Opt-in intent accent. Paints an `IntentStripe` of this intent along the
+	 * inline-start edge of the row's first `TableCell` (the left edge in
+	 * left-to-right text, the right edge in right-to-left), and mirrors the
+	 * value to `data-intent` on the `<tr>` for styling. Omit it for a plain
+	 * row.
+	 *
+	 * The stripe is decorative: it has no accessible name and colour alone does
+	 * not carry meaning, so put the status the intent stands for in one of the
+	 * row's cells as text too. It is absolutely positioned, so it takes no space
+	 * and moves nothing when the intent changes; it sits inside the first
+	 * cell's padding, so give that cell some inline padding.
+	 *
+	 * @example
+	 * <TableRow intent="danger">
+	 *   <TableCell>DB40ZI</TableCell>
+	 *   <TableCell>{t('status.overdue')}</TableCell>
+	 * </TableRow>
+	 */
+	intent?: TableRowContext['intent'];
 
 	/**
 	 * Opt-in entrance animation. When set to a number, the row's cells
@@ -57,6 +78,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 			style,
 			staggerIndex,
 			hover = true,
+			intent,
 			testId,
 		},
 		ref,
@@ -72,7 +94,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 			: style;
 
 		return (
-			<TableRowContextProvider hover={hover}>
+			<TableRowContextProvider hover={hover} intent={intent}>
 				<Box
 					as="tr"
 					ref={ref}
@@ -85,7 +107,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 					style={mergedStyle}
 					odComponent="table-row"
 					testId={testId}
-					{...dataAttrs({ hover })}
+					{...dataAttrs({ hover, intent })}
 				>
 					{children}
 				</Box>
