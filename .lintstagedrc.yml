@@ -1,5 +1,5 @@
 '*.{js,jsx,ts,tsx}':
-    - 'yarn run format:staged'
-    - 'yarn run lint:eslint'
+    - 'bun run format:staged'
+    - 'bun run lint:eslint'
 '*.{md,mdx,json,html,yml}':
-    - 'yarn run format:staged'
+    - 'bun run format:staged'

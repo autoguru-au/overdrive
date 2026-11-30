@@ -66,7 +66,7 @@ Two buckets. Get this wrong and the skill becomes something people stop running.
 - everything in Section A
 - anything in Section D — this skill does not write tests
 
-**Snapshots.** Adding `odComponent` or `testId` changes rendered markup, so committed snapshots will fail — and a red suite you didn't explain reads as if you broke something. Run `yarn test run <Name>` after the mechanical fixes. If the only difference is the attribute you just added, refresh with `yarn test run <Name> -u` and say so in the report. If anything else moved, stop and report it instead: reflexive `-u` is how a real regression gets committed as a snapshot update.
+**Snapshots.** Adding `odComponent` or `testId` changes rendered markup, so committed snapshots will fail — and a red suite you didn't explain reads as if you broke something. Run `bun run test run <Name>` after the mechanical fixes. If the only difference is the attribute you just added, refresh with `bun run test run <Name> -u` and say so in the report. If anything else moved, stop and report it instead: reflexive `-u` is how a real regression gets committed as a snapshot update.
 
 Say what you fixed, as a list. Nothing should land invisibly.
 
@@ -97,7 +97,7 @@ For each one: say what it breaks, who for, and what you'd do instead if the answ
 
 **Changeset severity changes in `fix` mode.** Mechanical fixes are a `patch`. Adding a prop or an export is a `minor`. Removing or renaming a prop, narrowing a type, or moving cascade priority is a `major`. Say which and why — still don't create it.
 
-**Verify before reporting.** After behaviour changes, run `npx tsc --noEmit` and `yarn test run <Name>`, and report what you saw. A "fix" that breaks the build or the suite is not a fix, and in this mode you can no longer lean on "I only touched mechanical things" as evidence it's safe.
+**Verify before reporting.** After behaviour changes, run `npx tsc --noEmit` and `bun run test run <Name>`, and report what you saw. A "fix" that breaks the build or the suite is not a fix, and in this mode you can no longer lean on "I only touched mechanical things" as evidence it's safe.
 
 `fix` mode does not change the hard constraints below, and it still writes no tests and creates no changeset. It also does not measure MFE blast radius — that's `od-prereview`, and after a breaking change you want it.
 
@@ -149,8 +149,8 @@ Report only, then hand off — do not write tests here.
 
 ## Hard constraints
 
-- **Never** `yarn format` — it rewrites around 30 unrelated files of pre-existing Prettier drift. Format only what you touched: `yarn format:staged <files>`.
-- **Never** `yarn lint` or `yarn lint:eslint` — both bake in `--fix` across all of `lib/**` and would mutate the 116 files carrying the existing 250 warnings. Always `npx eslint <specific files>`.
+- **Never** `bun run format` — it rewrites around 30 unrelated files of pre-existing Prettier drift. Format only what you touched: `bun run format:staged <files>`.
+- **Never** `bun run lint` or `bun run lint:eslint` — both bake in `--fix` across all of `lib/**` and would mutate the 116 files carrying the existing 250 warnings. Always `npx eslint <specific files>`.
 - **Never** run Chromatic or `storybook:build` — metered snapshot quota.
 - **Never** commit or push. This skill reports and edits the working tree; the human decides.
 - Leave `eslint.config.mjs` and `package.json` untouched. `git diff` on them must be empty when you finish.

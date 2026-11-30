@@ -34,10 +34,11 @@ system. Use MUST/SHOULD/NEVER to guide decisions.
 ## Development Commands
 
 ```bash
-yarn test run ComponentName # Run specific component tests
-yarn format                   # Format the project consistently
-yarn lint                     # Run ESLint and TypeScript checks
-yarn plop component           # Generate new component scaffold
+bun install                   # Install dependencies (Bun 1.4.5+)
+bun run test run ComponentName # Run specific component tests (not `bun test`)
+bun run format                # Format the project consistently
+bun run lint                  # Run ESLint and TypeScript checks
+bun run plop component        # Generate new component scaffold
 ```
 
 ### Directory Structure
@@ -98,7 +99,7 @@ lib/components/ComponentName/
 
 - MUST: Use semantic HTML and proper ARIA attributes
 - MUST: Fix all ESLint and TypeScript errors before committing
-- MUST: Run `yarn lint` and `yarn test:ci` to verify code quality
+- MUST: Run `bun run lint` and `bun run test:ci` to verify code quality
 - NEVER: Leave unused imports, console statements, or missing displayNames
 
 ## Accessibility

@@ -119,7 +119,8 @@
 		"./dist/compiled/hooks/**/*"
 	],
 	"files": [
-		"dist"
+		"dist",
+		"CHANGELOG.md"
 	],
 	"publishConfig": {
 		"access": "public",
@@ -127,24 +128,24 @@
 	},
 	"scripts": {
 		"analyse": "vite build --config vite-analyse.config.ts",
-		"build": "babel lib --out-dir dist --extensions '.ts,.tsx,.css' --ignore 'lib/stories,lib/test,lib/**/*.spec.tsx,lib/**/*.stories.tsx' && yarn run build:compiled",
+		"build": "babel lib --out-dir dist --extensions '.ts,.tsx,.css' --ignore 'lib/stories,lib/test,lib/**/*.spec.tsx,lib/**/*.stories.tsx' && bun run build:compiled",
 		"build:compiled": "node scripts/buildCompiled.mjs",
 		"chromatic": "chromatic test --exit-zero-on-changes --build-script-name storybook:build",
 		"copy:public": "node scripts/copyPublic.js",
 		"check-deps": "npx npm-check-updates@latest --interactive --format group",
 		"format": "prettier --list-different --write \"**/*.+(js|jsx|ts|tsx|json|yml|md|mdx|html)\"",
 		"format:staged": "prettier --write",
-		"prepack": "yarn dlx rimraf ./dist && yarn run build && yarn run typeEmit",
+		"prepack": "bunx rimraf ./dist && bun run build && bun run typeEmit",
 		"lint:tsc": "tsc --noEmit --skipLibCheck",
 		"lint:eslint": "eslint \"lib/**/*.+(ts|tsx)\" --fix --quiet",
-		"lint": "yarn run lint:eslint && yarn run lint:tsc",
+		"lint": "bun run lint:eslint && bun run lint:tsc",
 		"release": "changeset publish",
-		"start": "yarn storybook",
+		"start": "bun run storybook",
 		"storybook:extract": "npx sb extract",
 		"storybook": "storybook dev -p 6006",
 		"storybook:build": "storybook build",
 		"test": "vitest --project=unit-tests",
-		"test:ci": "yarn vitest run --no-cache --coverage --project=unit-tests",
+		"test:ci": "vitest run --no-cache --coverage --project=unit-tests",
 		"test:compiled": "bun test ./test/bun",
 		"test:a11y": "vitest run --coverage --project=storybook",
 		"typeEmit": "tsc -p tsconfig.dist.json --emitDeclarationOnly",
@@ -284,9 +285,9 @@
 			"optional": true
 		}
 	},
+	"trustedDependencies": [],
 	"volta": {
-		"node": "26.13.1",
-		"yarn": "4.18.1"
+		"node": "26.13.1"
 	},
-	"packageManager": "yarn@4.18.1"
+	"packageManager": "bun@1.4.5"
 }

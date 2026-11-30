@@ -11,7 +11,7 @@ The goal is to reduce back-and-forth on review by confirming four things up fron
 
 ## When to run
 
-Run when the author says the PR is ready for review, or explicitly asks for the OD check. Do **not** wire this into a pre-commit hook — it would fire far too early and just annoy the author on every save. Do **not** run `yarn chromatic` or any visual-diff tooling as part of this skill; that is a separate, gated step that happens later, and this repo is on a metered Chromatic snapshot quota.
+Run when the author says the PR is ready for review, or explicitly asks for the OD check. Do **not** wire this into a pre-commit hook — it would fire far too early and just annoy the author on every save. Do **not** run `bun run chromatic` or any visual-diff tooling as part of this skill; that is a separate, gated step that happens later, and this repo is on a metered Chromatic snapshot quota.
 
 ## Repo shape you're working in
 
@@ -109,16 +109,16 @@ When flagging a suspected duplicate, name the existing token it collides with so
 Use the repo's own scripts — there is no bare `tsc --noEmit` script here.
 
 ```bash
-yarn lint:tsc                     # tsc --noEmit --skipLibCheck
-yarn lint:eslint                  # eslint over lib/**, --fix --quiet
+bun run lint:tsc                  # tsc --noEmit --skipLibCheck
+bun run lint:eslint               # eslint over lib/**, --fix --quiet
 
 # tests for touched components only, not the whole suite
-yarn test run ComponentName       # repeat per changed component
+bun run test run ComponentName    # repeat per changed component
 ```
 
 Derive the component list from the diff (`lib/components/<Name>/`) and run only those. Running the full suite at pre-review is slow and unnecessary. Report any type error or failing test with the file and the failure message.
 
-Note that `yarn lint:eslint` writes fixes (`--fix`). If the author wants a read-only check, run `yarn eslint "lib/**/*.+(ts|tsx)" --quiet` instead. Do **not** run `yarn format` — it reformats the whole repo and drags ~30 unrelated files of pre-existing drift into the diff; format only the paths this PR touches.
+Note that `bun run lint:eslint` writes fixes (`--fix`). If the author wants a read-only check, run `bunx eslint "lib/**/*.+(ts|tsx)" --quiet` instead. Do **not** run `bun run format` — it reformats the whole repo and drags ~30 unrelated files of pre-existing drift into the diff; format only the paths this PR touches.
 
 ## Check 4 — MFE impact and breaking changes
 

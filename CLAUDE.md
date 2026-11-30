@@ -12,27 +12,34 @@ UI components.
 
 ## Common Development Commands
 
+### Package Manager
+
+Bun is the package manager and script runner; Node stays the runtime for the
+tools. Install with `bun install` (Bun 1.4.5 or later, pinned in
+`packageManager`). Run the Vitest suite with `bun run test`, not `bun test`:
+`bun test` is Bun's own test runner, used only by `bun run test:compiled`.
+
 ### Building and Quality Checks
 
-- `yarn build` - Build the library for distribution
-- `yarn format` - Format code with Prettier
-- `yarn lint` - Run ESLint and TypeScript checks
+- `bun run build` - Build the library for distribution
+- `bun run format` - Format code with Prettier
+- `bun run lint` - Run ESLint and TypeScript checks
 
 ### Key Testing Commands
 
-- `yarn test run ComponentName` - Run specific component tests
-- `yarn test run ComponentName -u` - Update snapshots if needed
-- `yarn test:a11y` - Run accessibility tests via Storybook
+- `bun run test run ComponentName` - Run specific component tests
+- `bun run test run ComponentName -u` - Update snapshots if needed
+- `bun run test:a11y` - Run accessibility tests via Storybook
 
 ### Storybook
 
-- `yarn storybook:build` - Build static Storybook
-- `yarn chromatic` - Run visual regression tests with Chromatic
+- `bun run storybook:build` - Build static Storybook
+- `bun run chromatic` - Run visual regression tests with Chromatic
 
 ### Single Test Execution
 
-Use Vitest's pattern matching: `yarn test ComponentName` or
-`yarn test path/to/test.spec.tsx`
+Use Vitest's pattern matching: `bun run test ComponentName` or
+`bun run test path/to/test.spec.tsx`
 
 Note: The Vitest configuration uses the modern `test.projects` field in
 `vite.config.ts` for workspace configuration, replacing the deprecated

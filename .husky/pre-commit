@@ -1,2 +1,2 @@
-yarn run format
-# yarn dlx lint-staged
+bun run format
+# bunx lint-staged
