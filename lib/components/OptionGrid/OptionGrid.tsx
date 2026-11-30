@@ -1,6 +1,7 @@
 import { CheckIcon } from '@autoguru/icons';
 import clsx from 'clsx';
-import React from 'react';
+import React, { type ReactElement, type ReactNode } from 'react';
+import { useNumberFormatter } from 'react-aria';
 import {
 	ListBox,
 	ListBoxItem,
@@ -11,36 +12,96 @@ import { type SelectionMode } from 'react-stately';
 
 import type { TestIdProp } from '../../types';
 import { dataAttrs } from '../../utils/dataAttrs';
+import { Badge } from '../Badge/Badge';
 import { Icon, type IconEl } from '../Icon';
 import { LoadingBox } from '../LoadingBox/LoadingBox';
 
 import {
 	checkboxStyle,
+	contentStyle,
 	descriptionStyle,
 	gridContainerStyle,
 	gridItemContainerStyle,
+	gridItemShrinkStyle,
 	gridItemStyle,
 	gridVariants,
 	indicatorStyle,
 	labelStyle,
+	mediaStyle,
 	radioButtonStyle,
+	tagSlotStyle,
 	type GridVariants,
 } from './OptionGrid.css';
 
 export interface OptionItem {
+	/**
+	 * Unique key of the option. It is the key reported in the selection
+	 */
 	name: string;
+	/**
+	 * Visible label of the option, also used to find it when typing ahead
+	 */
 	label: string;
+	/**
+	 * Optional value to carry with the option. The OptionGrid does not read it
+	 */
 	value?: string;
 	/**
 	 * Optional custom icon from `@autoguru/icons` to display in unselected state
 	 */
 	icon?: IconEl;
+	/**
+	 * Optional supporting copy shown under the label, read out as the option's description
+	 */
 	description?: string;
 	/**
 	 * Whether this option should be disabled
 	 */
 	disabled?: boolean;
+	/**
+	 * Optional short tag shown on its own line above the label: one or two words, such as a small or standard
+	 * `Badge`. A string is rendered as a neutral `Badge`, and so is a number, formatted for the current locale.
+	 * The tag is read out as part of the option's name, before the label, so pass translated copy.
+	 *
+	 * The tag sits in a slot of fixed height. Keep it short: a tag wider than its option is cut short (with an
+	 * ellipsis when the tag element holds its text directly), and one taller than the slot, such as a large
+	 * `Badge`, is clipped. The full text stays in the option's accessible name, but sighted users cannot reveal a
+	 * cut tag, as an option cannot hold a tooltip.
+	 *
+	 * While any item has a tag every option reserves the slot, so options are the same height with and without
+	 * a tag, and tags can move between options or change without moving anything. The slot arrives with the
+	 * first tag and goes with the last, so the options grow or shrink once when a grid gains its first tag or
+	 * loses its last. Where tags load or clear after the first render, keep at least one tag on screen.
+	 *
+	 * Must not be interactive: a listbox option cannot hold buttons, links or tooltips.
+	 */
+	tag?: ReactNode;
+	/**
+	 * Optional image, illustration or icon shown before the label in a fixed square box, so the option does not
+	 * move while an image loads. An `img`, `picture`, `video` or `svg` fills the box, and a photo is cropped
+	 * to it. The media is decorative: it is hidden from assistive technology and inert, so nothing in it can be
+	 * focused or pressed, and the label must carry the meaning.
+	 */
+	media?: ReactElement;
 }
+
+const OD_COMPONENT = 'option-grid';
+
+/**
+ * Makes media inert: nothing in it can be focused or pressed. Set on the DOM
+ * node, because React 18 drops a boolean `inert` prop and React 19 drops an
+ * empty string, and the peer range allows both.
+ */
+/** Stable, so the formatter, and with it the ListBox's item cache, is kept between renders. */
+const NUMBER_FORMAT: Intl.NumberFormatOptions = {};
+
+const setInert = (element: HTMLElement | null) =>
+	element?.setAttribute('inert', '');
+
+/** Whether a tag renders anything: React draws nothing for these values. */
+const hasTag = (tag: ReactNode) =>
+	tag !== undefined && tag !== null && typeof tag !== 'boolean' && tag !== '';
+
 export interface OptionGridProps<T>
 	extends Omit<ListBoxProps<T>, 'items'>,
 		TestIdProp {
@@ -82,13 +143,16 @@ export interface OptionGridProps<T>
  *
  * Accessibility note: The ARIA spec prohibits listbox items from including interactive content such as buttons,
  * tooltips, etc. For these cases a completely different implementation is required (e.g. react-aria [GridList](
- * https://react-spectrum.adobe.com/react-aria/GridList.html))
+ * https://react-spectrum.adobe.com/react-aria/GridList.html)). This also applies to the `tag` and `media` of an
+ * option item.
  */
 export const OptionGrid = ({
 	className,
 	columns,
+	dependencies = [],
 	indicator = 'checkbox',
 	isLoading = false,
+	items,
 	label,
 	layout = 'grid',
 	selectionMode = 'multiple',
@@ -96,9 +160,14 @@ export const OptionGrid = ({
 
 	...props
 }: OptionGridProps<OptionItem>) => {
+	const numberFormatter = useNumberFormatter(NUMBER_FORMAT);
+
 	if (isLoading) {
 		return (
-			<div className={gridContainerStyle}>
+			<div
+				className={gridContainerStyle}
+				{...dataAttrs({ 'od-component': OD_COMPONENT })}
+			>
 				<div className={gridVariants({ columns })}>
 					{Array.from({ length: Number(columns) || 1 }, (_, idx) => (
 						<div key={idx} className={gridItemContainerStyle}>
@@ -110,19 +179,47 @@ export const OptionGrid = ({
 		);
 	}
 
+	// Every option reserves the tag slot as soon as one option has a tag
+	const reserveTagSlot = items.some(({ tag }) => hasTag(tag));
+
+	// A string or a number becomes a neutral Badge, the number in the locale
+	const renderTag = (tag: ReactNode) => {
+		if (!hasTag(tag)) return null;
+		if (typeof tag === 'string') return <Badge label={tag} />;
+		if (typeof tag === 'number')
+			return <Badge label={numberFormatter.format(tag)} />;
+
+		return tag;
+	};
+
 	return (
-		<div className={gridContainerStyle}>
+		<div
+			className={gridContainerStyle}
+			{...dataAttrs({ 'od-component': OD_COMPONENT })}
+		>
 			<ListBox
 				aria-label={label}
 				layout={layout}
 				selectionMode={selectionMode}
 				className={clsx([gridVariants({ columns }), className])}
+				// The ListBox caches each rendered item, so name what the
+				// items read from outside themselves
+				dependencies={[
+					indicator,
+					numberFormatter,
+					reserveTagSlot,
+					...dependencies,
+				]}
+				items={items}
 				{...dataAttrs({ testid: testId })}
 				{...props}
 			>
-				{({ description, disabled, icon, label, name }) => (
+				{({ description, disabled, icon, label, media, name, tag }) => (
 					<ListBoxItem
-						className={gridItemStyle}
+						className={clsx(
+							gridItemStyle,
+							(reserveTagSlot || media) && gridItemShrinkStyle,
+						)}
 						id={name}
 						isDisabled={disabled}
 						textValue={label}
@@ -165,12 +262,32 @@ export const OptionGrid = ({
 											<IndicatorIcon />
 										</div>
 									)}
-									<div>
+									{media && (
+										<div
+											className={mediaStyle}
+											aria-hidden
+											ref={setInert}
+										>
+											{media}
+										</div>
+									)}
+									<div
+										className={
+											reserveTagSlot || media
+												? contentStyle
+												: undefined
+										}
+									>
 										<Text
 											slot="label"
 											elementType="div"
 											className={labelStyle}
 										>
+											{reserveTagSlot && (
+												<div className={tagSlotStyle}>
+													{renderTag(tag)}
+												</div>
+											)}
 											{label}
 										</Text>
 										{description && (

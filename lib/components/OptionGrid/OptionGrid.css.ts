@@ -1,4 +1,9 @@
-import { createContainer, globalLayer, style } from '@vanilla-extract/css';
+import {
+	createContainer,
+	globalLayer,
+	globalStyle,
+	style,
+} from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { focusOutlineStyle } from '../../styles/focusOutline.css';
@@ -301,7 +306,130 @@ export const radioButtonStyle = style([
 	optionTransition,
 ]);
 
+// === Media styles
+
+/**
+ * A fixed square box, so an option is the same size before and after its
+ * media loads, and with or without it while its copy fits.
+ */
+export const mediaStyle = style([
+	sprinkles({
+		alignItems: 'center',
+		borderRadius: 'sm',
+		display: 'flex',
+		flexShrink: '0',
+		justifyContent: 'center',
+		overflow: 'hidden',
+	}),
+	{
+		'@layer': {
+			[cssLayerComponent]: {
+				blockSize: tokens.space[9],
+				inlineSize: tokens.space[9],
+			},
+		},
+	},
+]);
+
+globalStyle(`${mediaStyle} > *`, {
+	'@layer': {
+		[cssLayerComponent]: {
+			maxBlockSize: '100%',
+			maxInlineSize: '100%',
+		},
+	},
+});
+
+globalStyle(
+	`${mediaStyle} > img, ${mediaStyle} > picture, ${mediaStyle} > picture > img, ${mediaStyle} > video, ${mediaStyle} > svg`,
+	{
+		'@layer': {
+			[cssLayerComponent]: {
+				blockSize: '100%',
+				inlineSize: '100%',
+			},
+		},
+	},
+);
+
+globalStyle(
+	`${mediaStyle} > img, ${mediaStyle} > picture > img, ${mediaStyle} > video`,
+	{
+		'@layer': {
+			[cssLayerComponent]: {
+				objectFit: 'cover',
+			},
+		},
+	},
+);
+
 // === Label styles
 
 export const labelStyle = sprinkles({ fontSize: '4' });
 export const descriptionStyle = sprinkles({ fontSize: '2' });
+
+// === Tag styles
+
+/**
+ * An option that has media, or sits in a grid with tags, can be narrower than
+ * its copy, so a long tag or word never widens one column of the grid.
+ */
+export const gridItemShrinkStyle = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			minInlineSize: 0,
+		},
+	},
+});
+
+/**
+ * The text column of an option that has media, or sits in a grid with tags.
+ * It takes the room that is left whatever it holds, so a longer tag moves
+ * nothing beside it, and long copy wraps inside it.
+ */
+export const contentStyle = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			flexBasis: 0,
+			flexGrow: 1,
+			minInlineSize: 0,
+			overflowWrap: 'anywhere',
+		},
+	},
+});
+
+/**
+ * A line of fixed height above the label, kept by every option in a grid
+ * with tags, so no tag makes an option taller than another. The tag is
+ * centred in it and clipped to it.
+ */
+export const tagSlotStyle = style([
+	sprinkles({
+		alignItems: 'center',
+		display: 'flex',
+		overflow: 'hidden',
+	}),
+	{
+		'@layer': {
+			[cssLayerComponent]: {
+				blockSize: tokens.space[6],
+				whiteSpace: 'nowrap',
+			},
+		},
+	},
+]);
+
+/**
+ * A tag wider than its option is cut short. Text directly in the tag element
+ * ends in an ellipsis; a tag that lays out children of its own is clipped.
+ */
+globalStyle(`${tagSlotStyle} > *`, {
+	'@layer': {
+		[cssLayerComponent]: {
+			maxInlineSize: '100%',
+			minInlineSize: 0,
+			overflow: 'hidden',
+			textOverflow: 'ellipsis',
+		},
+	},
+});
