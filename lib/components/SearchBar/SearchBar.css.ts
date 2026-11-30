@@ -1,4 +1,4 @@
-import { globalLayer, style } from '@vanilla-extract/css';
+import { globalLayer, globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
 import { focusOutlineStyle } from '../../styles/focusOutline.css';
@@ -149,3 +149,70 @@ export const fieldWrapper = style({
 		},
 	},
 });
+
+/**
+ * Room for two controls at the end of the bar, sized for the largest `Button`
+ * and the gap between a pair of them. The room is a minimum, held whether the
+ * slot is full, half full or empty, so the input beside it keeps one width;
+ * only content wider than that widens the slot. The slot is as tall as the bar
+ * in every one of those states, with its controls centred in it.
+ *
+ * The slot belongs to the controls in it. A press in it does not focus the
+ * input, so it does not take the bar's text cursor either.
+ */
+const END_SLOT_GAP = tokens.space[2];
+const END_SLOT_CONTROL_SIZE = tokens.space[9];
+
+export const endSlotStyle = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			alignItems: 'center',
+			alignSelf: 'stretch',
+			cursor: 'default',
+			display: 'flex',
+			flexShrink: 0,
+			gap: END_SLOT_GAP,
+			justifyContent: 'flex-end',
+			minInlineSize: `calc(${END_SLOT_CONTROL_SIZE} * 2 + ${END_SLOT_GAP})`,
+		},
+	},
+});
+
+/**
+ * `focusOutlineStyle`, and `TextLink`'s own focus ring, ring an element that
+ * has focus and also any element inside a `[data-focus-visible]` ancestor.
+ * The bar carries that attribute while its input has keyboard focus, which
+ * would ring every such control in the slot along with the bar. This takes
+ * the ring back off everything in the slot. No control in the slot can have
+ * focus while the bar carries the attribute, because only the input sets it,
+ * so a control's own ring is never removed.
+ *
+ * It is unlayered because those rings are: a layered rule could not win over
+ * them.
+ */
+globalStyle(`${searchBarStyle}[data-focus-visible] ${endSlotStyle} *`, {
+	outline: 'none',
+});
+
+/**
+ * The bar's hover look says "press to type", which is not true over the slot,
+ * and its fill is the same grey a minimal `Button` uses for its own hover. So
+ * while the pointer is over the slot the bar keeps its resting look. A
+ * browser without `:has()` skips the rule and shows the bar's hover look
+ * there, as it would anywhere else on the bar.
+ *
+ * The resting border is the legacy `border.colours.gray`; this uses its
+ * semantic twin `color.border.default`, which has the same value in every
+ * theme Overdrive ships, because new styles take semantic tokens only.
+ */
+globalStyle(
+	`${searchBarStyle}:has(${endSlotStyle}:hover):not(:focus,[data-focus],[data-focused]):not(:disabled,[data-disabled])`,
+	{
+		'@layer': {
+			[cssLayerComponent]: {
+				backgroundColor: tokens.color.background.default,
+				borderColor: tokens.color.border.default,
+			},
+		},
+	},
+);

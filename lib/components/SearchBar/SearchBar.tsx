@@ -19,6 +19,7 @@ import { Icon } from '../Icon';
 import {
 	fieldWrapper,
 	clearButtonVariants,
+	endSlotStyle,
 	inputStyle,
 	searchBarStyle,
 } from './SearchBar.css';
@@ -30,9 +31,21 @@ const defaultEnglish = {
 
 type TextContent = keyof typeof defaultEnglish;
 
+const FOCUSABLE =
+	'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable]:not([contenteditable="false"])';
+
 export interface SearchBarProps extends AriaSearchFieldProps, TestIdProp {
+	/**
+	 * Called with the new text each time the content of the field changes
+	 */
 	onChange?: AriaSearchFieldProps['onChange'];
+	/**
+	 * Disables the input. Controls passed as `endSlot` are not disabled
+	 */
 	isDisabled?: AriaSearchFieldProps['isDisabled'];
+	/**
+	 * The most characters the field accepts
+	 */
 	maxLength?: AriaSearchFieldProps['maxLength'];
 	/**
 	 * The placeholder text is also used as the aria-label since the SearchBar does not have a label element
@@ -42,6 +55,25 @@ export interface SearchBarProps extends AriaSearchFieldProps, TestIdProp {
 	 * Language content override
 	 */
 	lang?: Partial<Record<TextContent, string>>;
+	/**
+	 * Controls for the end of the bar, after the input and its clear button:
+	 * the place for a dictation button and a send button. The bar owns none
+	 * of their copy, so give each control its own translated accessible name.
+	 *
+	 * Passing the prop reserves the slot: it keeps room for two controls, so
+	 * the input is the same width whether the slot holds two, one or none.
+	 * Pass `null` while there is nothing to show yet (a control that depends
+	 * on a browser capability, say) to hold that room; any other empty value,
+	 * such as the `false` from `canDictate && <Button />`, holds it too.
+	 * Leave the prop out, or pass `undefined`, for a bar with no slot.
+	 * Content wider than the reserved room widens the slot.
+	 *
+	 * A press anywhere in the slot stays with the slot: it does not move focus
+	 * to the input, and a press on its empty part leaves focus where it was.
+	 * `isDisabled` does not reach into the slot. Disable the controls you
+	 * pass in yourself.
+	 */
+	endSlot?: React.ReactNode;
 	/**
 	 * Optional forwarded ref for the input element (React 19)
 	 */
@@ -67,7 +99,7 @@ const ReactAriaButton = (props: AriaButtonProps & { className: string }) => {
  * It is recommended to use the `onChange` prop to handle the input content, uncontrolled.
  */
 export const SearchBar = (componentProps: SearchBarProps) => {
-	const { label, placeholder, ref: refForwarded } = componentProps;
+	const { endSlot, label, placeholder, ref: refForwarded } = componentProps;
 	const textLabel =
 		((label as string) ?? placeholder?.length)
 			? placeholder
@@ -81,6 +113,7 @@ export const SearchBar = (componentProps: SearchBarProps) => {
 	const state = useSearchFieldState(props);
 	const refInput = React.useRef<HTMLInputElement>(null);
 	const refWrapper = React.useRef<HTMLDivElement>(null);
+	const refEndSlot = React.useRef<HTMLDivElement>(null);
 	const { clearButtonProps, inputProps } = useSearchField(
 		props,
 		state,
@@ -88,8 +121,37 @@ export const SearchBar = (componentProps: SearchBarProps) => {
 	);
 	const { focusProps, isFocused, isFocusVisible } = useFocusRing(props);
 
-	const handleWrapperClick = () => {
+	const handleWrapperClick = (event: React.MouseEvent<HTMLDivElement>) => {
+		const slot = refEndSlot.current;
+		const target = event.target as Node;
+		// A press in the end slot belongs to the controls there, and so does
+		// one in an overlay a control opened elsewhere in the document, which
+		// React still bubbles through here.
+		if (
+			slot &&
+			(slot.contains(target) || !event.currentTarget.contains(target))
+		) {
+			return;
+		}
 		refInput.current?.focus();
+	};
+
+	// A press on the empty part of the end slot moves focus nowhere, so focus
+	// stays on the input or on a control, wherever it was. The empty part is
+	// anything in the slot that cannot take focus: the slot itself, a wrapper
+	// the caller put round its controls, or a control while it is briefly
+	// `pointer-events: none`, as a `Button` is after a click to block a
+	// double click. A press in an overlay a control opened elsewhere in the
+	// document, which React still bubbles through here, is left alone.
+	const handleEndSlotMouseDown = (
+		event: React.MouseEvent<HTMLDivElement>,
+	) => {
+		const slot = event.currentTarget;
+		const target = event.target as Element;
+		if (!slot.contains(target)) return;
+
+		const focusable = target.closest(FOCUSABLE);
+		if (!focusable || !slot.contains(focusable)) event.preventDefault();
 	};
 
 	const ClearButton = () => {
@@ -119,6 +181,7 @@ export const SearchBar = (componentProps: SearchBarProps) => {
 				disabled: props.isDisabled,
 				focus: isFocused,
 				'focus-visible': isFocusVisible,
+				'od-component': 'search-bar',
 				testid: props.testId,
 			})}
 		>
@@ -135,6 +198,17 @@ export const SearchBar = (componentProps: SearchBarProps) => {
 				/>
 				<ClearButton />
 			</div>
+			{endSlot !== undefined && (
+				<div
+					className={endSlotStyle}
+					onMouseDown={handleEndSlotMouseDown}
+					ref={refEndSlot}
+				>
+					{endSlot}
+				</div>
+			)}
 		</div>
 	);
 };
+
+SearchBar.displayName = 'SearchBar';
