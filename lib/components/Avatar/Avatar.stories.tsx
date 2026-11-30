@@ -698,7 +698,11 @@ export const InteractionTest: Story = {
 			async () => {
 				await fireEvent.error(avatar.querySelector('img')!);
 
-				await expect(avatar).toHaveAttribute(IMAGE_STATE, 'error');
+				// A failure is not urgent, so React answers it a moment
+				// later.
+				await waitFor(() =>
+					expect(avatar).toHaveAttribute(IMAGE_STATE, 'error'),
+				);
 				await expect(avatar.querySelector('img')).toBeNull();
 				await expect(avatar).toHaveTextContent(args.initials!);
 			},
