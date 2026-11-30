@@ -11,8 +11,8 @@ import { type Intent } from './intents';
 
 interface DetailAlertProps {
 	/**
-	 * Action slot beside the body copy, intended for a `Button`. Mutually
-	 * exclusive with `dismissible` at the `Alert` boundary.
+	 * Action slot beside the body copy, intended for a `Button`. Sits before
+	 * the close control when both are given.
 	 */
 	action?: ReactNode;
 

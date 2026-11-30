@@ -9,6 +9,7 @@ import { Text } from '../Text/Text';
 import { Alert } from './Alert';
 
 const onRequestClose = fn(action('onRequestClose'));
+const onAction = fn(action('action'));
 type Intent = ComponentProps<typeof Alert>['intent'];
 
 const intents = ['information', 'success', 'warning', 'danger'] as Intent[];
@@ -17,6 +18,12 @@ const INVOICE_SENT = 'Your invoice was sent to abc@supplier.co';
 const INVOICE_SENT_TITLE = 'Invoice sent';
 const LONG_BODY =
 	'Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Aenean commodo ligula eget dolor. Aenean massa. Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Donec quam felis, ultricies nec, pellentesque eu, pretium quis, sem. Nulla consequat massa quis enim. Donec pede justo, fringilla vel, aliquet nec, vulputate eget, arcu. In enim justo, rhoncus ut, imperdiet a, venenatis vitae, justo. Nullam dictum felis eu pede mollis pretium. Integer tincidunt. Cras dapibus. Vivamus elementum semper nisi. Aenean vulputate eleifend tellus. Aenean leo ligula, porttitor eu, consequat vitae, eleifend ac, enim. Aliquam lorem ante, dapibus in, viverra quis, feugiat a,';
+
+const INVOICE_FAILED_TITLE = 'Invoice not sent';
+const INVOICE_FAILED =
+	'We could not reach abc@supplier.co. Check the address and try again.';
+const RESEND_LABEL = 'Resend invoice';
+const DISMISS_LABEL = 'Dismiss';
 
 const meta = {
 	title: 'Components/Alert',
@@ -263,6 +270,179 @@ export const InteractionTest: Story = {
 			await userEvent.click(close);
 
 			await expect(args.onRequestClose).toHaveBeenCalledOnce();
+		});
+	},
+};
+
+const resendAction = (label: string) => (
+	<Button variant="primary" outlined size="small" onClick={onAction}>
+		{label}
+	</Button>
+);
+
+export const DetailWithActionAndClose: Story = {
+	args: {
+		appearance: 'detail',
+		title: INVOICE_FAILED_TITLE,
+		action: resendAction(RESEND_LABEL),
+		closeLabel: DISMISS_LABEL,
+		onRequestClose,
+		children: INVOICE_FAILED,
+	},
+	render: (args) => (
+		<Grid>
+			{intents.map((intent) => (
+				<Alert {...args} key={intent} intent={intent} />
+			))}
+		</Grid>
+	),
+};
+
+export const DetailWithActionAndCloseLongCopyGerman: Story = {
+	args: {
+		appearance: 'detail',
+		intent: 'danger',
+		title: 'Rechnung konnte nicht versendet werden',
+		action: resendAction('Rechnung erneut senden'),
+		closeLabel: 'Schließen',
+		onRequestClose,
+		children:
+			'Wir konnten die Rechnung nicht an abc@supplier.co zustellen. Bitte überprüfen Sie die E-Mail-Adresse in den Kontoeinstellungen und versuchen Sie es anschließend erneut.',
+	},
+	render: (args) => (
+		<Grid>
+			<Alert {...args} />
+		</Grid>
+	),
+};
+
+export const DetailWithActionAndCloseLongCopyJapanese: Story = {
+	args: {
+		appearance: 'detail',
+		intent: 'danger',
+		title: '請求書を送信できませんでした',
+		action: resendAction('請求書を再送信'),
+		closeLabel: '閉じる',
+		onRequestClose,
+		children:
+			'abc@supplier.co に請求書を送信できませんでした。アカウント設定でメールアドレスを確認してから、もう一度お試しください。',
+	},
+	render: (args) => (
+		<Grid>
+			<Alert {...args} />
+		</Grid>
+	),
+};
+
+const boxOf = (element: Element) => {
+	const { height, width, x, y } = element.getBoundingClientRect();
+
+	return { height, width, x, y };
+};
+
+const offsetWithin = (element: Element, root: Element) => {
+	const inner = element.getBoundingClientRect();
+	const outer = root.getBoundingClientRect();
+
+	return { x: inner.x - outer.x, y: inner.y - outer.y };
+};
+
+export const DetailWithActionAndCloseInteractionTest: Story = {
+	args: {
+		...DetailWithActionAndClose.args,
+		intent: 'danger',
+	},
+	render: (args) => (
+		<Grid>
+			<Alert {...args} />
+			<Alert {...args} dismissible={false} />
+		</Grid>
+	),
+	play: async ({ args, canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const [withClose, actionOnly] = canvas.getAllByRole('alert');
+		const [resend] = within(withClose).getAllByRole('button', {
+			name: RESEND_LABEL,
+		});
+		const [dismiss] = within(withClose).getAllByRole('button', {
+			name: DISMISS_LABEL,
+		});
+		const [copy] = within(withClose).getAllByText(INVOICE_FAILED);
+
+		// Measure after the web font swaps in, or the first box is stale.
+		await canvasElement.ownerDocument.fonts.ready;
+
+		const boxes = () => ({
+			close: offsetWithin(dismiss, withClose),
+			copy: {
+				...offsetWithin(copy, withClose),
+				width: boxOf(copy).width,
+			},
+			resend: offsetWithin(resend, withClose),
+			root: {
+				height: boxOf(withClose).height,
+				width: boxOf(withClose).width,
+			},
+		});
+		const before = boxes();
+
+		await step('both controls are exposed', async () => {
+			await expect(resend).toBeVisible();
+			await expect(dismiss).toBeVisible();
+			await expect(
+				within(actionOnly).queryByRole('button', {
+					name: DISMISS_LABEL,
+				}),
+			).toBeNull();
+		});
+
+		await step('the close control follows the action', async () => {
+			resend.focus();
+			await expect(resend).toHaveFocus();
+
+			await userEvent.tab();
+			await expect(dismiss).toHaveFocus();
+		});
+
+		await step('the controls do not overlap', async () => {
+			const action = resend.getBoundingClientRect();
+			const close = dismiss.getBoundingClientRect();
+
+			await expect(
+				action.right <= close.left || action.top >= close.bottom,
+			).toBe(true);
+		});
+
+		await step('the close control does not move the copy', async () => {
+			const [actionOnlyCopy] =
+				within(actionOnly).getAllByText(INVOICE_FAILED);
+
+			await expect(offsetWithin(copy, withClose)).toEqual(
+				offsetWithin(actionOnlyCopy, actionOnly),
+			);
+		});
+
+		await step('focus changes no box', async () => {
+			resend.focus();
+			await expect(boxes()).toEqual(before);
+
+			dismiss.focus();
+			await expect(boxes()).toEqual(before);
+		});
+
+		await step('each control calls only its own handler', async () => {
+			await userEvent.click(resend);
+			await expect(onAction).toHaveBeenCalledOnce();
+			await expect(args.onRequestClose).not.toHaveBeenCalled();
+
+			dismiss.focus();
+			await userEvent.keyboard('{Enter}');
+			await expect(args.onRequestClose).toHaveBeenCalledOnce();
+			await expect(onAction).toHaveBeenCalledOnce();
+		});
+
+		await step('pressing the controls changes no box', async () => {
+			await expect(boxes()).toEqual(before);
 		});
 	},
 };
