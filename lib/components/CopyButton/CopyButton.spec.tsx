@@ -1,0 +1,428 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { renderToString } from 'react-dom/server';
+
+import { COPIED_STATE_DURATION, CopyButton } from './CopyButton';
+
+/**
+ * Installed before this file's imports run, so it sees any clipboard access
+ * made while the component module — and everything it pulls in — is evaluated.
+ */
+const clipboardAccess = vi.hoisted(() => {
+	const getter = vi.fn();
+
+	Object.defineProperty(navigator, 'clipboard', {
+		configurable: true,
+		get: getter,
+	});
+
+	return getter;
+});
+
+const clipboardReadsAtImport = clipboardAccess.mock.calls.length;
+
+const VALUE = 'ag_live_8f3b2c1d9e7a4f60';
+const LABEL = 'Copy API key';
+const COPIED_LABEL = 'Copied';
+const COPIED_ATTRIBUTE = 'data-copied';
+const ARIA_HIDDEN = 'aria-hidden';
+
+const setClipboard = (clipboard: unknown) =>
+	Object.defineProperty(navigator, 'clipboard', {
+		configurable: true,
+		value: clipboard,
+	});
+
+/** Presses the button and lets the clipboard promise settle. */
+const press = async (button: HTMLElement) => {
+	await act(async () => {
+		fireEvent.click(button);
+		for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+	});
+};
+
+const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+const rootOf = (button: HTMLElement) =>
+	button.closest('[data-od-component="copy-button"]');
+
+describe('<CopyButton />', () => {
+	const writeText = vi.fn<(text: string) => Promise<void>>();
+
+	beforeEach(() => {
+		writeText.mockReset();
+		writeText.mockImplementation(async () => {});
+		setClipboard({ writeText });
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+		Reflect.deleteProperty(navigator, 'clipboard');
+	});
+
+	describe('clipboard access', () => {
+		it('does not touch the clipboard at import', () => {
+			expect(clipboardReadsAtImport).toBe(0);
+		});
+
+		it('does not touch the clipboard until it is pressed', async () => {
+			const getter = vi.fn(() => ({ writeText }));
+			Object.defineProperty(navigator, 'clipboard', {
+				configurable: true,
+				get: getter,
+			});
+
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			expect(getter).not.toHaveBeenCalled();
+
+			await press(screen.getByRole('button', { name: LABEL }));
+
+			expect(getter).toHaveBeenCalledTimes(1);
+		});
+
+		it('renders on the server, where there is no navigator', () => {
+			// eslint-disable-next-line unicorn/no-useless-undefined -- the value is the point: a server has no navigator
+			vi.stubGlobal('navigator', undefined);
+
+			const html = renderToString(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			expect(html).toContain('data-od-component="copy-button"');
+			expect(html).toContain('role="status"');
+			expect(html).not.toContain(COPIED_ATTRIBUTE);
+		});
+	});
+
+	describe('a successful copy', () => {
+		it('writes the value and reports success', async () => {
+			const onCopy = vi.fn();
+
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+					onCopy={onCopy}
+				/>,
+			);
+
+			await press(screen.getByRole('button', { name: LABEL }));
+
+			expect(writeText).toHaveBeenCalledExactlyOnceWith(VALUE);
+			expect(onCopy).toHaveBeenCalledExactlyOnceWith(true);
+		});
+
+		it('announces the confirmation through the mounted live region', async () => {
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			const status = screen.getByRole('status');
+			const button = screen.getByRole('button', { name: LABEL });
+
+			// Mounted and empty before anything is copied, and outside the
+			// button.
+			expect(status).toBeEmptyDOMElement();
+			expect(button).not.toContainElement(status);
+
+			await press(button);
+
+			expect(screen.getByRole('status')).toBe(status);
+			expect(status).toHaveTextContent(COPIED_LABEL);
+			expect(rootOf(button)).toHaveAttribute(COPIED_ATTRIBUTE);
+		});
+
+		it('keeps the name of the icon variant while confirming', async () => {
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			await press(button);
+
+			expect(button).toHaveAccessibleName(LABEL);
+			expect(button).toBeEnabled();
+		});
+
+		it('swaps the visible label of the text variant, keeping both mounted', async () => {
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+					variant="text"
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			const idle = screen.getByText(LABEL);
+			// Taken before copying: afterwards the live region holds the
+			// same text.
+			const copied = screen.getByText(COPIED_LABEL);
+
+			expect(copied).toHaveAttribute(ARIA_HIDDEN, 'true');
+			expect(idle).not.toHaveAttribute(ARIA_HIDDEN);
+
+			await press(button);
+
+			// Both labels stay in the button, which is what reserves the
+			// width of the longer one; only the exposed one changes.
+			expect(button).toContainElement(idle);
+			expect(button).toContainElement(copied);
+			expect(idle).toHaveAttribute(ARIA_HIDDEN, 'true');
+			expect(copied).not.toHaveAttribute(ARIA_HIDDEN);
+			expect(button).toHaveAccessibleName(COPIED_LABEL);
+		});
+
+		it('makes a repeat announcement differ from the last', async () => {
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			const status = screen.getByRole('status');
+
+			await press(button);
+			const first = status.textContent;
+			await press(button);
+			const second = status.textContent;
+
+			expect(first).not.toBe(second);
+			expect(first?.trim()).toBe(COPIED_LABEL);
+			expect(second?.trim()).toBe(COPIED_LABEL);
+		});
+	});
+
+	describe('a failed copy', () => {
+		it('reports a rejected write and shows no confirmation', async () => {
+			writeText.mockRejectedValue(
+				new DOMException('Write permission denied.', 'NotAllowedError'),
+			);
+			const onCopy = vi.fn();
+
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+					onCopy={onCopy}
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			await press(button);
+
+			expect(onCopy).toHaveBeenCalledExactlyOnceWith(false);
+			expect(screen.getByRole('status')).toBeEmptyDOMElement();
+			expect(rootOf(button)).not.toHaveAttribute(COPIED_ATTRIBUTE);
+		});
+
+		it('reports failure when there is no clipboard', async () => {
+			// What an insecure context looks like: the property is there, empty.
+			setClipboard(void 0);
+			const onCopy = vi.fn();
+
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+					onCopy={onCopy}
+				/>,
+			);
+
+			await press(screen.getByRole('button', { name: LABEL }));
+
+			expect(onCopy).toHaveBeenCalledExactlyOnceWith(false);
+			expect(screen.getByRole('status')).toBeEmptyDOMElement();
+		});
+
+		it('clears a confirmation still on show', async () => {
+			const onCopy = vi.fn();
+
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+					onCopy={onCopy}
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			await press(button);
+			expect(rootOf(button)).toHaveAttribute(COPIED_ATTRIBUTE);
+
+			writeText.mockRejectedValue(new Error('denied'));
+			await press(button);
+
+			expect(onCopy).toHaveBeenLastCalledWith(false);
+			expect(rootOf(button)).not.toHaveAttribute(COPIED_ATTRIBUTE);
+			expect(screen.getByRole('status')).toBeEmptyDOMElement();
+		});
+	});
+
+	describe('overlapping presses', () => {
+		it('lets the later press decide when an earlier write settles last', async () => {
+			const rejectFirst: Array<(reason: Error) => void> = [];
+			writeText.mockImplementationOnce(
+				() =>
+					new Promise<void>((_resolve, reject) => {
+						rejectFirst.push(reject);
+					}),
+			);
+			const onCopy = vi.fn();
+
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+					onCopy={onCopy}
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			// The first write stays pending; the second succeeds.
+			await press(button);
+			await press(button);
+			expect(rootOf(button)).toHaveAttribute(COPIED_ATTRIBUTE);
+
+			await act(async () => {
+				rejectFirst[0](new Error('denied'));
+				for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+			});
+
+			expect(rootOf(button)).toHaveAttribute(COPIED_ATTRIBUTE);
+			expect(screen.getByRole('status')).toHaveTextContent(COPIED_LABEL);
+			expect(onCopy).toHaveBeenCalledExactlyOnceWith(true);
+		});
+	});
+
+	describe('a write that outlives the button', () => {
+		it('still reports the outcome after the button unmounts', async () => {
+			const resolveWrite: Array<() => void> = [];
+			writeText.mockImplementationOnce(
+				() =>
+					new Promise<void>((resolve) => {
+						resolveWrite.push(resolve);
+					}),
+			);
+			const onCopy = vi.fn();
+
+			const { unmount } = render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+					onCopy={onCopy}
+				/>,
+			);
+
+			// A copy button in a menu that closes on press, say.
+			await press(screen.getByRole('button', { name: LABEL }));
+			unmount();
+			expect(onCopy).not.toHaveBeenCalled();
+
+			await act(async () => {
+				resolveWrite[0]();
+				for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+			});
+
+			expect(onCopy).toHaveBeenCalledExactlyOnceWith(true);
+		});
+	});
+
+	describe('the revert timer', () => {
+		beforeEach(() => {
+			vi.useFakeTimers();
+		});
+
+		it('reverts after the fixed delay, and not before', async () => {
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			const status = screen.getByRole('status');
+			await press(button);
+
+			advance(COPIED_STATE_DURATION - 1);
+			expect(rootOf(button)).toHaveAttribute(COPIED_ATTRIBUTE);
+			expect(status).toHaveTextContent(COPIED_LABEL);
+
+			advance(1);
+			expect(rootOf(button)).not.toHaveAttribute(COPIED_ATTRIBUTE);
+			expect(status).toBeEmptyDOMElement();
+		});
+
+		it('restarts the delay on a repeat press', async () => {
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			await press(button);
+
+			advance(COPIED_STATE_DURATION - 500);
+			await press(button);
+
+			// Past the first press's deadline, inside the second's.
+			advance(COPIED_STATE_DURATION - 500);
+			expect(rootOf(button)).toHaveAttribute(COPIED_ATTRIBUTE);
+
+			advance(500);
+			expect(rootOf(button)).not.toHaveAttribute(COPIED_ATTRIBUTE);
+		});
+
+		it('leaves no timer behind when it unmounts while confirming', async () => {
+			const { unmount } = render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			await press(screen.getByRole('button', { name: LABEL }));
+			expect(vi.getTimerCount()).toBe(1);
+
+			unmount();
+
+			expect(vi.getTimerCount()).toBe(0);
+		});
+	});
+});
