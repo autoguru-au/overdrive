@@ -1,0 +1,485 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import React, { useState, type ReactNode } from 'react';
+import {
+	expect,
+	fireEvent,
+	fn,
+	userEvent,
+	waitFor,
+	within,
+} from 'storybook/test';
+
+import { Button } from '../Button/Button';
+import { FlexStack } from '../Flex/FlexStack';
+
+import { FileDropZone, type FileDropZoneProps } from './FileDropZone';
+
+const GUIDE = `
+\`FileDropZone\` is a target for choosing files, by dropping them on it or by
+browsing for them.
+
+- **The browse button is the whole keyboard and screen-reader path.** It opens
+  the system file picker through a hidden native file input. Dragging is an
+  enhancement on top of it, and the zone itself is not a button.
+- **It filters by \`accept\` and nothing else.** \`onFiles\` receives the files
+  that passed, and an empty array when files arrived and none did, which is
+  how a wrong type is reported. Size limits are the caller's to check.
+- **Every state is the same box.** Dragging over the zone changes colours and
+  swaps the icon in place, nothing that takes up room, and room for a
+  two-line error is always reserved.
+- **It holds no text of its own.** Heading, description, button label and error
+  all arrive through props, already translated. Format sizes with
+  \`Intl.NumberFormat\` before passing them in.
+
+A drag is shown as rejected only when every \`accept\` token is a MIME type: a
+browser reveals the type of a dragged file, but not its name, until it is
+dropped. Extensions are checked on the drop.
+`;
+
+const ZONE_SELECTOR = '[data-od-component="file-drop-zone"]';
+const DRAG_STATE = 'data-drag-state';
+const INVALID = 'data-invalid';
+const TABBABLE_SELECTOR =
+	'a[href], button, input, select, textarea, [tabindex]';
+
+/** How a caller formats a size limit: with `Intl`, never by hand. */
+const SIZE_LIMIT = new Intl.NumberFormat('en-AU', {
+	style: 'unit',
+	unit: 'megabyte',
+}).format(10);
+
+const HEADING = 'Drag and drop your fleet list here';
+const DESCRIPTION = `CSV or XLSX, up to ${SIZE_LIMIT}`;
+const BROWSE_LABEL = 'Browse files';
+const ERROR_MESSAGE = 'That file type is not supported. Upload a CSV or XLSX.';
+const TOGGLE_DISABLED_LABEL = 'Toggle disabled';
+
+const CSV_TYPE = 'text/csv';
+const SPREADSHEET_ACCEPT = ['.csv', CSV_TYPE, '.xlsx'];
+
+const csvFile = (name = 'fleet.csv') =>
+	new File(['rego,make'], name, { type: CSV_TYPE });
+const pdfFile = () =>
+	new File(['%PDF'], 'invoice.pdf', { type: 'application/pdf' });
+
+/**
+ * Fires a drag event that holds the given files. Script cannot build the
+ * `DataTransfer` of a real drag, so the event carries a stand-in with the
+ * three things the drop target reads from one: that it holds files, their
+ * types, and the files themselves.
+ */
+const fireFileDrag = (
+	zone: HTMLElement,
+	type: 'dragenter' | 'dragleave' | 'drop',
+	...files: File[]
+) => {
+	const event = new DragEvent(type, { bubbles: true, cancelable: true });
+	Object.defineProperty(event, 'dataTransfer', {
+		value: {
+			types: ['Files'],
+			items: files.map((file) => ({
+				kind: 'file',
+				type: file.type,
+				getAsFile: () => file,
+			})),
+			effectAllowed: 'all',
+		},
+	});
+	fireEvent(zone, event);
+};
+
+/** The box an element occupies, in a shape `toEqual` can compare. */
+const boxOf = (element: Element) => {
+	const { x, y, width, height } = element.getBoundingClientRect();
+	return { x, y, width, height };
+};
+
+/** How many lines an element's text is laid out on. */
+const lineCount = (element: Element) => {
+	const range = document.createRange();
+	range.selectNodeContents(element);
+	return range.getClientRects().length;
+};
+
+/** Every zone in the canvas: the Chromatic decorator renders one per theme. */
+const zonesIn = (canvasElement: HTMLElement) =>
+	// eslint-disable-next-line unicorn/prefer-spread -- the build target does not down-level NodeList iteration, so spreading one fails typecheck.
+	Array.from(canvasElement.querySelectorAll<HTMLElement>(ZONE_SELECTOR));
+
+const meta = {
+	title: 'Forms & Input Fields/FileDropZone',
+	component: FileDropZone,
+	tags: ['new'],
+	parameters: {
+		docs: {
+			description: { component: GUIDE },
+		},
+	},
+	args: {
+		heading: HEADING,
+		description: DESCRIPTION,
+		browseLabel: BROWSE_LABEL,
+		accept: SPREADSHEET_ACCEPT,
+		onFiles: fn(),
+	},
+	argTypes: {
+		className: { table: { disable: true } },
+		testId: { table: { disable: true } },
+	},
+} satisfies Meta<typeof FileDropZone>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+/**
+ * The idle zone. Drop a file on it, or use the browse button, which is the
+ * path that works without a pointer.
+ */
+export const Standard: Story = {};
+
+/**
+ * With `multiple`, every accepted file is passed to `onFiles`. Without it,
+ * only the first one is.
+ */
+export const Multiple: Story = {
+	args: {
+		multiple: true,
+		heading: 'Drag and drop your documents here',
+	},
+};
+
+/**
+ * The description is optional. At this copy the zone is the same height with
+ * or without it.
+ */
+export const WithoutDescription: Story = {
+	args: { description: undefined },
+};
+
+/**
+ * Focus lands on the browse button, which draws the standard focus ring. The
+ * zone is not focusable: it is a group, not a control.
+ */
+export const Focus: Story = {
+	play: async () => {
+		await userEvent.tab();
+	},
+};
+
+/**
+ * While files that could be accepted are dragged over the zone, its border and
+ * background change colour. Nothing changes size.
+ */
+export const DragOverValid: Story = {
+	play: async ({ canvasElement }) => {
+		for (const zone of zonesIn(canvasElement)) {
+			fireFileDrag(zone, 'dragenter', csvFile());
+			await waitFor(() =>
+				expect(zone).toHaveAttribute(DRAG_STATE, 'valid'),
+			);
+		}
+	},
+};
+
+/**
+ * A drag that holds nothing acceptable turns the zone to the error colours and
+ * swaps the icon, so the state is not carried by colour alone. It can only be
+ * known ahead of the drop when every `accept` token is a MIME type.
+ */
+export const DragOverRejected: Story = {
+	args: { accept: [CSV_TYPE] },
+	play: async ({ canvasElement }) => {
+		for (const zone of zonesIn(canvasElement)) {
+			fireFileDrag(zone, 'dragenter', pdfFile());
+			await waitFor(() =>
+				expect(zone).toHaveAttribute(DRAG_STATE, 'rejected'),
+			);
+		}
+	},
+};
+
+/** The browse button is disabled and the zone accepts no drops. */
+export const Disabled: Story = {
+	args: { isDisabled: true },
+};
+
+/**
+ * `isInvalid` shows `errorMessage` in the room reserved for it and marks
+ * the zone. It does nothing without a message. The message is announced when
+ * it appears and is part of the browse button's description.
+ */
+export const Invalid: Story = {
+	args: { isInvalid: true, errorMessage: ERROR_MESSAGE },
+};
+
+/**
+ * Checks that long copy wraps inside the zone in a narrow, phone-width column
+ * instead of overflowing it.
+ */
+const longCopyWraps: Story['play'] = async ({ canvasElement, step }) => {
+	await document.fonts.ready;
+
+	const restore = canvasElement.style.inlineSize;
+	canvasElement.style.inlineSize = '20rem';
+
+	const [zone] = zonesIn(canvasElement);
+	const [button] = within(zone).getAllByRole('button');
+
+	try {
+		await step('nothing overflows the zone', async () => {
+			await expect(zone.scrollWidth).toBeLessThanOrEqual(
+				zone.clientWidth,
+			);
+			await expect(
+				button.getBoundingClientRect().right,
+			).toBeLessThanOrEqual(zone.getBoundingClientRect().right);
+			await expect(
+				button.getBoundingClientRect().left,
+			).toBeGreaterThanOrEqual(zone.getBoundingClientRect().left);
+		});
+	} finally {
+		canvasElement.style.inlineSize = restore;
+	}
+};
+
+/**
+ * German compounds are long and unbreakable. The copy wraps, and breaks inside
+ * a word only when the word alone is wider than the zone.
+ */
+export const LongCopyGerman: Story = {
+	args: {
+		heading:
+			'Ziehen Sie Ihre Fahrzeugbestandsliste hierher oder wählen Sie eine Datei aus',
+		description:
+			'Unterstützte Dateiformate: CSV oder XLSX mit einer maximalen Dateigröße von 10 MB',
+		browseLabel: 'Dateien durchsuchen',
+		isInvalid: true,
+		errorMessage:
+			'Dieser Dateityp wird nicht unterstützt. Bitte laden Sie eine CSV- oder XLSX-Datei hoch.',
+	},
+	play: longCopyWraps,
+};
+
+/** Japanese has no spaces between words, so lines break between characters. */
+export const LongCopyJapanese: Story = {
+	args: {
+		heading:
+			'車両リストをここにドラッグ＆ドロップするか、ファイルを選択してください',
+		description:
+			'対応しているファイル形式はCSVまたはXLSXで、ファイルサイズの上限は10MBです',
+		browseLabel: 'ファイルを選択',
+		isInvalid: true,
+		errorMessage:
+			'このファイル形式には対応していません。CSVまたはXLSXファイルをアップロードしてください。',
+	},
+	play: longCopyWraps,
+};
+
+/**
+ * Holds the two things a caller owns, the error and the disabled flag, so the
+ * play function can drive the zone through every state from the outside.
+ */
+const StatefulZone = ({
+	errorMessage,
+	onFiles,
+	...args
+}: FileDropZoneProps) => {
+	const [error, setError] = useState<ReactNode>(null);
+	const [isDisabled, setIsDisabled] = useState(false);
+
+	return (
+		<FlexStack gap="4">
+			<FileDropZone
+				{...args}
+				isDisabled={isDisabled}
+				isInvalid={Boolean(error)}
+				errorMessage={error}
+				onFiles={(files) => {
+					onFiles(files);
+					setError(files.length === 0 ? errorMessage : null);
+				}}
+			/>
+			<Button onClick={() => setIsDisabled((value) => !value)}>
+				{TOGGLE_DISABLED_LABEL}
+			</Button>
+		</FlexStack>
+	);
+};
+
+/**
+ * A regression guard for zero layout shift, not a usage example. It records
+ * the boxes of the zone and of its browse button, drives the zone through
+ * focus, a valid drag, a rejected drag, an error arriving, the error clearing,
+ * a two-line error in a narrow column and disabled, and asserts that neither
+ * box ever changes.
+ */
+export const ZeroLayoutShift: Story = {
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disableSnapshot: true } },
+	args: { accept: [CSV_TYPE], errorMessage: ERROR_MESSAGE },
+	render: (args) => <StatefulZone {...args} />,
+	play: async ({ canvasElement, step }) => {
+		await document.fonts.ready;
+
+		const canvas = within(canvasElement);
+		const [zone] = zonesIn(canvasElement);
+		const input = zone.querySelector<HTMLInputElement>('input')!;
+		const [browse] = within(zone).getAllByRole('button');
+		// the zone must not resize, and what is inside it must not move
+		const boxes = () => [boxOf(zone), boxOf(browse)];
+		const idle = boxes();
+
+		await step('focus on the browse button', async () => {
+			await userEvent.tab();
+			await expect(browse).toHaveFocus();
+			await expect(boxes()).toEqual(idle);
+		});
+
+		await step('a valid drag over the zone', async () => {
+			fireFileDrag(zone, 'dragenter', csvFile());
+			await waitFor(() =>
+				expect(zone).toHaveAttribute(DRAG_STATE, 'valid'),
+			);
+			await expect(boxes()).toEqual(idle);
+
+			fireFileDrag(zone, 'dragleave', csvFile());
+			await waitFor(() => expect(zone).not.toHaveAttribute(DRAG_STATE));
+			await expect(boxes()).toEqual(idle);
+		});
+
+		await step('a rejected drag over the zone', async () => {
+			fireFileDrag(zone, 'dragenter', pdfFile());
+			await waitFor(() =>
+				expect(zone).toHaveAttribute(DRAG_STATE, 'rejected'),
+			);
+			await expect(boxes()).toEqual(idle);
+		});
+
+		await step('the error arriving', async () => {
+			fireFileDrag(zone, 'drop', pdfFile());
+			await waitFor(() =>
+				expect(canvas.getAllByText(ERROR_MESSAGE)[0]).toBeVisible(),
+			);
+			await expect(zone).toHaveAttribute(INVALID);
+			await expect(boxes()).toEqual(idle);
+		});
+
+		await step('the error clearing', async () => {
+			fireEvent.change(input, { target: { files: [csvFile()] } });
+			await waitFor(() => expect(zone).not.toHaveAttribute(INVALID));
+			await expect(canvas.queryByText(ERROR_MESSAGE)).toBeNull();
+			await expect(boxes()).toEqual(idle);
+		});
+
+		await step('a two-line error in a narrow column', async () => {
+			const restore = canvasElement.style.inlineSize;
+			canvasElement.style.inlineSize = '20rem';
+
+			try {
+				const narrow = boxes();
+
+				fireFileDrag(zone, 'dragenter', pdfFile());
+				fireFileDrag(zone, 'drop', pdfFile());
+				const [message] = await canvas.findAllByText(ERROR_MESSAGE);
+				await expect(lineCount(message)).toBe(2);
+				await expect(boxes()).toEqual(narrow);
+
+				fireEvent.change(input, { target: { files: [csvFile()] } });
+				await waitFor(() => expect(zone).not.toHaveAttribute(INVALID));
+				await expect(boxes()).toEqual(narrow);
+			} finally {
+				canvasElement.style.inlineSize = restore;
+			}
+		});
+
+		await step('disabled', async () => {
+			const [toggle] = canvas.getAllByRole('button', {
+				name: TOGGLE_DISABLED_LABEL,
+			});
+			await userEvent.click(toggle);
+			await waitFor(() => expect(browse).toBeDisabled());
+			await expect(zone).toHaveAttribute('data-disabled');
+			await expect(boxes()).toEqual(idle);
+		});
+	},
+};
+
+/**
+ * The full path without a pointer, then the same filter applied to a pick and
+ * to a drop.
+ */
+export const InteractionTest: Story = {
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disableSnapshot: true } },
+	args: { onFiles: fn() },
+	play: async ({ args, canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const [zone] = canvas.getAllByRole('group', { name: HEADING });
+		const [browse] = within(zone).getAllByRole('button', {
+			name: BROWSE_LABEL,
+		});
+		const input = zone.querySelector<HTMLInputElement>('input')!;
+
+		await step('the browse button is the only tab stop', async () => {
+			await userEvent.tab();
+			await expect(browse).toHaveFocus();
+			await expect(browse).toHaveAccessibleDescription(DESCRIPTION);
+
+			// eslint-disable-next-line unicorn/prefer-spread -- the build target does not down-level NodeList iteration, so spreading one fails typecheck.
+			const tabStops = Array.from(
+				zone.querySelectorAll<HTMLElement>(TABBABLE_SELECTOR),
+			).filter((element) => element.tabIndex >= 0);
+			await expect(tabStops).toEqual([browse]);
+			await expect(input).toHaveAttribute('aria-hidden', 'true');
+		});
+
+		await step('Enter on the button opens the file picker', async () => {
+			let opened = false;
+			// cancelling the click keeps a real system dialog from opening
+			input.addEventListener(
+				'click',
+				(event) => {
+					opened = true;
+					event.preventDefault();
+				},
+				{ once: true },
+			);
+
+			await userEvent.keyboard('{Enter}');
+			await expect(opened).toBe(true);
+		});
+
+		await step('picked files are filtered by accept', async () => {
+			const csv = csvFile();
+			fireEvent.change(input, { target: { files: [pdfFile(), csv] } });
+
+			await waitFor(() =>
+				expect(args.onFiles).toHaveBeenLastCalledWith([csv]),
+			);
+		});
+
+		await step('dropped files are filtered the same way', async () => {
+			const csv = csvFile('second.csv');
+			fireFileDrag(zone, 'dragenter', pdfFile(), csv);
+			await waitFor(() =>
+				expect(zone).toHaveAttribute(DRAG_STATE, 'valid'),
+			);
+
+			fireFileDrag(zone, 'drop', pdfFile(), csv);
+			await waitFor(() =>
+				expect(args.onFiles).toHaveBeenLastCalledWith([csv]),
+			);
+			await expect(zone).not.toHaveAttribute(DRAG_STATE);
+		});
+
+		await step('a drop with nothing acceptable reports none', async () => {
+			fireFileDrag(zone, 'dragenter', pdfFile());
+			fireFileDrag(zone, 'drop', pdfFile());
+
+			await waitFor(() =>
+				expect(args.onFiles).toHaveBeenLastCalledWith([]),
+			);
+		});
+	},
+};
