@@ -32,6 +32,11 @@ export interface DividerLineProps extends TestIdProp {
 	 * A divider is taller with a label than without, so set the label from the
 	 * first render. Leave it unset or empty (`undefined`, `null`, `false`,
 	 * `''`) for a bare rule; an element always counts as a label.
+	 *
+	 * As with any React children, pass a label that can be read on every
+	 * render: an array, not a generator. A generator is read once per render,
+	 * so a second render with the same one (React's StrictMode does this in
+	 * development) finds it empty and draws the bare rule.
 	 */
 	label?: ReactNode;
 }
@@ -39,10 +44,11 @@ export interface DividerLineProps extends TestIdProp {
 /**
  * False for a label React draws nothing for: `undefined`, `null`, a boolean,
  * `''`, or an array of only those. An element counts as a label, whatever it
- * goes on to render.
+ * goes on to render. Takes the label already passed through
+ * `Children.toArray`, so the check and the render read it only once.
  */
-const hasLabel = (label: ReactNode) =>
-	Children.toArray(label).some((child) => child !== '');
+const hasLabel = (labelNodes: ReturnType<typeof Children.toArray>) =>
+	labelNodes.some((child) => child !== '');
 
 /**
  * A thin rule that separates content, horizontal by default. Give it a
@@ -68,8 +74,9 @@ export const DividerLine: FunctionComponent<DividerLineProps> = ({
 		: styles.size.horizontal[size];
 	const marginY = isVertical ? undefined : space;
 	const marginX = isVertical ? space : undefined;
+	const labelNodes = Children.toArray(label);
 
-	if (!hasLabel(label)) {
+	if (!hasLabel(labelNodes)) {
 		return (
 			<Box
 				backgroundColour={colour}
@@ -115,7 +122,7 @@ export const DividerLine: FunctionComponent<DividerLineProps> = ({
 				transform="uppercase"
 				weight="bold"
 			>
-				{label}
+				{labelNodes}
 			</Text>
 			{rule}
 		</Box>

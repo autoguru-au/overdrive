@@ -308,6 +308,12 @@ export const InteractionTest: Story = {
 		<Box>
 			<DividerLine {...args} />
 			<DividerLine {...args} label="" />
+			<DividerLine
+				{...args}
+				label={(function* () {
+					yield args.label;
+				})()}
+			/>
 		</Box>
 	),
 	play: async ({ args, canvasElement, step }) => {
@@ -325,6 +331,18 @@ export const InteractionTest: Story = {
 		await step('An empty label draws the bare rule', async () => {
 			await expect(bareDivider.children).toHaveLength(0);
 		});
+
+		await step(
+			'A generator label is read once per render, for the check and the text',
+			async () => {
+				const iterableDivider =
+					bareDivider.nextElementSibling as HTMLElement;
+				await expect(iterableDivider.children).toHaveLength(3);
+				await expect(iterableDivider.children[1]).toHaveTextContent(
+					args.label as string,
+				);
+			},
+		);
 
 		await step('Both dividers carry the test id', async () => {
 			for (const element of [divider, bareDivider]) {
