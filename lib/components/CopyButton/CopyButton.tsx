@@ -119,20 +119,20 @@ export const CopyButton: FunctionComponent<CopyButtonProps> = ({
 	const [copyCount, setCopyCount] = useState(0);
 	const latestPress = useRef(0);
 	const revertTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-	const isMounted = useRef(false);
+	// Moves on each time the button unmounts or is hidden by an `Activity`.
+	// Only the cleanup writes it, so a press never waits on an effect to run.
+	const lifetime = useRef(0);
 
-	useEffect(() => {
-		isMounted.current = true;
-
-		return () => {
-			isMounted.current = false;
-			// Unmounted, or hidden by an `Activity`, part-way through a
-			// confirmation: drop it along with its revert, so a button that is
-			// shown again comes back at rest.
+	useEffect(
+		() => () => {
+			lifetime.current += 1;
+			// Part-way through a confirmation: drop it along with its revert,
+			// so a button that is shown again comes back at rest.
 			clearTimeout(revertTimer.current);
 			setCopiedValue(null);
-		};
-	}, []);
+		},
+		[],
+	);
 
 	// Only the value that was written is confirmed. Once `value` moves on,
 	// the confirmation is dropped for good: it does not come back if the old
@@ -143,6 +143,7 @@ export const CopyButton: FunctionComponent<CopyButtonProps> = ({
 	const handleClick = async () => {
 		latestPress.current += 1;
 		const press = latestPress.current;
+		const pressedIn = lifetime.current;
 		let ok = true;
 
 		try {
@@ -157,9 +158,9 @@ export const CopyButton: FunctionComponent<CopyButtonProps> = ({
 		// reports the outcome, so a slow failure cannot undo a later success.
 		if (press !== latestPress.current) return;
 
-		// Unmounted while the write was pending: there is nothing left to
-		// confirm, but the caller still hears the outcome.
-		if (isMounted.current) {
+		// Unmounted or hidden while the write was pending: there is nothing
+		// left to confirm, but the caller still hears the outcome.
+		if (pressedIn === lifetime.current) {
 			// The revert restarts here, not in an effect: a revert about to
 			// fire is cancelled before it can land on top of this result.
 			clearTimeout(revertTimer.current);

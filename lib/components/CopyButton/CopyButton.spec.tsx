@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
+import { createRoot } from 'react-dom/client';
 
 import { COPIED_STATE_DURATION, CopyButton } from './CopyButton';
 
@@ -446,6 +447,50 @@ describe('<CopyButton />', () => {
 			expect(rootOf(button)).toHaveAttribute(COPIED_ATTRIBUTE);
 			expect(screen.getByRole('status')).toHaveTextContent(COPIED_LABEL);
 			expect(onCopy).toHaveBeenCalledExactlyOnceWith(true);
+		});
+	});
+
+	describe('a press straight after mount', () => {
+		it('is confirmed, even before the effects of the mount have run', async () => {
+			// Not through `render`: that flushes effects before it returns,
+			// which a production build does not.
+			vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+			const container = document.createElement('div');
+			document.body.append(container);
+			const root = createRoot(container);
+
+			// Presses in the same task as the commit that adds the button.
+			const pressed: HTMLElement[] = [];
+			const observer = new MutationObserver(() => {
+				const button = container.querySelector('button');
+				if (!button) return;
+
+				observer.disconnect();
+				button.click();
+				pressed.push(button);
+			});
+			observer.observe(container, { childList: true, subtree: true });
+
+			root.render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			try {
+				await vi.waitFor(() => {
+					expect(pressed).toHaveLength(1);
+					expect(rootOf(pressed[0])).toHaveAttribute(
+						COPIED_ATTRIBUTE,
+					);
+				});
+			} finally {
+				observer.disconnect();
+				root.unmount();
+				container.remove();
+			}
 		});
 	});
 
