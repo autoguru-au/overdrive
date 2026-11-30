@@ -615,3 +615,71 @@ export const stagesConnector = recipe({
 		upcoming: false,
 	},
 });
+
+/*
+ * Opt-in additions: the completed tick and the vertical group labels. They sit
+ * at the end of the file on purpose. Vanilla Extract numbers a file's class
+ * names in the order they are declared, so a style added above would rename
+ * every class after it and move every consumer's snapshot.
+ */
+
+/**
+ * The circle of a step the user has been through, drawn only when the
+ * consumer opts in to the tick. It takes the tenant's subtle brand tint with
+ * the body ink on top, so the tick stays legible whatever a tenant re-brands
+ * to, and the same disc reads on a light and a dark surface alike — like the
+ * unselected circle, it does not vary with `onDark`.
+ *
+ * Declared after `circle`, so at equal specificity inside the same layer it
+ * wins over the unselected fill, ring and ink it replaces. It sets colour only:
+ * the diameter stays with `circle`, which is what keeps the swap from number
+ * to tick from moving anything.
+ */
+export const circleCompleted = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			backgroundColor: vars.color.brand.subtle,
+			borderColor: vars.color.brand.subtle,
+			color: vars.color.foreground.primary,
+		},
+	},
+});
+
+/**
+ * The heading above the first step of a group in a vertical sequence. Type
+ * size, weight and colour come from `Text`; this owns the spacing only.
+ *
+ * A group that is not the first takes the room the connector into it would
+ * have had, so the gap between two groups is wider than the gap between two
+ * steps and each group reads as its own run.
+ */
+export const groupLabel = recipe({
+	base: {
+		'@layer': {
+			[cssLayerComponent]: {
+				paddingBlockEnd: vars.space['2'],
+				// Headings get balanced wrapping from the element reset; set it
+				// here too, so a text label and a heading break the same way.
+				// Where it is not supported, both wrap as normal.
+				textWrap: 'balance',
+			},
+		},
+	},
+
+	variants: {
+		first: {
+			true: {},
+			false: {
+				'@layer': {
+					[cssLayerComponent]: {
+						paddingBlockStart: vars.space['6'],
+					},
+				},
+			},
+		},
+	},
+
+	defaultVariants: {
+		first: false,
+	},
+});
