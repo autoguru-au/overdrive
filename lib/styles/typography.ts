@@ -4,8 +4,8 @@ import { resetStyles } from './elementStyles';
 import { sprinkles, type Sprinkles } from './sprinkles.css';
 import {
 	common,
-	fontStyle,
-	type FontStyleVariants,
+	font,
+	type FontVariants,
 	type LegacyTextColours,
 	// eslint-disable-next-line no-restricted-imports -- RETAINED: the legacy text-colour sprinkle stays until the DS-2026 major (Track C).
 	sprinklesLegacyText,
@@ -103,14 +103,18 @@ export interface TypographyProps {
  * interface without applying these styles do not start accepting them.
  */
 export interface TypographyFontProps {
-	/** The theme's sans-serif (`sans`) or monospace (`mono`) font family. Inherited when unset */
-	family?: FontStyleVariants['family'];
+	/**
+	 * The theme's sans-serif (`sans`) or monospace (`mono`) font family.
+	 * Inherited when unset. Set inline within text of the other family, it can
+	 * make that line taller by the difference in the two fonts' metrics
+	 */
+	family?: FontVariants['family'];
 	/**
 	 * Tabular (fixed-width) figures, so digits align in columns and a changing
 	 * number keeps its width. Needs a font that has tabular figures (OpenType
 	 * `tnum`); with any other font the figures are unchanged
 	 */
-	tabularNums?: FontStyleVariants['tabularNums'];
+	tabularNums?: FontVariants['tabularNums'];
 }
 
 /**
@@ -160,7 +164,7 @@ export const typography = ({
 			}),
 		// opt-in: nothing is added unless one of the two is set
 		(family !== undefined || tabularNums === true) &&
-			fontStyle({ family, tabularNums }),
+			font({ family, tabularNums }),
 	);
 };
 

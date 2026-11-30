@@ -19,6 +19,7 @@ and `textStyles` style functions.
 ```
 
 Both are additive. With neither prop set, the class list and the rendered markup
-are unchanged. The props are typed by the new `TypographyFontProps` interface in
-`styles/typography`; `TypographyProps` and `TextStylesProps` are unchanged, so
+are unchanged. The props are typed by the new `TypographyFontProps` interface,
+importable from `@autoguru/overdrive/styles/typography` (or read them off
+`TextProps`). `TypographyProps` and `TextStylesProps` are unchanged, so
 `Heading` and `TextLink` do not accept the new props.

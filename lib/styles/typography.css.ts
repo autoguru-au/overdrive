@@ -38,7 +38,7 @@ export const common = style({
  * Opt-in font family and figure styles. Declared after the styles above so
  * their generated class names do not move.
  */
-export const fontStyle = recipe({
+export const font = recipe({
 	variants: {
 		family: {
 			sans: {
@@ -67,4 +67,4 @@ export const fontStyle = recipe({
 		},
 	},
 });
-export type FontStyleVariants = NonNullable<RecipeVariants<typeof fontStyle>>;
+export type FontVariants = NonNullable<RecipeVariants<typeof font>>;
