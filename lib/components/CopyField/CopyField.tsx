@@ -114,6 +114,7 @@ export const CopyField: FunctionComponent<CopyFieldProps> = ({
 		<Root {...rootProps}>
 			<Text
 				as="label"
+				breakWord
 				color="primary"
 				htmlFor={inputId}
 				size="3"

@@ -35,7 +35,11 @@ export type CopyButtonSize = Extract<
 export type CopyButtonVariant = 'icon' | 'text';
 
 export interface CopyButtonProps extends TestIdProp {
-	/** The text written to the clipboard when the button is pressed. */
+	/**
+	 * The text written to the clipboard when the button is pressed. The
+	 * confirmation belongs to the value that was written: if `value` changes
+	 * while it is on show, the button goes back to rest.
+	 */
 	value: string;
 	/**
 	 * Names the action, in the user's language. Say what is copied — the
@@ -109,14 +113,32 @@ export const CopyButton: FunctionComponent<CopyButtonProps> = ({
 	variant = 'icon',
 	testId,
 }) => {
-	const [isCopied, setIsCopied] = useState(false);
+	// The value a confirmation is on show for, if one is.
+	const [copiedValue, setCopiedValue] = useState<string | null>(null);
 	// Counts successful copies, so a repeat confirmation differs from the last.
 	const [copyCount, setCopyCount] = useState(0);
 	const latestPress = useRef(0);
 	const revertTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	const isMounted = useRef(false);
 
-	// Cancels a pending revert when the button unmounts.
-	useEffect(() => () => clearTimeout(revertTimer.current), []);
+	useEffect(() => {
+		isMounted.current = true;
+
+		return () => {
+			isMounted.current = false;
+			// Unmounted, or hidden by an `Activity`, part-way through a
+			// confirmation: drop it along with its revert, so a button that is
+			// shown again comes back at rest.
+			clearTimeout(revertTimer.current);
+			setCopiedValue(null);
+		};
+	}, []);
+
+	// Only the value that was written is confirmed. Once `value` moves on,
+	// the confirmation is dropped for good: it does not come back if the old
+	// value does.
+	const isCopied = copiedValue === value;
+	if (copiedValue !== null && !isCopied) setCopiedValue(null);
 
 	const handleClick = async () => {
 		latestPress.current += 1;
@@ -135,19 +157,24 @@ export const CopyButton: FunctionComponent<CopyButtonProps> = ({
 		// reports the outcome, so a slow failure cannot undo a later success.
 		if (press !== latestPress.current) return;
 
-		// The revert restarts here, not in an effect: a revert about to fire is
-		// cancelled before it can land on top of this result.
-		clearTimeout(revertTimer.current);
+		// Unmounted while the write was pending: there is nothing left to
+		// confirm, but the caller still hears the outcome.
+		if (isMounted.current) {
+			// The revert restarts here, not in an effect: a revert about to
+			// fire is cancelled before it can land on top of this result.
+			clearTimeout(revertTimer.current);
 
-		if (ok) {
-			revertTimer.current = setTimeout(
-				() => setIsCopied(false),
-				COPIED_STATE_DURATION,
-			);
-			setCopyCount((count) => count + 1);
+			if (ok) {
+				revertTimer.current = setTimeout(
+					() => setCopiedValue(null),
+					COPIED_STATE_DURATION,
+				);
+				setCopyCount((count) => count + 1);
+			}
+
+			setCopiedValue(ok ? value : null);
 		}
 
-		setIsCopied(ok);
 		onCopy?.(ok);
 	};
 

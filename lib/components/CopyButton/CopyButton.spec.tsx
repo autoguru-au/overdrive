@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { renderToString } from 'react-dom/server';
 
 import { COPIED_STATE_DURATION, CopyButton } from './CopyButton';
 
@@ -88,12 +87,19 @@ describe('<CopyButton />', () => {
 			expect(getter).toHaveBeenCalledTimes(1);
 		});
 
-		it('renders on the server, where there is no navigator', () => {
+		it('imports and renders on the server, where there is no navigator', async () => {
 			// eslint-disable-next-line unicorn/no-useless-undefined -- the value is the point: a server has no navigator
 			vi.stubGlobal('navigator', undefined);
+			// Evaluates the component's modules afresh, with no navigator to
+			// reach for.
+			vi.resetModules();
+			const { renderToString } = await import('react-dom/server');
+			const { CopyButton: ServerCopyButton } = await import(
+				'./CopyButton'
+			);
 
 			const html = renderToString(
-				<CopyButton
+				<ServerCopyButton
 					value={VALUE}
 					label={LABEL}
 					copiedLabel={COPIED_LABEL}
@@ -287,6 +293,125 @@ describe('<CopyButton />', () => {
 		});
 	});
 
+	describe('a value that changes', () => {
+		const OTHER_VALUE = 'ag_live_0d4c7b1a2e9f8365';
+
+		it('drops a confirmation on show, which was for the old value', async () => {
+			const { rerender } = render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			await press(button);
+			expect(rootOf(button)).toHaveAttribute(COPIED_ATTRIBUTE);
+
+			rerender(
+				<CopyButton
+					value={OTHER_VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			expect(rootOf(button)).not.toHaveAttribute(COPIED_ATTRIBUTE);
+			expect(screen.getByRole('status')).toBeEmptyDOMElement();
+		});
+
+		it('does not bring the confirmation back when the old value returns', async () => {
+			const tree = (value: string) => (
+				<CopyButton
+					value={value}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>
+			);
+			const { rerender } = render(tree(VALUE));
+
+			const button = screen.getByRole('button', { name: LABEL });
+			await press(button);
+
+			rerender(tree(OTHER_VALUE));
+			rerender(tree(VALUE));
+
+			// Nothing was pressed, so nothing is announced.
+			expect(rootOf(button)).not.toHaveAttribute(COPIED_ATTRIBUTE);
+			expect(screen.getByRole('status')).toBeEmptyDOMElement();
+		});
+
+		it('does not confirm the new value when the write was for the old one', async () => {
+			const resolveWrite: Array<() => void> = [];
+			writeText.mockImplementationOnce(
+				() =>
+					new Promise<void>((resolve) => {
+						resolveWrite.push(resolve);
+					}),
+			);
+			const onCopy = vi.fn();
+
+			const { rerender } = render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+					onCopy={onCopy}
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			await press(button);
+
+			rerender(
+				<CopyButton
+					value={OTHER_VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+					onCopy={onCopy}
+				/>,
+			);
+
+			await act(async () => {
+				resolveWrite[0]();
+				for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+			});
+
+			// The old value did reach the clipboard, and the caller hears so.
+			expect(writeText).toHaveBeenCalledExactlyOnceWith(VALUE);
+			expect(onCopy).toHaveBeenCalledExactlyOnceWith(true);
+			expect(rootOf(button)).not.toHaveAttribute(COPIED_ATTRIBUTE);
+			expect(screen.getByRole('status')).toBeEmptyDOMElement();
+		});
+	});
+
+	describe('a button hidden while confirming', () => {
+		it('comes back at rest', async () => {
+			const tree = (mode: 'visible' | 'hidden') => (
+				<React.Activity mode={mode}>
+					<CopyButton
+						value={VALUE}
+						label={LABEL}
+						copiedLabel={COPIED_LABEL}
+					/>
+				</React.Activity>
+			);
+
+			const { rerender } = render(tree('visible'));
+
+			const button = screen.getByRole('button', { name: LABEL });
+			await press(button);
+			expect(rootOf(button)).toHaveAttribute(COPIED_ATTRIBUTE);
+
+			rerender(tree('hidden'));
+			rerender(tree('visible'));
+
+			expect(rootOf(button)).not.toHaveAttribute(COPIED_ATTRIBUTE);
+			expect(screen.getByRole('status')).toBeEmptyDOMElement();
+		});
+	});
+
 	describe('overlapping presses', () => {
 		it('lets the later press decide when an earlier write settles last', async () => {
 			const rejectFirst: Array<(reason: Error) => void> = [];
@@ -325,7 +450,8 @@ describe('<CopyButton />', () => {
 	});
 
 	describe('a write that outlives the button', () => {
-		it('still reports the outcome after the button unmounts', async () => {
+		it('still reports the outcome after the button unmounts, and starts no timer', async () => {
+			vi.useFakeTimers();
 			const resolveWrite: Array<() => void> = [];
 			writeText.mockImplementationOnce(
 				() =>
@@ -355,6 +481,7 @@ describe('<CopyButton />', () => {
 			});
 
 			expect(onCopy).toHaveBeenCalledExactlyOnceWith(true);
+			expect(vi.getTimerCount()).toBe(0);
 		});
 	});
 
