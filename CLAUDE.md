@@ -19,6 +19,10 @@ tools. Install with `bun install` (Bun 1.4.5 or later, pinned in
 `packageManager`). Run the Vitest suite with `bun run test`, not `bun test`:
 `bun test` is Bun's own test runner, used only by `bun run test:compiled`.
 
+**Bun 1.4.5 or later is required: run `bun upgrade` first.** Older Bun can't
+read `bun.lock`, ignores it, re-resolves every dependency and rewrites the
+lockfile. Nothing in the repo blocks it. Check with `bun --version`.
+
 ### Building and Quality Checks
 
 - `bun run build` - Build the library for distribution
