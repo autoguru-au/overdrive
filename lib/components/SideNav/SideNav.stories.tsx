@@ -312,7 +312,7 @@ export const IconOnly: Story = {
 			async () => {
 				const surface =
 					openTooltips(canvasElement)[0].firstElementChild!;
-				await userEvent.unhover(bookings);
+				// Straight from the row onto its tooltip.
 				await userEvent.hover(surface);
 				// Longer than that pause.
 				await new Promise((resolve) => setTimeout(resolve, 700));
@@ -620,16 +620,25 @@ export const ZeroLayoutShift: StoryObj<StoryArgs & { toggleLabel: string }> = {
 					</SideNav>
 				}
 			>
-				<button
-					type="button"
-					onClick={() =>
-						setCurrent(
-							current === 'iconOnly' ? 'textIcon' : 'iconOnly',
-						)
-					}
-				>
-					{toggleLabel}
-				</button>
+				{/*
+				 * The toggle never wraps. On a narrow screen a wrapping label
+				 * would change the shell's height with the rail's width, and
+				 * the rail is as tall as its shell.
+				 */}
+				<Box textWrap="nowrap">
+					<button
+						type="button"
+						onClick={() =>
+							setCurrent(
+								current === 'iconOnly'
+									? 'textIcon'
+									: 'iconOnly',
+							)
+						}
+					>
+						{toggleLabel}
+					</button>
+				</Box>
 			</Shell>
 		);
 	},
