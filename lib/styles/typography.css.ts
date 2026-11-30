@@ -1,4 +1,5 @@
 import { style } from '@vanilla-extract/css';
+import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 import { createSprinkles, defineProperties } from '@vanilla-extract/sprinkles';
 
 import { overdriveTokens as tokens } from '../themes/theme.css';
@@ -32,3 +33,38 @@ export const common = style({
 		},
 	},
 });
+
+/**
+ * Opt-in font family and figure styles. Declared after the styles above so
+ * their generated class names do not move.
+ */
+export const fontStyle = recipe({
+	variants: {
+		family: {
+			sans: {
+				'@layer': {
+					[cssLayerTypography]: {
+						fontFamily: tokens.typography.fontFamily,
+					},
+				},
+			},
+			mono: {
+				'@layer': {
+					[cssLayerTypography]: {
+						fontFamily: tokens.typography.fontFamilyMono,
+					},
+				},
+			},
+		},
+		tabularNums: {
+			true: {
+				'@layer': {
+					[cssLayerTypography]: {
+						fontVariantNumeric: 'tabular-nums',
+					},
+				},
+			},
+		},
+	},
+});
+export type FontStyleVariants = NonNullable<RecipeVariants<typeof fontStyle>>;

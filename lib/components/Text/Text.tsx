@@ -5,6 +5,7 @@ import { sprinkles, type Sprinkles } from '../../styles/sprinkles.css';
 import {
 	textStyles,
 	type TextTags,
+	type TypographyFontProps,
 	type TypographyProps,
 } from '../../styles/typography';
 import type { TestIdProp } from '../../types';
@@ -47,9 +48,16 @@ export type AdditionalStyleProps = Pick<
 >;
 
 export interface TextProps
-	extends Omit<ElementAttributes, 'className' | 'is' | keyof TypographyProps>,
+	extends Omit<
+			ElementAttributes,
+			| 'className'
+			| 'is'
+			| keyof TypographyProps
+			| keyof TypographyFontProps
+		>,
 		AdditionalStyleProps,
 		TypographyProps,
+		TypographyFontProps,
 		TestIdProp {
 	as?: TextTags;
 	className?: ClassName;
@@ -71,6 +79,10 @@ export interface TextProps
  * <Text size="5" color="primary" strong>
  *   Important text
  * </Text>
+ *
+ * <Text family="mono" tabularNums>
+ *   1FTFW1ET5DFC10312
+ * </Text>
  */
 export const Text = React.forwardRef<HTMLElement, TextProps>(
 	(
@@ -85,9 +97,11 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
 			breakWord,
 			color, // modern semantic colour tokens
 			colour, // legacy colours
+			family,
 			noWrap,
 			size,
 			strong,
+			tabularNums,
 			transform,
 			weight,
 			wrap,
@@ -137,9 +151,11 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
 					breakWord,
 					color,
 					colour,
+					family,
 					noWrap,
 					size,
 					strong,
+					tabularNums,
 					transform,
 					weight,
 					wrap,

@@ -4,6 +4,8 @@ import { resetStyles } from './elementStyles';
 import { sprinkles, type Sprinkles } from './sprinkles.css';
 import {
 	common,
+	fontStyle,
+	type FontStyleVariants,
 	type LegacyTextColours,
 	// eslint-disable-next-line no-restricted-imports -- RETAINED: the legacy text-colour sprinkle stays until the DS-2026 major (Track C).
 	sprinklesLegacyText,
@@ -94,6 +96,24 @@ export interface TypographyProps {
 }
 
 /**
+ * Opt-in font family and figure styles, accepted by `typography`, `textStyles`
+ * and `Text`. Unset, they add nothing and the font is inherited.
+ *
+ * Kept apart from `TypographyProps` so the components that share that
+ * interface without applying these styles do not start accepting them.
+ */
+export interface TypographyFontProps {
+	/** The theme's sans-serif (`sans`) or monospace (`mono`) font family. Inherited when unset */
+	family?: FontStyleVariants['family'];
+	/**
+	 * Tabular (fixed-width) figures, so digits align in columns and a changing
+	 * number keeps its width. Needs a font that has tabular figures (OpenType
+	 * `tnum`); with any other font the figures are unchanged
+	 */
+	tabularNums?: FontStyleVariants['tabularNums'];
+}
+
+/**
  * Applies typography-related styling including font size and weight, has opinionated defaults.
  */
 export const typography = ({
@@ -101,14 +121,16 @@ export const typography = ({
 	breakWord = false,
 	color, // modern semantic colour tokens
 	colour, // legacy colours
+	family,
 	noWrap = false,
 	size,
 	strong = false,
+	tabularNums = false,
 	transform: textTransform,
 	weight,
 	wrap,
 	wordBreak,
-}: TypographyProps) => {
+}: TypographyProps & TypographyFontProps) => {
 	const namedStyle =
 		size && isNamedTextStyle(size) ? namedTextStyleMap[size] : undefined;
 	const text =
@@ -136,6 +158,9 @@ export const typography = ({
 				color:
 					colour ?? (strong === true ? 'dark' : DEFAULT_TEXT_COLOUR),
 			}),
+		// opt-in: nothing is added unless one of the two is set
+		(family !== undefined || tabularNums === true) &&
+			fontStyle({ family, tabularNums }),
 	);
 };
 
@@ -164,6 +189,10 @@ export interface TextStylesProps extends TypographyProps {
  *   transform: 'uppercase',
  *   breakWord: true
  * })
+ *
+ * @example
+ * // Monospace with tabular figures
+ * textStyles({ family: 'mono', tabularNums: true })
  */
 export function textStyles({
 	as = 'span',
@@ -174,7 +203,7 @@ export function textStyles({
 	weight = isHeadingTag(as) ? 'bold' : undefined,
 	// remaining style props
 	...props
-}: TextStylesProps) {
+}: TextStylesProps & TypographyFontProps) {
 	return clsx(
 		resetStyles(as),
 		typography({ colour, size, weight, ...props }),

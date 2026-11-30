@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import React from 'react';
-import { expect, within } from 'storybook/test';
+import React, { useState } from 'react';
+import { expect, userEvent, within } from 'storybook/test';
 
 import type { TextTags } from '../../styles/typography';
 import { overdriveTokens } from '../../themes';
+import { Button } from '../Button/Button';
+import { Stack } from '../Stack/Stack';
 
 import { Text, type TextProps } from './Text';
 
@@ -111,5 +113,226 @@ export const WithLongUnspacedText: Story = {
 		breakWord: true,
 		children:
 			'Toavoidyoucomingtoahaltinthemiddleoftheroad,becauseofabanging,crashofpistonsandvalvesfightingwitheachother,letinvestigatewhatthetiming belt is, what it does, and why it costs so much to replace or repair.',
+	},
+};
+
+const families: NonNullable<TextProps['family']>[] = ['sans', 'mono'];
+const sampleIdentifiers = 'ABC-123 1FTFW1ET5DFC10312';
+
+const fontOf = (element: HTMLElement) => getComputedStyle(element).fontFamily;
+const figuresOf = (element: HTMLElement) =>
+	getComputedStyle(element).fontVariantNumeric;
+
+const audFormat = new Intl.NumberFormat('en-AU', {
+	currency: 'AUD',
+	style: 'currency',
+});
+const sampleFigures = [1111.11, 8888.88, 4070.19, 9741.5].map((amount) =>
+	audFormat.format(amount),
+);
+
+/**
+ * Both font families. `sans` is the theme's default family: set it to return
+ * to the default inside monospace content. Unset, the family is inherited.
+ */
+export const FontFamilies: Story = {
+	args: {
+		children: sampleIdentifiers,
+		display: 'block',
+	},
+	render: (args) => (
+		<Stack space="2">
+			{families.map((family) => (
+				<Text key={family} {...args} family={family} />
+			))}
+		</Stack>
+	),
+};
+
+export const Monospace: Story = {
+	args: {
+		children: sampleIdentifiers,
+		family: 'mono',
+	},
+};
+
+interface FiguresArgs extends TextProps {
+	/** Figures already formatted by the caller with `Intl.NumberFormat` */
+	figures: string[];
+}
+
+/**
+ * `tabularNums` asks the font for tabular figures, so every digit takes the
+ * same width and figures line up in a column. It needs a font that has them
+ * (OpenType `tnum`). The AvertaStandard web font of the base theme has none,
+ * so there the figures keep their proportional widths; `family="mono"` lines
+ * figures up in every theme.
+ */
+export const TabularFigures: StoryObj<FiguresArgs> = {
+	args: {
+		align: 'right',
+		display: 'block',
+		figures: sampleFigures,
+		tabularNums: true,
+	},
+	render: ({ figures, ...args }) => (
+		<Stack space="1">
+			{figures.map((figure) => (
+				<Text key={figure} {...args}>
+					{figure}
+				</Text>
+			))}
+		</Stack>
+	),
+};
+
+export const InteractionTest: Story = {
+	args: {
+		children: sampleIdentifiers,
+		display: 'block',
+	},
+	render: (args) => (
+		<Stack space="2">
+			<Text {...args} />
+			<Text {...args} family="sans" />
+			<Text {...args} family="mono" />
+			<Text {...args} tabularNums />
+		</Stack>
+	),
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const [unset, sans, mono, tabular] = canvas.getAllByRole('paragraph');
+
+		await step('unset props inherit the font and figures', async () => {
+			await expect(fontOf(unset)).toBe(
+				fontOf(unset.parentElement as HTMLElement),
+			);
+			await expect(figuresOf(unset)).toBe('normal');
+		});
+
+		await step('family sets the sans or mono font stack', async () => {
+			await expect(fontOf(sans)).not.toContain('monospace');
+			await expect(fontOf(mono)).toContain('monospace');
+			await expect(figuresOf(mono)).toBe('normal');
+		});
+
+		await step('tabularNums sets tabular figures only', async () => {
+			await expect(figuresOf(tabular)).toBe('tabular-nums');
+			await expect(fontOf(tabular)).toBe(fontOf(unset));
+		});
+
+		await step('every variant keeps the same line box', async () => {
+			const { height } = unset.getBoundingClientRect();
+			for (const variant of [sans, mono, tabular]) {
+				await expect(variant.getBoundingClientRect().height).toBe(
+					height,
+				);
+			}
+		});
+	},
+};
+
+interface FigureStepperArgs extends FiguresArgs {
+	/** Label of the button that shows the next figure */
+	nextLabel: string;
+}
+
+const FigureStepper = ({
+	figures,
+	nextLabel,
+	...textProps
+}: FigureStepperArgs) => {
+	const [index, setIndex] = useState(0);
+	return (
+		<Stack space="3">
+			<Text {...textProps}>{figures[index % figures.length]}</Text>
+			<Button
+				withDoubleClicks
+				onClick={() => setIndex((current) => current + 1)}
+			>
+				{nextLabel}
+			</Button>
+		</Stack>
+	);
+};
+
+/**
+ * A monospace figure keeps its width as its digits change, so nothing beside
+ * it moves. The play function steps through the figures and asserts the box
+ * of the text is unchanged.
+ */
+export const ZeroLayoutShift: StoryObj<FigureStepperArgs> = {
+	args: {
+		display: 'inline-block',
+		family: 'mono',
+		figures: sampleFigures,
+		nextLabel: 'Next figure',
+		tabularNums: true,
+	},
+	render: (args) => <FigureStepper {...args} />,
+	play: async ({ args, canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const figure = canvas.getAllByRole('paragraph')[0];
+		const next = canvas.getAllByRole('button', {
+			name: args.nextLabel,
+		})[0];
+		const box = () => {
+			const { height, width, x, y } = figure.getBoundingClientRect();
+			return { height, width, x, y };
+		};
+		const initialBox = box();
+
+		await step('renders the first figure', async () => {
+			await expect(figure).toHaveTextContent(args.figures[0]);
+		});
+
+		for (const nextFigure of args.figures.slice(1)) {
+			await step(`keeps its box showing ${nextFigure}`, async () => {
+				await userEvent.click(next);
+				await expect(figure).toHaveTextContent(nextFigure);
+				await expect(box()).toEqual(initialBox);
+			});
+		}
+	},
+};
+
+const expectNoInlineOverflow = async (element: HTMLElement) => {
+	await expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
+};
+
+/** Long German copy with a compound word wider than the container. */
+export const LongCopyGerman: Story = {
+	args: {
+		breakWord: true,
+		children:
+			'Die Fahrzeugidentifizierungsnummer 1FTFW1ET5DFC10312 gehört zum Kraftfahrzeughaftpflichtversicherungsvertrag über 1.234.567,89 € pro Jahr.',
+		display: 'block',
+		family: 'mono',
+		tabularNums: true,
+	},
+	play: async ({ canvasElement, step }) => {
+		const para = within(canvasElement).getAllByRole('paragraph')[0];
+
+		await step('wraps inside its container', async () => {
+			await expectNoInlineOverflow(para);
+		});
+	},
+};
+
+/** Long Japanese copy: glyphs the monospace font lacks come from the fallback. */
+export const LongCopyJapanese: Story = {
+	args: {
+		children:
+			'車両識別番号 1FTFW1ET5DFC10312 の整備費用は合計 ¥1,234,567 で、次回の点検は走行距離 123,456 km を目安に実施してください。',
+		display: 'block',
+		family: 'mono',
+		tabularNums: true,
+	},
+	play: async ({ canvasElement, step }) => {
+		const para = within(canvasElement).getAllByRole('paragraph')[0];
+
+		await step('wraps inside its container', async () => {
+			await expectNoInlineOverflow(para);
+		});
 	},
 };
