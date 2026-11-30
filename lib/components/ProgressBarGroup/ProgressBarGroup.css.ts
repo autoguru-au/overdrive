@@ -22,5 +22,8 @@ export const columns = styleVariants({
 });
 
 export const label = style({
+	// Lets a long unbroken word (a German compound, an identifier) break, so the
+	// label column still stays within its share of the width.
+	overflowWrap: 'anywhere',
 	textAlign: 'end',
 });

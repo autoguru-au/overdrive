@@ -62,7 +62,7 @@ export const LongCopy: Story = {
 		prefixLabels: [
 			'Fahrzeugwartung und Reparaturen',
 			'車両整備と修理の費用',
-			'Kraftstoff',
+			'Kraftfahrzeughaftpflichtversicherung',
 		],
 		suffixLabels: [0.62, 0.23, 0.15].map((share) =>
 			new Intl.NumberFormat('de-DE', { style: 'percent' }).format(share),
@@ -100,13 +100,18 @@ const BarListWithTable = ({
 
 	return (
 		<FlexStack gap="4">
-			<Box as="figure" margin="none" aria-labelledby={captionId}>
-				<FlexStack gap="3">
-					<Box as="figcaption" id={captionId}>
-						<Text weight="bold">{caption}</Text>
-					</Box>
-					<ProgressBarGroup {...group} />
-				</FlexStack>
+			<Box
+				as="figure"
+				display="flex"
+				flexDirection="column"
+				gap="3"
+				margin="none"
+				aria-labelledby={captionId}
+			>
+				<Box as="figcaption" id={captionId}>
+					<Text weight="bold">{caption}</Text>
+				</Box>
+				<ProgressBarGroup {...group} />
 			</Box>
 			<Box as="details">
 				<summary>
