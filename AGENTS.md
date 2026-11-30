@@ -34,7 +34,8 @@ system. Use MUST/SHOULD/NEVER to guide decisions.
 ## Development Commands
 
 **Bun 1.4.5 or later is required: run `bun upgrade` first.** Older Bun ignores
-`bun.lock` and rewrites it on `bun install`.
+`bun.lock` and rewrites it on `bun install`. CI's `Check bun.lock` step fails
+the PR if that happens.
 
 ```bash
 bun ci                        # Install dependencies from bun.lock (Bun 1.4.5+; fails cleanly on older Bun)

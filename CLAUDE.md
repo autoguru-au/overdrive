@@ -15,15 +15,16 @@ UI components.
 ### Package Manager
 
 Bun is the package manager and script runner; Node stays the runtime for the
-tools. Install with `bun ci` (Bun 1.4.5 or later, pinned in
-`packageManager`); use `bun install` only when changing dependencies. Run the
-Vitest suite with `bun run test`, not `bun test`: `bun test` is Bun's own test
-runner, used only by `bun run test:compiled`.
+tools. Install with `bun ci` (Bun 1.4.5 or later, pinned in `packageManager`);
+use `bun install` only when changing dependencies. Run the Vitest suite with
+`bun run test`, not `bun test`: `bun test` is Bun's own test runner, used only
+by `bun run test:compiled`.
 
 **Bun 1.4.5 or later is required: run `bun upgrade` first.** Older Bun can't
 read `bun.lock`, ignores it, re-resolves every dependency and rewrites the
-lockfile. Nothing in the repo blocks it. `bun ci` fails cleanly on older Bun and
-leaves `bun.lock` untouched. Check with `bun --version`.
+lockfile. Nothing blocks it locally; CI's `Check bun.lock` step catches the
+rewrite before merge. `bun ci` fails cleanly on older Bun and leaves `bun.lock`
+untouched. Check with `bun --version`.
 
 ### Building and Quality Checks
 

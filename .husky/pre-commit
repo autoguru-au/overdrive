@@ -1,2 +1,1 @@
-bun run format
-# bunx lint-staged
+bunx lint-staged

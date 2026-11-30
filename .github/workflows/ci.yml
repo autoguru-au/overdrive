@@ -66,6 +66,15 @@ jobs:
             - name: Bun install
               run: bun install --frozen-lockfile
 
+            - name: Check bun.lock
+              run: |
+                  version=$(grep -m1 -o '"lockfileVersion"[[:space:]]*:[[:space:]]*[0-9]*' bun.lock | grep -o '[0-9]*$')
+                  if [ "$version" != "2" ]; then
+                    echo "::error file=bun.lock::bun.lock is lockfileVersion ${version:-unknown}, expected 2. It was rewritten by Bun < 1.4 — run 'bun upgrade' then 'bun install' and commit the result."
+                    exit 1
+                  fi
+                  git diff --exit-code bun.lock
+
             - name: Lint
               run: bun run lint
 
@@ -135,13 +144,16 @@ jobs:
             # For human PRs, Chromatic runs only on ready_for_review — pushes
             # re-draft the PR (see pr-auto-draft.yml), so snapshots fire once
             # per review round instead of once per push. Bot PRs (renovate)
-            # never fire ready_for_review, so they keep the old behaviour.
+            # never fire ready_for_review, so they run on opened/reopened only;
+            # every bot push touches bun.lock, which chromatic.config.json lists
+            # under externals, and each of those is a full non-TurboSnap build.
             - name: Chromatic
               if: >-
                   github.event_name != 'pull_request' ||
                   (github.event.pull_request.draft == false &&
                   (github.event.action == 'ready_for_review' ||
-                  contains(github.event.sender.login, '[bot]')))
+                  (contains(github.event.sender.login, '[bot]') &&
+                  github.event.action != 'synchronize')))
               uses: chromaui/action@latest
               with:
                   projectToken: ${{ secrets.CHROMATIC_APP_CODE }}
@@ -155,7 +167,8 @@ jobs:
                   github.event_name == 'pull_request' &&
                   (github.event.pull_request.draft == true ||
                   (github.event.action != 'ready_for_review' &&
-                  !contains(github.event.sender.login, '[bot]')))
+                  (!contains(github.event.sender.login, '[bot]') ||
+                  github.event.action == 'synchronize')))
               uses: chromaui/action@latest
               with:
                   projectToken: ${{ secrets.CHROMATIC_APP_CODE }}
