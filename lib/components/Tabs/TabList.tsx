@@ -41,12 +41,20 @@ export interface TabListProps extends TestIdProp {
 	scrollable?: boolean;
 	/** The list's `Tab` elements. */
 	children?: ReactNode;
+	/**
+	 * Language content override. `next` and `prev` are the accessible names of
+	 * the scroll buttons a `scrollable` list shows when its tabs overflow.
+	 */
+	lang?: Partial<TabListTextContent>;
 }
 
 const defaultEnglish = {
 	next: 'scroll tabs right',
 	prev: 'scroll tabs left',
-};
+} as const;
+
+export type TabListTextContent = Record<keyof typeof defaultEnglish, string>;
+
 const handledKeys = new Set(['ArrowRight', 'ArrowLeft', 'Home', 'End']);
 const keyMovement = { ArrowRight: 1, ArrowLeft: -1 } as const;
 
@@ -56,6 +64,7 @@ export const TabList: FunctionComponent<TabListProps> = ({
 	children,
 	stretch,
 	scrollable = false,
+	lang,
 	testId,
 }) => {
 	invariant(
@@ -209,7 +218,7 @@ export const TabList: FunctionComponent<TabListProps> = ({
 					size="small"
 					disabled={!displayScroll.start}
 					onClick={handleStartButton}
-					aria-label={defaultEnglish.prev}
+					aria-label={lang?.prev ?? defaultEnglish.prev}
 				>
 					<Icon icon={ArrowLeftIcon} />
 				</Button>
@@ -240,7 +249,7 @@ export const TabList: FunctionComponent<TabListProps> = ({
 					size="small"
 					disabled={!displayScroll.end}
 					onClick={handleEndButton}
-					aria-label={defaultEnglish.next}
+					aria-label={lang?.next ?? defaultEnglish.next}
 				>
 					<Icon icon={ArrowRightIcon} />
 				</Button>

@@ -83,6 +83,69 @@ describe('<Pagination />', () => {
 		).toHaveTextContent('6');
 	});
 
+	describe('lang', () => {
+		it('should keep the English labels by default', () => {
+			const { getByLabelText, getByRole } = render(
+				<Pagination total={95} activePage={7} pageSize={10} />,
+			);
+
+			expect(getByLabelText('pagination').tagName).toBe('SPAN');
+			expect(
+				getByRole('button', { name: 'navigate back' }),
+			).toBeInTheDocument();
+			expect(
+				getByRole('button', { name: 'navigate forward' }),
+			).toBeInTheDocument();
+		});
+
+		it('should take every label from lang', () => {
+			const spyedCallback = vi.fn();
+
+			const { getByLabelText, getByRole } = render(
+				<Pagination
+					total={95}
+					activePage={7}
+					pageSize={10}
+					lang={{
+						label: 'Seitennavigation',
+						next: 'Eine Seite vor',
+						prev: 'Eine Seite zurück',
+					}}
+					onChange={spyedCallback}
+				/>,
+			);
+
+			expect(getByLabelText('Seitennavigation').tagName).toBe('SPAN');
+
+			fireEvent.click(getByRole('button', { name: 'Eine Seite zurück' }));
+			fireEvent.click(getByRole('button', { name: 'Eine Seite vor' }));
+
+			expect(spyedCallback.mock.calls).toEqual([
+				[{ pageNumber: 6 }],
+				[{ pageNumber: 8 }],
+			]);
+		});
+
+		it('should fall back to the default for a label lang leaves out', () => {
+			const { getByLabelText, getByRole } = render(
+				<Pagination
+					total={95}
+					activePage={7}
+					pageSize={10}
+					lang={{ next: '次のページへ' }}
+				/>,
+			);
+
+			expect(getByLabelText('pagination').tagName).toBe('SPAN');
+			expect(
+				getByRole('button', { name: 'navigate back' }),
+			).toBeInTheDocument();
+			expect(
+				getByRole('button', { name: '次のページへ' }),
+			).toBeInTheDocument();
+		});
+	});
+
 	describe('with an onChange handler', () => {
 		it('should have a default onChange handler', () => {
 			const { getByText } = render(

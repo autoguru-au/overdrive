@@ -36,6 +36,73 @@ describe('<SimplePagination />', () => {
 		).toMatchSnapshot();
 	});
 
+	describe('lang', () => {
+		it('should keep the English labels by default', () => {
+			const { getByRole } = render(
+				<SimplePagination hasPrevious hasNext />,
+			);
+
+			expect(
+				getByRole('navigation', { name: 'pagination' }),
+			).toBeInTheDocument();
+			expect(
+				getByRole('button', { name: 'previous page' }),
+			).toBeInTheDocument();
+			expect(
+				getByRole('button', { name: 'next page' }),
+			).toBeInTheDocument();
+		});
+
+		it('should take every label from lang', () => {
+			const spyedCallback = vi.fn();
+
+			const { getByRole } = render(
+				<SimplePagination
+					hasPrevious
+					hasNext
+					lang={{
+						label: 'Seitennavigation',
+						next: 'Nächste Seite',
+						prev: 'Vorherige Seite',
+					}}
+					onChange={spyedCallback}
+				/>,
+			);
+
+			expect(
+				getByRole('navigation', { name: 'Seitennavigation' }),
+			).toBeInTheDocument();
+
+			fireEvent.click(getByRole('button', { name: 'Vorherige Seite' }));
+			fireEvent.click(getByRole('button', { name: 'Nächste Seite' }));
+
+			expect(spyedCallback.mock.calls).toEqual([
+				[EChangeDirection.Previous],
+				[EChangeDirection.Next],
+			]);
+		});
+
+		it('should fall back to the default for a label lang leaves out', () => {
+			const { getByRole } = render(
+				<SimplePagination
+					hasPrevious
+					hasNext
+					lang={{ next: '次のページ' }}
+				/>,
+			);
+
+			expect(
+				getByRole('navigation', { name: 'pagination' }),
+			).toBeInTheDocument();
+			expect(
+				getByRole('button', { name: 'previous page' }),
+			).toBeInTheDocument();
+			expect(
+				getByRole('button', { name: '次のページ' }),
+			).toBeInTheDocument();
+		});
+	});
+
 	it('should fire change with the correct change direction for next button click', () => {
 		const spyedCallback = vi.fn();
 

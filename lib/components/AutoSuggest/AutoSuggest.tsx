@@ -81,21 +81,61 @@ type Actions =
 
 type Suggestions<PayloadType> = Array<AutoSuggestValue<PayloadType>>;
 
+const defaultEnglish = {
+	clear: 'clear',
+	close: 'close',
+} as const;
+
+export type AutoSuggestTextContent = Record<
+	keyof typeof defaultEnglish,
+	string
+>;
+
+type AutoSuggestLang = Partial<AutoSuggestTextContent> | string;
+
+const textContent = (
+	lang: AutoSuggestLang | undefined,
+	key: keyof AutoSuggestTextContent,
+): string =>
+	(typeof lang === 'string' ? undefined : lang?.[key]) ?? defaultEnglish[key];
+
 export interface AutoSuggestProps<PayloadType>
 	extends Omit<
 		ComponentPropsWithoutRef<typeof TextInput>,
-		'onChange' | 'value' | 'type' | 'suffixIcon'
+		'onChange' | 'value' | 'type' | 'suffixIcon' | 'lang'
 	> {
+	/** Focus the field when it mounts. */
 	autoFocus?: boolean;
+	/** Size the suggestion flyout to its content rather than to the field. */
 	autoWidth?: boolean;
+	/**
+	 * Render the suggestions in the page below the field rather than in a
+	 * flyout. This also turns off the full-screen view on small screens.
+	 */
 	inlineOptions?: boolean;
+	/** Icon at the end of the field while there is nothing to clear. Defaults to a down caret. */
 	fieldIcon?: IconType;
+	/** The current text and, once a suggestion is chosen, its payload. */
 	value: AutoSuggestValue<PayloadType> | null;
+	/** The suggestions to offer for the current text. */
 	suggestions: Suggestions<PayloadType>;
 
+	/** Renders one suggestion in the list. */
 	itemRenderer?: AutoSuggestItemRenderer<PayloadType>;
+	/**
+	 * Language content override. `clear` is the accessible name of the button
+	 * that empties the field; `close` is the accessible name of the button
+	 * that closes the full-screen view on small screens.
+	 *
+	 * A string is still forwarded to the input as the native `lang` attribute.
+	 * It is one or the other: with an object the input gets no `lang`
+	 * attribute, so set the language on an ancestor element instead.
+	 */
+	lang?: AutoSuggestLang;
 
+	/** Called as the text changes and when a suggestion is chosen. */
 	onChange?(value: AutoSuggestValue<PayloadType>): void;
+	/** Called with the current value when Enter is pressed. */
 	onEnter?(value: AutoSuggestValue<PayloadType>): void;
 }
 
@@ -323,7 +363,7 @@ const AutoSuggestFullscreenInput = forwardRef(
 						rounded
 						className={styles.fullScreenCloseBtn}
 						size="medium"
-						aria-label="close"
+						aria-label={textContent(props.lang, 'close')}
 						onClick={closeModal}
 					>
 						<Icon icon={XIcon} />
@@ -357,6 +397,7 @@ const AutoSuggestInput = forwardRef(function AutoSuggestInput(
 		onKeyDown,
 		onClick,
 		className,
+		lang,
 		...textInputProps
 	},
 	ref,
@@ -412,6 +453,8 @@ const AutoSuggestInput = forwardRef(function AutoSuggestInput(
 					wrapperRef={triggerRef}
 					{...textInputProps}
 					ref={ref}
+					lang={typeof lang === 'string' ? lang : undefined}
+					clearLabel={textContent(lang, 'clear')}
 					aria-autocomplete="list"
 					aria-controls={
 						hasRenderedList ? suggestionListId! : undefined
@@ -630,7 +673,7 @@ const SuggestionsList = <PayloadType extends unknown>({
 	</Box>
 );
 
-const AutoSuggestInputPrimitive = withEnhancedInput(
+const AutoSuggestInputPrimitive = withEnhancedInput<{ clearLabel: string }>(
 	({
 		field: { className: fieldClassName, ...field },
 		eventHandlers,
@@ -642,6 +685,7 @@ const AutoSuggestInputPrimitive = withEnhancedInput(
 		isFocused,
 		className,
 		size,
+		clearLabel,
 		...rest
 	}) => {
 		let focusTimeout;
@@ -674,7 +718,7 @@ const AutoSuggestInputPrimitive = withEnhancedInput(
 					<Box
 						as="button"
 						type="button"
-						aria-label="clear"
+						aria-label={clearLabel}
 						paddingY={size === 'small' ? '1' : '3'}
 						paddingRight={size === 'small' ? '2' : '3'}
 						flexShrink={0}
@@ -699,7 +743,14 @@ const AutoSuggestInputPrimitive = withEnhancedInput(
 						/>
 					</Box>
 				) : null,
-			[field.value, isLoading, fieldIcon, isFocused, onRequestReset],
+			[
+				field.value,
+				isLoading,
+				fieldIcon,
+				isFocused,
+				onRequestReset,
+				clearLabel,
+			],
 		);
 
 		useEffect(

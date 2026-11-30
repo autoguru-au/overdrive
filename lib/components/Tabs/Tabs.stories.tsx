@@ -2,7 +2,7 @@ import { WarningIcon, OttoIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import isChromatic from 'chromatic/isChromatic';
 import React, { useEffect, useState } from 'react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Box } from '../Box/Box';
 import { FlexInline } from '../Flex/FlexInline';
@@ -13,7 +13,7 @@ import { StarRating } from '../StarRating/StarRating';
 import { Tooltip } from '../Tooltip/Tooltip';
 
 import { Tab } from './Tab';
-import { TabList } from './TabList';
+import { TabList, type TabListProps } from './TabList';
 import { TabPane } from './TabPane';
 import { TabPanes } from './TabPanes';
 import { Tabs } from './Tabs';
@@ -515,3 +515,136 @@ export const Scrollable: Story = {
 	},
 	render: (args) => <StatefulTabs {...args} />,
 };
+
+type ScrollableLangArgs = React.ComponentProps<typeof Tabs> & {
+	lang: TabListProps['lang'];
+	tabLabels: string[];
+};
+
+const ScrollableTabs = ({ lang, tabLabels, ...args }: ScrollableLangArgs) => (
+	<StatefulTabs {...args}>
+		<TabList scrollable lang={lang}>
+			{tabLabels.map((label) => (
+				<Tab key={label}>{label}</Tab>
+			))}
+		</TabList>
+	</StatefulTabs>
+);
+
+const germanScrollLabels = {
+	next: 'Registerkarten nach rechts scrollen',
+	prev: 'Registerkarten nach links scrollen',
+};
+
+const japaneseScrollLabels = {
+	next: 'タブを右にスクロール',
+	prev: 'タブを左にスクロール',
+};
+
+/** Width and height of an element's box, for comparing two instances. */
+const boxSize = (element: HTMLElement) => {
+	const { width, height } = element.getBoundingClientRect();
+
+	return { width, height };
+};
+
+/**
+ * `lang` on a `scrollable` `TabList` replaces the accessible names of its two
+ * scroll buttons. Neither is visible text.
+ */
+export const ScrollableTranslatedLabels: StoryObj<ScrollableLangArgs> = {
+	args: {
+		lang: germanScrollLabels,
+		tabLabels: [
+			'Übersicht',
+			'Fahrzeughistorie',
+			'Fahrerzuordnung',
+			'Wartungsplan',
+			'Schadensmeldungen',
+			'Rechnungen',
+			'Dokumente',
+			'Einstellungen',
+		],
+	},
+	render: (args) => <ScrollableTabs {...args} />,
+};
+
+/**
+ * The first tab list keeps the English defaults and the second takes its
+ * labels from `lang`, so the two boxes can be compared.
+ */
+export const ScrollableTranslatedLabelsInteractionTest: StoryObj<ScrollableLangArgs> =
+	{
+		args: {
+			lang: japaneseScrollLabels,
+			tabLabels: [
+				'概要',
+				'車両履歴',
+				'ドライバーの割り当て',
+				'メンテナンス計画',
+				'損傷報告',
+				'請求書',
+				'ドキュメント',
+				'設定',
+				'サプライヤー',
+				'レポート',
+			],
+		},
+		tags: ['test', '!autodocs', 'skip-themes'],
+		parameters: { chromatic: { disableSnapshot: true } },
+		render: ({ lang, ...args }) => (
+			<FlexStack gap="6">
+				<ScrollableTabs {...args} lang={undefined} />
+				<ScrollableTabs {...args} lang={lang} />
+			</FlexStack>
+		),
+		play: async ({ canvasElement, step }) => {
+			const canvas = within(canvasElement);
+			const [reference, translated] = canvas
+				.getAllByRole('tablist')
+				.map((tablist) => tabListRoot(tablist));
+
+			// the scroll buttons mount once the list has measured its overflow
+			const [next] = await within(translated).findAllByRole('button', {
+				name: japaneseScrollLabels.next,
+			});
+			const prev = within(translated).getAllByRole('button', {
+				name: japaneseScrollLabels.prev,
+			})[0];
+
+			await step('both labels reach the accessibility tree', async () => {
+				await expect(next).toBeEnabled();
+				await expect(prev).toBeDisabled();
+			});
+
+			await step('the defaults hold without lang', async () => {
+				await expect(
+					within(reference).getAllByRole('button', {
+						name: 'scroll tabs right',
+					})[0],
+				).toBeEnabled();
+				await expect(
+					within(reference).getAllByRole('button', {
+						name: 'scroll tabs left',
+					})[0],
+				).toBeDisabled();
+			});
+
+			await step(
+				'translated labels leave the box unchanged',
+				async () => {
+					await expect(boxSize(translated)).toEqual(
+						boxSize(reference),
+					);
+				},
+			);
+
+			await step('the translated button scrolls the list', async () => {
+				await userEvent.click(next);
+				await waitFor(async () => {
+					await expect(prev).toBeEnabled();
+				});
+				await expect(boxSize(translated)).toEqual(boxSize(reference));
+			});
+		},
+	};
