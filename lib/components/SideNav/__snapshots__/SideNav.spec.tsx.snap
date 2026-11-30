@@ -1,0 +1,155 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`<SideNav /> > should match snapshot 1`] = `
+<div
+  class="theme_OD_Base__j49br80"
+  data-od-component="provider"
+>
+  <nav
+    aria-label="Primary"
+    class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_nav__18vhvlix elementReset_block__18vhvli4 SideNav_rail__kfxy7e0 SideNav_rail_type_textIcon__kfxy7e2"
+    data-od-component="side-nav"
+    data-testid="rail"
+    data-type="textIcon"
+  >
+    <ul
+      class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_ul__18vhvliz elementReset_list__18vhvli7 SideNav__kfxy7e3 SideNav_list_type_textIcon__kfxy7e5"
+    >
+      <li
+        class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_li__18vhvli11 "
+        data-od-component="side-nav-item"
+        data-selected=""
+      >
+        <a
+          aria-current="page"
+          class="SideNav_row__kfxy7e6 SideNav_row_interactive_true__kfxy7e9 SideNav_row_selected_true__kfxy7eb"
+          href="/"
+        >
+          <span
+            class="SideNav_iconBox__kfxy7ec"
+          >
+            <span
+              class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  sprinkles_display_block_mobile__onxwjuf6 SideNav_icon__kfxy7ed"
+              data-od-component="icon"
+            >
+              <svg
+                aria-hidden="true"
+                class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4 sprinkles_display_block_mobile__onxwjuf6 sprinkles_width_full_mobile__onxwjut6 sprinkles_height_full_mobile__onxwjur6"
+                fill="currentColor"
+                focusable="false"
+                viewBox="0 0 256 256"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M240 208h-16v-72l2.34 2.34A8 8 0 0 0 237.66 127l-98.35-98.32a16 16 0 0 0-22.62 0L18.34 127a8 8 0 0 0 11.32 11.31L32 136v72H16a8 8 0 0 0 0 16h224a8 8 0 0 0 0-16zM48 120l80-80 80 80v88h-48v-56a8 8 0 0 0-8-8h-48a8 8 0 0 0-8 8v56H48zm96 88h-32v-48h32z"
+                />
+              </svg>
+            </span>
+          </span>
+          <span
+            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p1_mobile__onxwjul2 sprinkles_lineHeight_p1_mobile__onxwjuj6 sprinkles_color_primary__onxwju8j sprinkles_fontWeight_normal__onxwjue8 SideNav_label__kfxy7ee SideNav_label_compact_false__kfxy7ef"
+          >
+            Home
+          </span>
+        </a>
+      </li>
+      <li
+        class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_li__18vhvli11 "
+        data-od-component="side-nav-item"
+      >
+        <button
+          class="SideNav_row__kfxy7e6 SideNav_row_interactive_true__kfxy7e9"
+          type="button"
+        >
+          <span
+            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p1_mobile__onxwjul2 sprinkles_lineHeight_p1_mobile__onxwjuj6 sprinkles_color_primary__onxwju8j sprinkles_fontWeight_normal__onxwjue8 SideNav_label__kfxy7ee SideNav_label_compact_false__kfxy7ef"
+          >
+            Sign out
+          </span>
+        </button>
+      </li>
+      <li
+        class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_li__18vhvli11 "
+        data-od-component="side-nav-section"
+        data-open=""
+      >
+        <button
+          aria-controls="_r_4_"
+          aria-expanded="true"
+          class="SideNav_row__kfxy7e6 SideNav_row_interactive_true__kfxy7e9 SideNav_row_open_true__kfxy7ea"
+          id="_r_3_"
+          type="button"
+        >
+          <span
+            class="SideNav_iconBox__kfxy7ec"
+          >
+            <span
+              class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  sprinkles_display_block_mobile__onxwjuf6 SideNav_icon__kfxy7ed"
+              data-od-component="icon"
+            >
+              <svg
+                aria-hidden="true"
+                class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4 sprinkles_display_block_mobile__onxwjuf6 sprinkles_width_full_mobile__onxwjut6 sprinkles_height_full_mobile__onxwjur6"
+                fill="currentColor"
+                focusable="false"
+                viewBox="0 0 256 256"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M240 208h-16v-72l2.34 2.34A8 8 0 0 0 237.66 127l-98.35-98.32a16 16 0 0 0-22.62 0L18.34 127a8 8 0 0 0 11.32 11.31L32 136v72H16a8 8 0 0 0 0 16h224a8 8 0 0 0 0-16zM48 120l80-80 80 80v88h-48v-56a8 8 0 0 0-8-8h-48a8 8 0 0 0-8 8v56H48zm96 88h-32v-48h32z"
+                />
+              </svg>
+            </span>
+          </span>
+          <span
+            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p1_mobile__onxwjul2 sprinkles_lineHeight_p1_mobile__onxwjuj6 sprinkles_color_primary__onxwju8j sprinkles_fontWeight_normal__onxwjue8 SideNav_label__kfxy7ee SideNav_label_compact_false__kfxy7ef"
+          >
+            Settings
+          </span>
+          <span
+            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  sprinkles_display_block_mobile__onxwjuf6 SideNav_icon__kfxy7ed SideNav_caret__kfxy7eh SideNav_caret_open_true__kfxy7ei"
+            data-od-component="icon"
+          >
+            <svg
+              aria-hidden="true"
+              class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4 sprinkles_display_block_mobile__onxwjuf6 sprinkles_width_full_mobile__onxwjut6 sprinkles_height_full_mobile__onxwjur6"
+              fill="currentColor"
+              focusable="false"
+              viewBox="0 0 256 256"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M181.66 133.66l-80 80a8 8 0 0 1-11.32-11.32L164.69 128 90.34 53.66a8 8 0 0 1 11.32-11.32l80 80a8 8 0 0 1 0 11.32z"
+              />
+            </svg>
+          </span>
+        </button>
+        <ul
+          aria-labelledby="_r_3_"
+          class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_ul__18vhvliz elementReset_list__18vhvli7 SideNav_panel__kfxy7ej"
+          id="_r_4_"
+        >
+          <li
+            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_li__18vhvli11 "
+            data-disabled=""
+            data-od-component="side-nav-item"
+          >
+            <a
+              aria-disabled="true"
+              class="SideNav_row__kfxy7e6 SideNav_row_interactive_true__kfxy7e9 SideNav_row_disabled_true__kfxy7e7"
+              role="link"
+              tabindex="-1"
+            >
+              <span
+                class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p1_mobile__onxwjul2 sprinkles_lineHeight_p1_mobile__onxwjuj6 sprinkles_color_tertiary__onxwju8m sprinkles_fontWeight_normal__onxwjue8 SideNav_label__kfxy7ee SideNav_label_compact_false__kfxy7ef"
+              >
+                Profile
+              </span>
+            </a>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+</div>
+`;

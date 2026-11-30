@@ -1,0 +1,78 @@
+import React, { type ReactNode } from 'react';
+
+import type { TestIdProp } from '../../types';
+import { dataAttrs } from '../../utils/dataAttrs';
+import { useBox } from '../Box/useBox/useBox';
+
+import * as styles from './SideNav.css';
+import { SideNavContext, type SideNavType } from './SideNavContext';
+
+export interface SideNavProps extends TestIdProp {
+	/**
+	 * Layout of the rail: icons with labels, or icons alone. Both widths are
+	 * fixed. Set it from a stored preference on the server so the first paint
+	 * is already the right width; SideNav stores nothing itself.
+	 * @default 'textIcon'
+	 */
+	type?: SideNavType;
+	/** `SideNavItem` and `SideNavSection` elements */
+	children: ReactNode;
+	/**
+	 * Accessible name of the navigation landmark. Pass a translated string.
+	 * @default 'Main'
+	 */
+	'aria-label'?: string;
+	/** Additional class name for the rail */
+	className?: string;
+}
+
+/**
+ * SideNav is the vertical navigation rail of an application shell. It holds
+ * `SideNavItem` links and collapsible `SideNavSection` groups, and draws
+ * either icons with labels or icons alone.
+ *
+ * Place it in a flex or grid shell: the shell's track stretches the rail to
+ * full height. Give that shell a definite height, the viewport's say, and the
+ * rail scrolls when its items outgrow it.
+ *
+ * The rail is a `nav` landmark holding a list. Items stay in the Tab order and
+ * are activated natively; no arrow-key handling is added.
+ *
+ * @example
+ * <SideNav type="textIcon" aria-label="Main">
+ *   <SideNavItem label="Home" icon={HouseLineIcon} href="/" selected />
+ *   <SideNavSection label="Settings" icon={GearIcon}>
+ *     <SideNavItem label="Profile" href="/settings/profile" />
+ *   </SideNavSection>
+ * </SideNav>
+ */
+export const SideNav = ({
+	type = 'textIcon',
+	children,
+	'aria-label': ariaLabel = 'Main',
+	className,
+	testId,
+}: SideNavProps) => {
+	const { Component: Rail, componentProps: railProps } = useBox({
+		as: 'nav',
+		className: [styles.rail({ type }), className],
+		odComponent: 'side-nav',
+		testId,
+		'aria-label': ariaLabel,
+		...dataAttrs({ type }),
+	});
+	const { Component: List, componentProps: listProps } = useBox({
+		as: 'ul',
+		className: styles.list({ type }),
+	});
+
+	return (
+		<SideNavContext.Provider value={type}>
+			<Rail {...railProps}>
+				<List {...listProps}>{children}</List>
+			</Rail>
+		</SideNavContext.Provider>
+	);
+};
+
+SideNav.displayName = 'SideNav';
