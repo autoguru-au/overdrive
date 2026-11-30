@@ -586,6 +586,8 @@ const StateStepper = ({ states }: { states: BadgeState[] }) => {
 	);
 };
 
+StateStepper.displayName = 'StateStepper';
+
 /**
  * A regression guard, not a usage example. The play function records the
  * badge's box, steps it through every status, with and without a label and a
