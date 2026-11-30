@@ -7,6 +7,8 @@ and `textStyles` style functions.
 
 - `family` takes `sans` or `mono` and sets the theme's `typography.fontFamily`
   or `typography.fontFamilyMono` stack. Unset, the font is inherited as before.
+  Mixing the two families inline on one line can make that line taller by the
+  difference in the fonts' metrics.
 - `tabularNums` sets `font-variant-numeric: tabular-nums`, so digits share one
   width: figures align in columns and a changing number does not shift what sits
   beside it. It needs a font that has tabular figures (OpenType `tnum`). The
@@ -14,12 +16,14 @@ and `textStyles` style functions.
   `family="mono"` for aligned figures.
 
 ```tsx
-<Text family="mono">1FTFW1ET5DFC10312</Text>
-<Text tabularNums>{formattedTotal}</Text>
+<Text family="mono">1FTFW1ET5DFC10312</Text>;
+
+// with a theme font that has tabular figures
+<Text tabularNums>{formattedTotal}</Text>;
 ```
 
 Both are additive. With neither prop set, the class list and the rendered markup
 are unchanged. The props are typed by the new `TypographyFontProps` interface,
-importable from `@autoguru/overdrive/styles/typography` (or read them off
-`TextProps`). `TypographyProps` and `TextStylesProps` are unchanged, so
-`Heading` and `TextLink` do not accept the new props.
+importable from `@autoguru/overdrive/styles/typography`. `TypographyProps` and
+`TextStylesProps` are unchanged, so `Heading` and `TextLink` do not accept the
+new props.

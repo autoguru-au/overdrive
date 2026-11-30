@@ -81,16 +81,15 @@ describe('<Text />', () => {
 		);
 
 		const plain = classesOf('plain');
-		// the recipe appends its base class and one variant class
-		for (const [testId, variant] of [
-			['mono', 'family_mono'],
-			['tabular', 'tabularNums_true'],
-		]) {
-			const classes = classesOf(testId);
-			expect(classes.slice(0, plain.length)).toEqual(plain);
-			expect(classes).toHaveLength(plain.length + 2);
-			expect(classes.at(-1)).toContain(variant);
-		}
+		expect(classesOf('mono')).toEqual([
+			...plain,
+			...font({ family: 'mono' }).split(' '),
+		]);
+		expect(classesOf('tabular')).toEqual([
+			...plain,
+			...font({ tabularNums: true }).split(' '),
+		]);
+		expect(font({ family: 'mono' })).not.toBe(font({ tabularNums: true }));
 	});
 
 	it('should handle weight and transform properties', () => {

@@ -112,7 +112,8 @@ export interface TypographyFontProps {
 	/**
 	 * Tabular (fixed-width) figures, so digits align in columns and a changing
 	 * number keeps its width. Needs a font that has tabular figures (OpenType
-	 * `tnum`); with any other font the figures are unchanged
+	 * `tnum`); with any other font the figures are unchanged. Nested text
+	 * inherits it, and `false` does not turn it back off
 	 */
 	tabularNums?: FontVariants['tabularNums'];
 }
@@ -195,8 +196,8 @@ export interface TextStylesProps extends TypographyProps {
  * })
  *
  * @example
- * // Monospace with tabular figures
- * textStyles({ family: 'mono', tabularNums: true })
+ * // Monospace
+ * textStyles({ family: 'mono' })
  */
 export function textStyles({
 	as = 'span',

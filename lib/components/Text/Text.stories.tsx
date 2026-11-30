@@ -230,6 +230,7 @@ export const InteractionTest: Story = {
 			args.children as string,
 		)[0];
 		const { fontFamily, fontFamilyMono } = overdriveTokens.typography;
+		await document.fonts.ready;
 
 		await step('unset props inherit the font and figures', async () => {
 			await expect(fontOf(unset)).toBe(

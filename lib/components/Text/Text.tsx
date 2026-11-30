@@ -80,7 +80,7 @@ export interface TextProps
  *   Important text
  * </Text>
  *
- * <Text family="mono" tabularNums>
+ * <Text family="mono">
  *   1FTFW1ET5DFC10312
  * </Text>
  */
