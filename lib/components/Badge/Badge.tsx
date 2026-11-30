@@ -17,8 +17,11 @@ export interface BadgeProps extends TestIdProp {
 	colour?: Colours;
 	/** Override class name with additional styles */
 	className?: string;
-	/** The visual style of the badge */
-	look?: 'standard' | 'inverted';
+	/**
+	 * The visual style of the badge. `outlined` draws a bordered badge on the
+	 * default surface, where `colour` sets the border
+	 */
+	look?: 'standard' | 'inverted' | 'outlined';
 	/** Select the badge size */
 	size?: StyledBadgeProps['size'];
 }
@@ -41,18 +44,18 @@ export const Badge = ({
 		'Badge `label` can only contain strings or numbers',
 	);
 
-	const inverted = look === 'inverted';
+	const badgeStyle =
+		look === 'outlined'
+			? styles.styledOutlinedBadge({ colour, size })
+			: styles.styledBadge({
+					colour,
+					inverted: look === 'inverted',
+					size,
+				});
 
 	return (
 		<Box
-			className={clsx([
-				styles.styledBadge({
-					colour,
-					inverted,
-					size,
-				}),
-				className,
-			])}
+			className={clsx([badgeStyle, className])}
 			borderRadius="1"
 			odComponent="badge"
 			testId={testId}
@@ -61,3 +64,5 @@ export const Badge = ({
 		</Box>
 	);
 };
+
+Badge.displayName = 'Badge';
