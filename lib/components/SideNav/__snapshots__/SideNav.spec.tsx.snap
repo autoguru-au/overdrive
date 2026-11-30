@@ -26,6 +26,7 @@ exports[`<SideNav /> > should match snapshot 1`] = `
           href="/"
         >
           <span
+            aria-hidden="true"
             class="SideNav_iconBox__kfxy7ec"
           >
             <span
@@ -81,6 +82,7 @@ exports[`<SideNav /> > should match snapshot 1`] = `
           type="button"
         >
           <span
+            aria-hidden="true"
             class="SideNav_iconBox__kfxy7ec"
           >
             <span

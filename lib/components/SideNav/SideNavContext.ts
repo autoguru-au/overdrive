@@ -9,3 +9,9 @@ export const SideNavContext = createContext<SideNavType>('textIcon');
 
 /** Reads the layout set by the nearest `SideNav`. */
 export const useSideNavType = () => useContext(SideNavContext);
+
+/** False inside a closed section, at any depth. */
+export const SideNavShownContext = createContext(true);
+
+/** Whether the rows here are shown, or hidden inside a closed section. */
+export const useSideNavShown = () => useContext(SideNavShownContext);

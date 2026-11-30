@@ -1,6 +1,6 @@
 import { HouseLineIcon } from '@autoguru/icons';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import React, { useState } from 'react';
+import React, { cloneElement, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SideNav, SideNavItem, SideNavSection } from '.';
@@ -18,6 +18,10 @@ const renderSection = (
 
 const EXPANDED = 'aria-expanded';
 const HOME = 'Home';
+/** An icon element that names itself, as a consumer's own icon might. */
+const LABELLED_ICON = cloneElement(HouseLineIcon, {
+	'aria-label': 'House',
+}) as typeof HouseLineIcon;
 const TOOLTIP = 'tooltip';
 const SETTINGS = 'Settings';
 const PROFILE = 'Profile';
@@ -225,6 +229,19 @@ describe('<SideNav />', () => {
 		});
 	});
 
+	it.each(['textIcon', 'iconOnly'] as const)(
+		'should name a row by its label alone in the %s rail, whatever the icon carries',
+		(type) => {
+			render(
+				<SideNav type={type}>
+					<SideNavItem label={HOME} icon={LABELLED_ICON} href="/" />
+				</SideNav>,
+			);
+
+			expect(screen.getByRole('link')).toHaveAccessibleName(HOME);
+		},
+	);
+
 	describe('icon-only rail', () => {
 		it('should keep each label as the accessible name', () => {
 			render(
@@ -418,6 +435,29 @@ describe('<SideNav />', () => {
 				expect(screen.getByRole(TOOLTIP)).toHaveTextContent(HOME);
 			});
 
+			it('should keep a tooltip the pointer rests on when focus leaves the row', () => {
+				render(
+					<SideNav type="iconOnly">
+						<SideNavItem
+							label={HOME}
+							icon={HouseLineIcon}
+							href="/"
+						/>
+					</SideNav>,
+				);
+				const link = screen.getByRole('link', { name: HOME });
+
+				fireEvent.focus(link);
+				const surface = screen.getByText(HOME, { ignore: 'a *' });
+				fireEvent.mouseEnter(surface);
+				fireEvent.blur(link);
+				expect(screen.getByRole(TOOLTIP)).toHaveTextContent(HOME);
+
+				fireEvent.mouseLeave(surface);
+				elapse();
+				expect(screen.queryByRole(TOOLTIP)).toBeNull();
+			});
+
 			it('should put the tooltip away when the item is activated', () => {
 				const onClick = vi.fn();
 				render(
@@ -494,6 +534,34 @@ describe('<SideNav />', () => {
 			expect(screen.getByRole(TOOLTIP)).toHaveTextContent(HOME);
 
 			rerender(rail('textIcon'));
+			expect(screen.queryByRole(TOOLTIP)).toBeNull();
+		});
+	});
+
+	describe('inside a section', () => {
+		const rail = (open: boolean) => (
+			<SideNav type="iconOnly">
+				<SideNavSection
+					label={SETTINGS}
+					icon={HouseLineIcon}
+					open={open}
+				>
+					<SideNavItem
+						label={PROFILE}
+						icon={HouseLineIcon}
+						href={PROFILE_HREF}
+					/>
+				</SideNavSection>
+			</SideNav>
+		);
+
+		it('should put a tooltip away when its section closes', () => {
+			const { rerender } = render(rail(true));
+
+			fireEvent.mouseEnter(screen.getByRole('link', { name: PROFILE }));
+			expect(screen.getByRole(TOOLTIP)).toHaveTextContent(PROFILE);
+
+			rerender(rail(false));
 			expect(screen.queryByRole(TOOLTIP)).toBeNull();
 		});
 	});

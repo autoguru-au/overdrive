@@ -7,6 +7,7 @@ import { useBox } from '../Box/useBox/useBox';
 import { Icon } from '../Icon/Icon';
 
 import * as styles from './SideNav.css';
+import { SideNavShownContext, useSideNavShown } from './SideNavContext';
 import { SideNavRow } from './SideNavRow';
 
 export interface SideNavSectionProps extends TestIdProp {
@@ -57,6 +58,7 @@ export const SideNavSection = ({
 	const headerId = useId();
 	const panelId = useId();
 
+	const isShown = useSideNavShown();
 	const [internalOpen, setInternalOpen] = useState(true);
 	const isControlled = controlledOpen !== undefined;
 	const isOpen =
@@ -117,7 +119,11 @@ export const SideNavSection = ({
 					rowProps={{ id: headerId }}
 				/>
 			)}
-			<Panel {...panelProps}>{children}</Panel>
+			<Panel {...panelProps}>
+				<SideNavShownContext.Provider value={isShown && isOpen}>
+					{children}
+				</SideNavShownContext.Provider>
+			</Panel>
 		</Section>
 	);
 };

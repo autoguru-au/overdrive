@@ -18,7 +18,7 @@ import { useTooltip } from '../Tooltip/useTooltip/useTooltip';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 
 import * as styles from './SideNav.css';
-import { useSideNavType } from './SideNavContext';
+import { useSideNavShown, useSideNavType } from './SideNavContext';
 
 type RowElementProps = Omit<
 	HTMLAttributes<HTMLElement>,
@@ -78,6 +78,7 @@ export const SideNavRow = ({
 }: SideNavRowProps) => {
 	const isIconOnly = useSideNavType() === 'iconOnly';
 	const isLabelHidden = isIconOnly && Boolean(icon);
+	const isShown = useSideNavShown();
 
 	const labelRef = useRef<HTMLElement>(null);
 	const isHovered = useRef(false);
@@ -161,6 +162,12 @@ export const SideNavRow = ({
 	// A switch of layout changes whether the label needs a tooltip at all.
 	useEffect(syncTooltip, [isIconOnly, syncTooltip]);
 
+	// A section that closes hides its rows without unmounting them, and a
+	// hidden row gets no pointer leave to end its hover.
+	useEffect(() => {
+		if (!isShown) dismissTooltip();
+	}, [dismissTooltip, isShown]);
+
 	useEffect(() => stopTimer, [stopTimer]);
 
 	// Escape dismisses the tooltip wherever focus is, so one opened by the
@@ -196,7 +203,9 @@ export const SideNavRow = ({
 				onMouseLeave={handleMouseLeave}
 			>
 				{icon ? (
-					<span className={styles.iconBox}>
+					// Decorative: the label alone names the row, whatever the
+					// icon element carries.
+					<span aria-hidden className={styles.iconBox}>
 						<Icon icon={icon} size="100%" className={styles.icon} />
 					</span>
 				) : null}
@@ -229,7 +238,7 @@ export const SideNavRow = ({
 							boxShadow="4"
 							paddingX="3"
 							paddingY="2"
-							onMouseEnter={stopTimer}
+							onMouseEnter={handleMouseEnter}
 							onMouseLeave={handleMouseLeave}
 						>
 							<Text size="2" color="reverse">
