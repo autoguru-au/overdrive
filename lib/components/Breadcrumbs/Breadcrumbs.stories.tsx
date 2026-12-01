@@ -465,6 +465,12 @@ export const LabelChangeAtMinimum: Story = {
 
 		const middle = canvas.getAllByText(SHORT_LABEL)[0];
 
+		// A ResizeObserver delivers its first measurement at the next frame:
+		// wait for it, so the tab-stop check reads the hook's decision and not
+		// its initial state.
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+
 		await step(
 			'starts at its minimum, fitting, with no tab stop',
 			async () => {
