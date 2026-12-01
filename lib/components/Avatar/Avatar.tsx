@@ -1,4 +1,5 @@
 import { UserIcon, type IconType } from '@autoguru/icons';
+import { warning } from '@autoguru/utilities';
 import React, { useRef, useState } from 'react';
 
 import type { TestIdProp } from '../../types';
@@ -45,8 +46,10 @@ export interface AvatarProps extends TestIdProp {
 	padded?: boolean;
 	/**
 	 * The initials to show, already worked out by the caller: one or two
-	 * letters, or a single full-width character. The avatar never derives them
-	 * from a name, because no rule for that is safe across languages.
+	 * characters. The avatar never derives them from a name, because no rule
+	 * for that is safe across languages. It never draws part of what it is
+	 * given either: more than two characters do not fit the frame, so it
+	 * shows the icon in their place.
 	 */
 	initials?: string;
 	/**
@@ -143,10 +146,43 @@ const useImageStatus = (src: string | undefined) => {
 	};
 };
 
+/**
+ * The initials are about two fifths of the frame: 10, 18 and 24 pixels. Two
+ * of the widest letters, or two full-width characters, then fit whole inside
+ * every frame.
+ */
 const initialsSize: Record<AvatarSize, TextProps['size']> = {
-	small: 'p3',
-	medium: 'h3',
-	large: 'h2',
+	small: 'p4',
+	medium: '5',
+	large: 'h3',
+};
+
+/** The most characters an avatar draws. */
+const MAX_INITIALS = 2;
+
+/**
+ * The initials as the avatar draws them, or nothing when there are too many
+ * to draw whole. Characters are counted as a reader counts them, so a letter
+ * with its accents, or a joined emoji, is one.
+ */
+const monogramOf = (initials = '') => {
+	const text = initials.trim();
+	const characters =
+		typeof Intl.Segmenter === 'function'
+			? [
+					...new Intl.Segmenter(undefined, {
+						granularity: 'grapheme',
+					}).segment(text),
+				]
+			: [...text];
+	const fits = characters.length <= MAX_INITIALS;
+
+	warning(
+		fits,
+		'Avatar: `initials` takes one or two characters. Given more, the avatar shows its icon instead.',
+	);
+
+	return fits ? text : '';
 };
 
 /**
@@ -174,7 +210,8 @@ export const Avatar = ({
 
 	const showImage = Boolean(imageSrc) && status !== 'error';
 	const showFallback = !showImage || status !== 'loaded';
-	const showInitials = type !== 'icon' && Boolean(initials?.trim());
+	const monogram = type === 'icon' ? '' : monogramOf(initials);
+	const showInitials = monogram !== '';
 	const name = label?.trim();
 
 	const { Component: Root, componentProps: rootProps } = useBox({
@@ -201,9 +238,9 @@ export const Avatar = ({
 							className={styles.initials}
 							color="secondary"
 							size={initialsSize[size]}
-							weight="bold"
+							weight="semiBold"
 						>
-							{initials}
+							{monogram}
 						</Text>
 					) : (
 						// `Icon` sizes itself with classes outside the cascade

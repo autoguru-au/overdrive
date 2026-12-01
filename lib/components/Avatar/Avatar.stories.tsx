@@ -1,15 +1,19 @@
 import { BuildingIcon, CarIcon, UserIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import React, { useState } from 'react';
+import React, { useState, type ReactNode } from 'react';
 import { expect, fireEvent, waitFor } from 'storybook/test';
 
+import { focusOutlineStyle } from '../../styles/focusOutline.css';
 import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
 import { FlexInline } from '../Flex/FlexInline';
+import { FlexStack } from '../Flex/FlexStack';
+import { EAlignment } from '../Positioner/alignment';
 import { Stack } from '../Stack/Stack';
 import { Text } from '../Text/Text';
+import { Tooltip } from '../Tooltip/Tooltip';
 
-import { Avatar, type AvatarProps } from './Avatar';
+import { Avatar, type AvatarProps, type AvatarType } from './Avatar';
 
 const GUIDE = `
 An avatar stands for a person, an organisation or an item. It shows a profile
@@ -34,19 +38,29 @@ hold an avatar back.
 The avatar never works initials out from a name. The first letter of each word
 is wrong for many names: family name first, a single name, a particle such as
 *van* or *de*, or a script with no letters to take. Work them out where the
-name and its locale are known and pass the result: one or two letters, or a
-single full-width character. Anything wider than the frame is clipped.
+name and its locale are known and pass the result: one or two
+characters. The avatar never draws part of what it is given: more than two
+characters do not fit the frame, so it shows the icon in their place.
+
+At \`small\` the frame leaves two wide letters, or two full-width characters,
+little room. Prefer one character there for a script with full-width
+characters.
 
 ## Size, shape and padding
 
-| \`size\` | Frame | \`padded\` adds |
-| --- | --- | --- |
-| \`small\` | 24 | 8 on each side |
-| \`medium\` *(default)* | 48 | 12 on each side |
-| \`large\` | 64 | 16 on each side |
+| \`size\` | Frame | Initials | Icon | \`padded\` adds |
+| --- | --- | --- | --- | --- |
+| \`small\` | 24 | 10 | 16 | 8 on each side |
+| \`medium\` *(default)* | 48 | 18 | 24 | 12 on each side |
+| \`large\` | 64 | 24 | 32 | 16 on each side |
 
 \`shape="circle"\` is for people. \`shape="square"\` is for organisations and
-items, and is meant to serve as the DS-2026 Thumbnail.
+items, and is meant to serve as the DS-2026 Thumbnail. An image is cropped to
+fill the frame, so give a square avatar a square mark and not a wide wordmark.
+
+\`padded\` keeps clear space around the frame, so nothing can sit tight against
+it. A padded \`small\` avatar is 40 pixels square, which also makes it a
+comfortable target when the avatar is wrapped in a button or a link.
 
 ## Nothing moves
 
@@ -67,15 +81,24 @@ avatar is then decorative and hidden from assistive technology, so the name is
 not read twice.
 
 An avatar is not interactive. To make one a link or a button, wrap it in that
-element and name the element.
+element and name the element. Where sighted users also need the name and it is
+not written beside the avatar, wrap the avatar in a \`Tooltip\`, as the With
+Tooltip story does.
 `;
 
+const NAME = 'Jordan Lee';
 const SIZES = ['small', 'medium', 'large'] as const;
 const SHAPES = ['circle', 'square'] as const;
 const FRAME_SIZE = { small: 24, medium: 48, large: 64 };
 const PADDING = { small: 8, medium: 12, large: 16 };
-const ICON_SIZE = { small: 16, medium: 32, large: 32 };
-const INITIALS_SIZE = { small: 12, medium: 24, large: 32 };
+const ICON_SIZE = { small: 16, medium: 24, large: 32 };
+const INITIALS_SIZE = { small: 10, medium: 18, large: 24 };
+const TYPES = ['profilePic', 'initials', 'icon'] as const;
+const SURFACES = [
+	['emphasisLight', 'Emphasis light'],
+	['emphasisInactive', 'Emphasis inactive'],
+	['reverse', 'Reverse'],
+] as const;
 const IMAGE_STATE = 'data-image-state';
 const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 
@@ -114,7 +137,7 @@ const LOGO = svg(
 const BROKEN = 'data:image/png;base64,AA==';
 
 const meta = {
-	title: 'Primitives/Avatar',
+	title: 'Content/Avatar',
 	component: Avatar,
 	tags: ['new'],
 	parameters: {
@@ -127,7 +150,7 @@ const meta = {
 	},
 	args: {
 		initials: 'JL',
-		label: 'Jordan Lee',
+		label: NAME,
 	},
 	argTypes: {
 		type: {
@@ -202,11 +225,95 @@ const imagesLoaded = async (canvasElement: HTMLElement) => {
 	).toBeGreaterThan(0);
 };
 
+/** Starts a caption with a capital, as a sentence does. */
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** A specimen with its caption beneath it, so a snapshot says what it shows. */
+const Specimen = ({
+	align = 'center',
+	caption,
+	children,
+	lang,
+}: {
+	/** `start` for a group, so that stacked groups share one caption edge. */
+	align?: 'center' | 'start';
+	caption: string;
+	children: ReactNode;
+	lang?: string;
+}) => (
+	<FlexStack align={align} gap="2" lang={lang}>
+		{children}
+		<Text color="secondary" size="p3">
+			{caption}
+		</Text>
+	</FlexStack>
+);
+
+/** The people in the list stories: an image, initials, the icon and a long name. */
+const PEOPLE: (Pick<AvatarProps, 'initials' | 'src'> & {
+	name: string;
+	role: string;
+})[] = [
+	{
+		name: NAME,
+		role: 'Fleet manager',
+		initials: 'JL',
+		src: PORTRAIT,
+	},
+	{ name: 'Priya Natarajan', role: 'Workshop coordinator', initials: 'PN' },
+	{ name: 'Sam Okafor', role: 'Driver' },
+	{
+		name: 'Maximilian Alexander von Hohenzollern-Sigmaringen',
+		role: 'Regional operations and compliance lead, Western Australia',
+		initials: 'MH',
+	},
+	{ name: 'Wei Chen', role: 'Driver', initials: 'WC', src: BROKEN },
+];
+
+const PeopleList = ({
+	children,
+	dense = false,
+}: {
+	children: ReactNode;
+	dense?: boolean;
+}) => (
+	<Box maxWidth="small">
+		<FlexStack as="ul" gap={dense ? '2' : '4'}>
+			{children}
+		</FlexStack>
+	</Box>
+);
+
+const PersonRow = ({
+	avatar,
+	name,
+	role,
+}: {
+	avatar: ReactNode;
+	name: string;
+	role?: string;
+}) => (
+	<FlexInline as="li" noWrap gap={role ? '3' : '2'} justify="flexStart">
+		{avatar}
+		<FlexStack gap="none">
+			<Text weight={role ? 'semiBold' : undefined}>{name}</Text>
+			{role && (
+				<Text color="secondary" size="p2">
+					{role}
+				</Text>
+			)}
+		</FlexStack>
+	</FlexInline>
+);
+
 /** The colour behind an image: none until the image has loaded. */
 const backdropOf = (avatar: Element) =>
 	getComputedStyle(avatar.querySelector('img')!).backgroundColor;
 
-export const Standard: Story = {};
+export const Standard: Story = {
+	args: { src: PORTRAIT },
+	play: ({ canvasElement }) => imagesLoaded(canvasElement),
+};
 
 /**
  * The three things an avatar can show: a profile image, initials and an icon.
@@ -214,60 +321,74 @@ export const Standard: Story = {};
 export const Types: Story = {
 	args: { src: PORTRAIT },
 	render: (args) => (
-		<FlexInline gap="4" justify="center">
-			<Avatar {...args} type="profilePic" />
-			<Avatar {...args} type="initials" />
-			<Avatar {...args} type="icon" />
+		<FlexInline gap="6">
+			<Specimen caption="Profile picture">
+				<Avatar {...args} type="profilePic" />
+			</Specimen>
+			<Specimen caption="Initials">
+				<Avatar {...args} type="initials" />
+			</Specimen>
+			<Specimen caption="Icon">
+				<Avatar {...args} type="icon" />
+			</Specimen>
 		</FlexInline>
 	),
 	play: ({ canvasElement }) => imagesLoaded(canvasElement),
 };
 
 /**
- * `small`, `medium` and `large`. The initials step up with the frame, and the
- * icon takes the theme's icon sizes (medium and large share one).
+ * `small`, `medium` and `large`, each showing an image, initials and an
+ * icon. The initials and the icon step up with the frame.
  */
 export const Sizes: Story = {
 	args: { src: PORTRAIT },
 	render: (args) => (
-		<Stack space="4">
-			{(['profilePic', 'initials', 'icon'] as const).map((type) => (
-				<FlexInline key={type} gap="4" justify="center">
-					{SIZES.map((size) => (
-						<Avatar key={size} {...args} size={size} type={type} />
-					))}
-				</FlexInline>
+		<FlexInline gap="7" justify="flexEnd">
+			{SIZES.map((size) => (
+				<Specimen
+					key={size}
+					align="start"
+					caption={sentence(`${size} · ${FRAME_SIZE[size]}px`)}
+				>
+					<FlexInline gap="3" justify="center">
+						{TYPES.map((type) => (
+							<Avatar
+								key={type}
+								{...args}
+								size={size}
+								type={type}
+							/>
+						))}
+					</FlexInline>
+				</Specimen>
 			))}
-		</Stack>
+		</FlexInline>
 	),
 	play: async ({ args, canvas, canvasElement, step }) => {
 		await imagesLoaded(canvasElement);
 
-		// A row of images, a row of initials and a row of icons, each in
-		// every size.
-		const perRow = SIZES.length;
-		const avatars = canvas.getAllByRole('img', { name: args.label });
-		const inRow = (row: number) =>
-			avatars
-				.map((avatar, index) => ({
-					avatar,
-					size: SIZES[index % perRow],
-					row: Math.floor(index / perRow) % 3,
-				}))
-				.filter((entry) => entry.row === row);
+		// A group for each size, each holding an image, initials and an icon.
+		const perGroup = TYPES.length;
+		const avatars = canvas
+			.getAllByRole('img', { name: args.label })
+			.map((avatar, index) => ({
+				avatar,
+				size: SIZES[Math.floor(index / perGroup) % SIZES.length],
+				type: TYPES[index % perGroup],
+			}));
+		const ofType = (type: AvatarType) =>
+			avatars.filter((entry) => entry.type === type);
 
-		await expect(avatars.length % (perRow * 3)).toBe(0);
+		await expect(avatars.length % (perGroup * SIZES.length)).toBe(0);
 
 		await step('gives every avatar the frame of its size', async () => {
-			for (const [index, avatar] of avatars.entries()) {
-				await expect(sizeOf(avatar)).toEqual(
-					square(FRAME_SIZE[SIZES[index % perRow]]),
-				);
+			for (const { avatar, size } of avatars) {
+				await expect(sizeOf(avatar)).toEqual(square(FRAME_SIZE[size]));
 			}
 		});
 
 		await step('fills the frame with the image', async () => {
-			for (const { avatar } of inRow(0)) {
+			for (const { avatar } of ofType('profilePic')) {
 				await expect(boxOf(avatar.querySelector('img')!)).toEqual(
 					innerBoxOf(frameOf(avatar)),
 				);
@@ -275,7 +396,7 @@ export const Sizes: Story = {
 		});
 
 		await step('steps the initials up with the frame', async () => {
-			for (const { avatar, size } of inRow(1)) {
+			for (const { avatar, size } of ofType('initials')) {
 				const initials = frameOf(avatar).firstElementChild!;
 
 				await expect(
@@ -285,7 +406,7 @@ export const Sizes: Story = {
 		});
 
 		await step('gives the icon the theme size for the frame', async () => {
-			for (const { avatar, size } of inRow(2)) {
+			for (const { avatar, size } of ofType('icon')) {
 				await expect(sizeOf(avatar.querySelector('svg')!)).toEqual(
 					square(ICON_SIZE[size]),
 				);
@@ -295,49 +416,46 @@ export const Sizes: Story = {
 };
 
 /**
- * A circle for people and a square for organisations and items. The corners of
- * a square `small` avatar are tighter than those of the two larger sizes.
+ * A circle for people and a square for organisations and items. A `small`
+ * square takes a tighter corner than the two larger sizes.
  */
 export const Shapes: Story = {
 	args: { src: PORTRAIT },
 	render: (args) => (
-		<Stack space="4">
+		<FlexInline gap="7" justify="flexEnd">
 			{SHAPES.map((shape) => (
-				<FlexInline key={shape} gap="4" justify="center">
-					{SIZES.map((size) => (
-						<Avatar
-							key={size}
-							{...args}
-							shape={shape}
-							size={size}
-							type="initials"
-						/>
-					))}
-					{SIZES.map((size) => (
-						<Avatar
-							key={size}
-							{...args}
-							shape={shape}
-							size={size}
-						/>
-					))}
-				</FlexInline>
+				<Specimen key={shape} align="start" caption={sentence(shape)}>
+					<FlexStack gap="3">
+						{(['profilePic', 'initials'] as const).map((type) => (
+							<FlexInline key={type} gap="3" justify="center">
+								{SIZES.map((size) => (
+									<Avatar
+										key={size}
+										{...args}
+										shape={shape}
+										size={size}
+										type={type}
+									/>
+								))}
+							</FlexInline>
+						))}
+					</FlexStack>
+				</Specimen>
 			))}
-		</Stack>
+		</FlexInline>
 	),
 	play: async ({ args, canvas, canvasElement, step }) => {
 		await imagesLoaded(canvasElement);
 
-		// Each row holds every size twice, and the rows alternate between
-		// the shapes.
-		const perRow = SIZES.length * 2;
+		// A group for each shape: every size as an image, then as initials.
+		const perGroup = SIZES.length * 2;
 		const avatars = canvas.getAllByRole('img', { name: args.label });
 
-		await expect(avatars.length % (perRow * SHAPES.length)).toBe(0);
+		await expect(avatars.length % (perGroup * SHAPES.length)).toBe(0);
 		const ofShape = (shape: (typeof SHAPES)[number]) =>
 			avatars.filter(
 				(_avatar, index) =>
-					SHAPES[Math.floor(index / perRow) % SHAPES.length] ===
+					SHAPES[Math.floor(index / perGroup) % SHAPES.length] ===
 					shape,
 			);
 
@@ -349,67 +467,72 @@ export const Shapes: Story = {
 			}
 		});
 
-		await step(
-			'gives a square small corners, tighter at small',
-			async () => {
-				const squares = ofShape('square');
-				const [small, medium, large] = SIZES.map((_size, index) =>
-					corner(squares[index]),
-				);
+		await step('gives a square corners that suit its size', async () => {
+			const squares = ofShape('square');
 
-				for (const avatar of squares) {
-					await expect(corner(avatar)).toBeLessThan(
-						sizeOf(avatar).width / 2,
-					);
-				}
+			for (const avatar of squares) {
+				await expect(corner(avatar)).toBeLessThan(
+					sizeOf(avatar).width / 2,
+				);
+			}
+
+			// Chromatic draws the story once for each theme, and a
+			// theme may square every corner off. Within a theme the
+			// sizes agree: all rounded, or none.
+			for (let first = 0; first < squares.length; first += perGroup) {
+				const [small, medium, large] = SIZES.map((_size, index) =>
+					corner(squares[first + index]),
+				);
 
 				await expect(small).toBeLessThanOrEqual(medium);
 				await expect(medium).toBe(large);
-				// A theme may square every corner off. Where it rounds
-				// them, small is the tighter.
-				await expect(small === medium).toBe(medium === 0);
-			},
-		);
+				await expect(small === 0).toBe(large === 0);
+			}
+		});
 	},
 };
 
 /**
- * `padded` keeps clear space around the frame. The outlines here show the room
- * each avatar takes up, with and without it.
+ * `padded` keeps clear space around the frame. The tint here shows the room each
+ * avatar takes up, with and without it.
  */
 export const Padded: Story = {
 	render: (args) => (
-		<Stack space="4">
+		<FlexInline gap="7" justify="flexEnd">
 			{[true, false].map((padded) => (
-				<FlexInline key={String(padded)} gap="4" justify="center">
-					{SIZES.map((size) => (
-						<Box
-							key={size}
-							borderColor="default"
-							borderStyle="solid"
-							borderWidth="1"
-							display="flex"
-						>
-							<Avatar {...args} padded={padded} size={size} />
-						</Box>
-					))}
-				</FlexInline>
+				<Specimen
+					key={String(padded)}
+					align="start"
+					caption={padded ? 'Padded' : 'Not padded'}
+				>
+					<FlexInline gap="3" justify="center">
+						{SIZES.map((size) => (
+							<Box
+								key={size}
+								backgroundColor="infoBackgroundSubtle"
+								display="flex"
+							>
+								<Avatar {...args} padded={padded} size={size} />
+							</Box>
+						))}
+					</FlexInline>
+				</Specimen>
 			))}
-		</Stack>
+		</FlexInline>
 	),
 	play: async ({ args, canvas, step }) => {
-		// A row of padded avatars, then a row without padding.
-		const perRow = SIZES.length;
+		// A group of padded avatars, then a group without padding.
+		const perGroup = SIZES.length;
 		const avatars = canvas.getAllByRole('img', { name: args.label });
 
-		await expect(avatars.length % (perRow * 2)).toBe(0);
+		await expect(avatars.length % (perGroup * 2)).toBe(0);
 
 		await step(
 			'keeps the frame its size and adds the padding',
 			async () => {
 				for (const [index, avatar] of avatars.entries()) {
-					const size = SIZES[index % perRow];
-					const padded = Math.floor(index / perRow) % 2 === 0;
+					const size = SIZES[index % perGroup];
+					const padded = Math.floor(index / perGroup) % 2 === 0;
 					await expect(sizeOf(frameOf(avatar))).toEqual(
 						square(FRAME_SIZE[size]),
 					);
@@ -424,52 +547,35 @@ export const Padded: Story = {
 	},
 };
 
-interface ThumbnailArgs extends AvatarProps {
-	/** The accessible name of the organisation. */
-	organisationLabel: string;
-}
-
 /**
- * A square avatar serves as the DS-2026 Thumbnail: an item or an organisation,
- * shown by its image or by an icon that says what it is.
- */
-export const Thumbnail: StoryObj<ThumbnailArgs> = {
-	args: {
-		icon: CarIcon,
-		initials: undefined,
-		label: 'Toyota Hilux',
-		organisationLabel: 'Northside Depot',
-		shape: 'square',
-	},
-	render: ({ organisationLabel, ...args }) => (
-		<FlexInline gap="4" justify="center">
-			{SIZES.map((size) => (
-				<Avatar key={size} {...args} size={size} />
-			))}
-			<Avatar {...args} icon={BuildingIcon} label={organisationLabel} />
-		</FlexInline>
-	),
-};
-
-/**
- * What each image state leaves showing. From left to right: an image that
- * loaded, a wide image (cropped to fill the frame), an image with transparent
- * areas (it gets a plain backdrop, and no fallback shows through), a failed
- * image that fell back to initials, and a failed image with no initials that
- * fell back to the icon.
+ * What each image state leaves showing: an image that loaded, a wide image
+ * (cropped to fill the frame), a logo with transparent areas (it sits on the
+ * page colour, and no fallback shows through), a failed image that fell back
+ * to initials, and a failed image with no initials that fell back to the icon.
  *
- * While an image is still loading, the fallback shows beneath it. No story
- * holds that state, because an image that loads without the network does not
- * stay loading. The Zero Layout Shift story catches it and measures it.
+ * An image that is still loading shows the same fallback as one that failed.
+ * No story holds the loading state itself, because an image that loads without
+ * the network does not stay loading. The Zero Layout Shift story catches it
+ * and measures it.
  */
 export const ImageStates: Story = {
 	render: (args) => (
-		<FlexInline gap="4" justify="center">
-			<Avatar {...args} src={PORTRAIT} />
-			<Avatar {...args} src={LANDSCAPE} />
-			<Avatar {...args} src={LOGO} />
-			<Avatar {...args} src={BROKEN} />
-			<Avatar {...args} initials={undefined} src={BROKEN} />
+		<FlexInline gap="5">
+			<Specimen caption="Loaded">
+				<Avatar {...args} src={PORTRAIT} />
+			</Specimen>
+			<Specimen caption="Cropped">
+				<Avatar {...args} src={LANDSCAPE} />
+			</Specimen>
+			<Specimen caption="Transparent">
+				<Avatar {...args} src={LOGO} />
+			</Specimen>
+			<Specimen caption="Failed, initials">
+				<Avatar {...args} src={BROKEN} />
+			</Specimen>
+			<Specimen caption="Failed, icon">
+				<Avatar {...args} initials={undefined} src={BROKEN} />
+			</Specimen>
 		</FlexInline>
 	),
 	play: async ({ args, canvas, canvasElement, step }) => {
@@ -528,6 +634,64 @@ export const ImageStates: Story = {
 	},
 };
 
+interface ThumbnailArgs extends AvatarProps {
+	/** The accessible name of the organisation. */
+	organisationLabel: string;
+}
+
+/**
+ * A square avatar serves as the DS-2026 Thumbnail: an item or an organisation.
+ * Each is shown by an icon that says what it is, and by its image once it has
+ * one. The icon is also what shows while the image loads.
+ */
+export const Thumbnail: StoryObj<ThumbnailArgs> = {
+	args: {
+		icon: CarIcon,
+		initials: undefined,
+		label: 'Toyota Hilux',
+		organisationLabel: 'Northside Depot',
+		shape: 'square',
+	},
+	render: ({ organisationLabel, ...args }) => (
+		<FlexInline gap="7" justify="flexEnd">
+			<Specimen align="start" caption="Item">
+				<FlexInline gap="3" justify="center">
+					{SIZES.map((size) => (
+						<Avatar key={size} {...args} size={size} />
+					))}
+				</FlexInline>
+			</Specimen>
+			<Specimen align="start" caption="Organisation">
+				<FlexInline gap="3" justify="center">
+					{SIZES.map((size) => (
+						<Avatar
+							key={size}
+							{...args}
+							icon={BuildingIcon}
+							label={organisationLabel}
+							size={size}
+						/>
+					))}
+				</FlexInline>
+			</Specimen>
+			<Specimen align="start" caption="With an image">
+				<FlexInline gap="3" justify="center">
+					{SIZES.map((size) => (
+						<Avatar
+							key={size}
+							{...args}
+							icon={BuildingIcon}
+							label={organisationLabel}
+							size={size}
+							src={LOGO}
+						/>
+					))}
+				</FlexInline>
+			</Specimen>
+		</FlexInline>
+	),
+};
+
 interface DecorativeArgs extends AvatarProps {
 	/** The name written next to the avatar. */
 	name: string;
@@ -540,7 +704,7 @@ interface DecorativeArgs extends AvatarProps {
 export const Decorative: StoryObj<DecorativeArgs> = {
 	args: {
 		label: undefined,
-		name: 'Jordan Lee',
+		name: NAME,
 		size: 'small',
 	},
 	render: ({ name, ...args }) => (
@@ -551,69 +715,296 @@ export const Decorative: StoryObj<DecorativeArgs> = {
 	),
 };
 
-interface LongCopyArgs extends AvatarProps {
-	/** Initials as a German caller might pass them: too many letters. */
-	germanInitials: string;
-	/** A long German accessible name. */
-	germanLabel: string;
-	/** Initials as a Japanese caller might pass them: a whole name. */
-	japaneseInitials: string;
-	/** A long Japanese accessible name. */
-	japaneseLabel: string;
+/**
+ * When the avatar is the only thing that says who it stands for, a `Tooltip`
+ * around it shows sighted users the name that `label` gives to assistive
+ * technology. The element around the avatar takes focus, so the tooltip is
+ * reachable by keyboard, and it hugs the avatar, so the tooltip and the focus
+ * ring line up with it.
+ */
+export const WithTooltip: Story = {
+	render: ({ label = '', ...args }) => (
+		<Tooltip isOpen alignment={EAlignment.RIGHT} label={label}>
+			<Box
+				as="span"
+				borderRadius="pill"
+				className={focusOutlineStyle}
+				display="inline-flex"
+				tabIndex={0}
+			>
+				<Avatar {...args} label={label} />
+			</Box>
+		</Tooltip>
+	),
+	play: async ({ args, canvas, userEvent }) => {
+		await userEvent.tab();
+		await expect(
+			canvas.getAllByRole('img', { name: args.label })[0].parentElement,
+		).toHaveFocus();
+	},
+};
+
+interface AsAButtonArgs extends AvatarProps {
+	/** The accessible name of the button around the avatar. */
+	buttonLabel: string;
 }
 
 /**
- * Initials longer than the frame stay on one line and are clipped, evenly on
- * both sides, and never widen it. A long accessible name is carried whole,
- * since it is never drawn.
+ * An avatar is not interactive. To make one a button or a link, wrap it in
+ * that element, name the element and leave the avatar's own `label` out. The
+ * focus ring follows the shape of the avatar, and a padded `small` avatar is
+ * a 40 pixel target. Hover and pressed feedback belong to the control that
+ * does the wrapping, not to the avatar.
  */
-export const LongCopy: StoryObj<LongCopyArgs> = {
+export const AsAButton: StoryObj<AsAButtonArgs> = {
 	args: {
-		germanInitials: 'ÄÖÜẞ',
+		buttonLabel: 'Open the account menu for Jordan Lee',
+		label: undefined,
+		src: PORTRAIT,
+	},
+	render: ({ buttonLabel, ...args }) => (
+		<FlexInline gap="5" justify="flexEnd">
+			{(
+				[
+					['medium', false],
+					['small', true],
+				] as const
+			).map(([size, padded]) => (
+				<Specimen
+					key={size}
+					caption={
+						padded
+							? `${sentence(size)}, padded · ${FRAME_SIZE[size] + 2 * PADDING[size]}px target`
+							: `${sentence(size)} · ${FRAME_SIZE[size]}px target`
+					}
+				>
+					<Box
+						aria-label={buttonLabel}
+						as="button"
+						borderRadius="pill"
+						className={focusOutlineStyle}
+						display="flex"
+						type="button"
+					>
+						<Avatar {...args} padded={padded} size={size} />
+					</Box>
+				</Specimen>
+			))}
+		</FlexInline>
+	),
+	play: async ({ args, canvas, canvasElement, userEvent, step }) => {
+		await imagesLoaded(canvasElement);
+
+		const [medium, small] = canvas.getAllByRole('button', {
+			name: args.buttonLabel,
+		});
+
+		await step('takes focus from the keyboard', async () => {
+			await userEvent.tab();
+			await expect(medium).toHaveFocus();
+		});
+
+		await step(
+			'gives a padded small avatar a 40 pixel target',
+			async () => {
+				await expect(sizeOf(small)).toEqual(
+					square(FRAME_SIZE.small + 2 * PADDING.small),
+				);
+			},
+		);
+	},
+};
+
+/**
+ * The avatar on the surfaces a page is built from. Where the surface matches
+ * its fill the avatar reads as an outline, held by its border. An image with
+ * transparent areas keeps its own light backdrop on a dark surface.
+ */
+export const OnSurfaces: Story = {
+	render: (args) => (
+		<FlexInline gap="5">
+			{SURFACES.map(([backgroundColor, caption]) => (
+				<Specimen key={backgroundColor} caption={caption}>
+					<Box
+						backgroundColor={backgroundColor}
+						borderRadius="medium"
+						padding="4"
+					>
+						<FlexInline noWrap gap="3">
+							<Avatar {...args} src={PORTRAIT} />
+							<Avatar {...args} src={LOGO} />
+							<Avatar {...args} />
+							<Avatar {...args} type="icon" />
+						</FlexInline>
+					</Box>
+				</Specimen>
+			))}
+		</FlexInline>
+	),
+	play: ({ canvasElement }) => imagesLoaded(canvasElement),
+};
+
+/**
+ * An avatar leading each row of a list, with the name and a second line beside
+ * it. The names are written out, so the avatars carry no label. The rows mix
+ * an image, initials and the icon, and a long name wraps beside its avatar
+ * without moving it.
+ */
+export const InAList: Story = {
+	args: { label: undefined },
+	render: (args) => (
+		<PeopleList>
+			{PEOPLE.map(({ name, role, initials, src }) => (
+				<PersonRow
+					key={name}
+					avatar={<Avatar {...args} initials={initials} src={src} />}
+					name={name}
+					role={role}
+				/>
+			))}
+		</PeopleList>
+	),
+	play: ({ canvasElement }) => imagesSettled(canvasElement),
+};
+
+/**
+ * The densest use: `small` avatars on single-line rows, as in a table cell or
+ * a list of assignees.
+ */
+export const DenseList: Story = {
+	args: { label: undefined, size: 'small' },
+	render: (args) => (
+		<PeopleList dense>
+			{PEOPLE.map(({ name, initials, src }) => (
+				<PersonRow
+					key={name}
+					avatar={<Avatar {...args} initials={initials} src={src} />}
+					name={name}
+				/>
+			))}
+		</PeopleList>
+	),
+	play: ({ canvasElement }) => imagesSettled(canvasElement),
+};
+
+/**
+ * An avatar given nothing at all shows the person icon and is hidden from
+ * assistive technology.
+ */
+export const MinimalContent: Story = {
+	args: { initials: undefined, label: undefined },
+	render: (args) => (
+		<FlexInline gap="3" justify="center">
+			{SIZES.map((size) => (
+				<Avatar key={size} {...args} size={size} testId="minimal" />
+			))}
+		</FlexInline>
+	),
+	play: async ({ canvas }) => {
+		for (const avatar of canvas.getAllByTestId('minimal')) {
+			await expect(avatar).toHaveAttribute('aria-hidden', 'true');
+			await expect(avatar.querySelector('svg')).toBeVisible();
+			await expect(avatar).toHaveTextContent('');
+		}
+	},
+};
+
+interface LongContentArgs extends AvatarProps {
+	/** The widest initials a German caller passes: two capitals with umlauts. */
+	germanInitials: string;
+	/** A long German accessible name. */
+	germanLabel: string;
+	/** Two full-width characters, as a Japanese caller passes them. */
+	japaneseInitials: string;
+	/** A long Japanese accessible name. */
+	japaneseLabel: string;
+	/** The widest pair of letters in the typeface. */
+	widestInitials: string;
+	/** The accessible name that goes with the widest initials. */
+	widestLabel: string;
+	/** Initials with too many characters to draw whole. */
+	tooLongInitials: string;
+	/** The accessible name that goes with the initials that are too long. */
+	tooLongLabel: string;
+}
+
+/**
+ * The widest pairs of characters fit every frame whole. Initials with more
+ * than two characters do not, so the avatar shows the icon in their place and
+ * never part of them. A long accessible name is carried whole, since it is
+ * never drawn.
+ */
+export const LongContent: StoryObj<LongContentArgs> = {
+	args: {
+		germanInitials: 'ÄÖ',
 		germanLabel:
 			'Geschäftsführerin der Fahrzeugflottenverwaltungsgesellschaft Österreich',
-		japaneseInitials: '山田太郎',
+		japaneseInitials: '山田',
 		japaneseLabel:
 			'株式会社オートグル車両管理サービス 代表取締役社長 山田太郎',
+		widestInitials: 'WM',
+		widestLabel: 'William Montgomery-Worthington',
+		tooLongInitials: 'ÄÖÜẞ',
+		tooLongLabel: 'Ärztekammer für Österreich, Überlingen und Straßburg',
 	},
 	render: ({
 		germanInitials,
 		germanLabel,
 		japaneseInitials,
 		japaneseLabel,
+		widestInitials,
+		widestLabel,
+		tooLongInitials,
+		tooLongLabel,
 		...args
 	}) => (
-		<Stack space="4">
-			<FlexInline gap="4" justify="center" lang="de">
-				{SIZES.map((size) => (
-					<Avatar
-						key={size}
-						{...args}
-						initials={germanInitials}
-						label={germanLabel}
-						size={size}
-					/>
-				))}
-			</FlexInline>
-			<FlexInline gap="4" justify="center" lang="ja">
-				{SIZES.map((size) => (
-					<Avatar
-						key={size}
-						{...args}
-						initials={japaneseInitials}
-						label={japaneseLabel}
-						size={size}
-					/>
-				))}
-			</FlexInline>
-		</Stack>
+		<FlexInline gap="7" justify="flexEnd">
+			{(
+				[
+					[germanInitials, germanLabel, germanInitials, 'de'],
+					[japaneseInitials, japaneseLabel, japaneseInitials, 'ja'],
+					[
+						widestInitials,
+						widestLabel,
+						`${widestInitials}, the widest pair`,
+						undefined,
+					],
+					[
+						tooLongInitials,
+						tooLongLabel,
+						`${tooLongInitials}, too long to draw`,
+						'de',
+					],
+				] as const
+			).map(([initials, label, caption, lang]) => (
+				<Specimen
+					key={initials}
+					align="start"
+					caption={caption}
+					lang={lang}
+				>
+					<FlexInline gap="3" justify="center">
+						{SIZES.map((size) => (
+							<Avatar
+								key={size}
+								{...args}
+								initials={initials}
+								label={label}
+								size={size}
+							/>
+						))}
+					</FlexInline>
+				</Specimen>
+			))}
+		</FlexInline>
 	),
 	play: async ({ args, canvas, step }) => {
 		for (const [label, initials] of [
 			[args.germanLabel, args.germanInitials],
 			[args.japaneseLabel, args.japaneseInitials],
+			[args.widestLabel, args.widestInitials],
 		]) {
-			await step(`clips "${label}" to a square frame`, async () => {
+			await step(`draws "${initials}" whole`, async () => {
 				// Chromatic draws the story once for each theme, so the
 				// sizes repeat in order.
 				const avatars = canvas.getAllByRole('img', { name: label });
@@ -627,32 +1018,39 @@ export const LongCopy: StoryObj<LongCopyArgs> = {
 					text.selectNodeContents(frame.firstElementChild!);
 
 					const drawn = text.getBoundingClientRect();
-					const clip = boxOf(frame);
+					const inner = innerBoxOf(frame);
 
-					// Every letter is still there, as the caller gave it.
 					await expect(frame.textContent).toBe(initials);
-
 					await expect(sizeOf(avatar)).toEqual(
 						square(FRAME_SIZE[size]),
 					);
 					// One box means the initials are on one line.
 					await expect(text.getClientRects()).toHaveLength(1);
-					await expect(getComputedStyle(frame).overflow).toBe(
-						'hidden',
-					);
-					// Wider than the frame, and cut by the same amount on
-					// each side.
-					await expect(drawn.width).toBeGreaterThan(clip.width);
+					// Narrower than the frame, so every letter is whole,
+					// and centred in it.
+					await expect(drawn.width).toBeLessThan(inner.width);
 					await expect(
 						Math.abs(
 							drawn.x +
 								drawn.width / 2 -
-								(clip.x + clip.width / 2),
+								(inner.x + inner.width / 2),
 						),
 					).toBeLessThan(0.5);
 				}
 			});
 		}
+
+		await step(
+			`shows the icon in place of "${args.tooLongInitials}"`,
+			async () => {
+				for (const avatar of canvas.getAllByRole('img', {
+					name: args.tooLongLabel,
+				})) {
+					await expect(avatar).toHaveTextContent('');
+					await expect(avatar.querySelector('svg')).toBeVisible();
+				}
+			},
+		);
 	},
 };
 
@@ -662,6 +1060,8 @@ export const LongCopy: StoryObj<LongCopyArgs> = {
  */
 export const InteractionTest: Story = {
 	tags: ['!autodocs', 'skip-themes'],
+	// drives behaviour only, and ends on a fallback the Image States story shows
+	parameters: { chromatic: { disableSnapshot: true } },
 	args: { src: PORTRAIT },
 	play: async ({ args, canvas, step }) => {
 		const avatar = canvas.getAllByRole('img', { name: args.label })[0];

@@ -133,6 +133,9 @@ export const frame = recipe({
 		},
 	},
 
+	// A `small` square takes the tighter corner, 4 pixels against 8, so it
+	// reads as the same shape as the two larger sizes. Both radii are ones a
+	// flat theme squares off together, so the sizes never disagree.
 	compoundVariants: [
 		{
 			variants: { shape: 'square', size: 'small' },
@@ -155,8 +158,9 @@ export const frame = recipe({
 export type AvatarVariants = NonNullable<RecipeVariants<typeof frame>>;
 
 /**
- * Initials fill the frame and sit centred in it on one line. A string too long
- * for the frame overflows it evenly on both sides and is clipped.
+ * Initials fill the frame and sit centred in it on one line. The component
+ * draws them only when there are two characters at most, which fit every
+ * frame whole.
  */
 export const initials = style({
 	'@layer': {
@@ -172,8 +176,9 @@ export const initials = style({
 });
 
 /**
- * The icon sits centred in the frame at the theme's icon sizes: 16, 32 and
- * 32 pixels.
+ * The icon sits centred in the frame and takes half of it at `medium` and
+ * `large`: 24 and 32 pixels. At `small` it keeps the theme's smallest icon
+ * size, 16 pixels, below which the glyph stops reading.
  */
 export const icon = recipe({
 	base: {
@@ -199,8 +204,8 @@ export const icon = recipe({
 			medium: {
 				'@layer': {
 					[cssLayerComponent]: {
-						blockSize: vars.icon.size.large,
-						inlineSize: vars.icon.size.large,
+						blockSize: vars.space['6'],
+						inlineSize: vars.space['6'],
 					},
 				},
 			},
@@ -239,14 +244,15 @@ export const image = recipe({
 
 	variants: {
 		loaded: {
-			// The backdrop behind an image with transparent areas. It waits
-			// for the image, because a background paints whether or not there
-			// is an image to go with it, and would hide the fallback from an
+			// The backdrop behind an image with transparent areas: the page
+			// colour, which is what a logo is drawn to sit on. It waits for
+			// the image, because a background paints whether or not there is
+			// an image to go with it, and would hide the fallback from an
 			// image that is still loading or has failed.
 			true: {
 				'@layer': {
 					[cssLayerComponent]: {
-						backgroundColor: vars.color.background.inactive,
+						backgroundColor: vars.color.background.default,
 					},
 				},
 			},

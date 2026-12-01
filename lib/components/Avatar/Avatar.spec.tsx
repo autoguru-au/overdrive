@@ -295,6 +295,58 @@ describe('<Avatar />', () => {
 		expect(defaultIcon()).toBeInTheDocument();
 	});
 
+	describe('initials that do not fit', () => {
+		it.each(['ÄÖÜẞ', '山田太郎', 'JLK'])(
+			'should show the icon in place of %j, and never part of it',
+			(initials) => {
+				render(<Avatar initials={initials} testId="avatar" />);
+
+				expect(root().textContent).toBe('');
+				expect(root().querySelector('svg')).toBeInTheDocument();
+			},
+		);
+
+		it('should not count the space around the initials', () => {
+			render(<Avatar initials="  JL  " testId="avatar" />);
+
+			expect(root().textContent).toBe('JL');
+		});
+
+		it('should count a letter and its combining accents as one character', () => {
+			// Each letter is followed by a combining acute accent.
+			const [e, x, z] = ['e\u0301', 'x\u0301', 'z\u0301'];
+			const { rerender } = render(
+				<Avatar initials={e + x} testId="avatar" />,
+			);
+
+			expect(root().textContent).toBe(e + x);
+
+			rerender(<Avatar initials={e + x + z} testId="avatar" />);
+
+			expect(root().textContent).toBe('');
+		});
+
+		it('should count a joined emoji as one character', () => {
+			const family = '👩‍👩‍👧';
+
+			render(<Avatar initials={`${family}A`} testId="avatar" />);
+
+			expect(root().textContent).toBe(`${family}A`);
+		});
+
+		it('should draw one or two characters as they are', () => {
+			const { rerender } = render(
+				<Avatar initials="J" testId="avatar" />,
+			);
+
+			expect(root().textContent).toBe('J');
+
+			rerender(<Avatar initials={INITIALS} testId="avatar" />);
+
+			expect(root().textContent).toBe(INITIALS);
+		});
+	});
+
 	describe('accessibility', () => {
 		it('should be a named image when it has a label', () => {
 			render(<Avatar initials={INITIALS} label={LABEL} src={SRC} />);

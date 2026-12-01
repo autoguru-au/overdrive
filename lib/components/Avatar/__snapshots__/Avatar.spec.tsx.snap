@@ -17,7 +17,7 @@ exports[`<Avatar /> > should match the snapshot 1`] = `
       class="Avatar_frame__1yv8qi97 Avatar_frame_size_medium__1yv8qi99 Avatar_frame_shape_circle__1yv8qi9b"
     >
       <span
-        class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_h3_mobile__onxwjuku sprinkles_lineHeight_h3_mobile__onxwjuiy sprinkles_color_secondary__onxwju8k sprinkles_fontWeight_bold__onxwjueb Avatar_initials__1yv8qi9e"
+        class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_5_mobile__onxwjuk2 sprinkles_lineHeight_5_mobile__onxwjui6 sprinkles_color_secondary__onxwju8k sprinkles_fontWeight_semiBold__onxwjuea Avatar_initials__1yv8qi9e"
       >
         JL
       </span>
