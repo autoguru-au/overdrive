@@ -84,13 +84,13 @@ const nameOf = ({
 	trailing?: string;
 }) => [heading, description, trailing].filter(Boolean).join(' ');
 
+/** An image source that never loads, and asks the network for nothing. */
+const BROKEN_IMAGE = 'data:image/png;base64,';
+
 /**
  * A stand-in photo that needs no network: a 4:3 drawing with no size of its
  * own, so the browser would lay it out far larger than the media square.
  */
-/** An image source that never loads, and asks the network for nothing. */
-const BROKEN_IMAGE = 'data:image/png;base64,';
-
 const THUMBNAIL =
 	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'%3E%3Crect width='4' height='3' fill='teal'/%3E%3Ccircle cx='2' cy='1.5' r='1' fill='white'/%3E%3C/svg%3E";
 
@@ -108,13 +108,13 @@ const withReadingWidth: Decorator = (story) => (
  */
 const NARROW_VIEWPORT = { viewport: { value: 'mobile1' } };
 
-/** Every card the story rendered, in document order. */
 /**
  * What trails the copy in a card: the chevron, or custom `trailing` content.
  * It closes the column that follows the media, after the copy.
  */
 const trailingOf = (card: Element) => card.lastElementChild!.lastElementChild!;
 
+/** Every card the story rendered, in document order. */
 const cardsIn = (canvasElement: HTMLElement) =>
 	// eslint-disable-next-line unicorn/prefer-spread -- the build target does not down-level NodeList iteration
 	Array.from(canvasElement.querySelectorAll<HTMLElement>(CARD_SELECTOR));
@@ -453,10 +453,15 @@ export const Disabled: Story = {
 			};
 			const disabled = look();
 
+			// The colours ease between states, and a read taken as a
+			// transition starts still gives the old colour. With the easing
+			// off, a card that did answer to hover would show it at once.
+			card.style.transition = 'none';
 			card.dataset.hover = '';
 			await expect(look()).toEqual(disabled);
 
 			delete card.dataset.hover;
+			card.style.transition = '';
 		});
 	},
 };
