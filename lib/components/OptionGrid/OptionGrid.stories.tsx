@@ -359,6 +359,15 @@ const boxOf = (element: Element) => {
 };
 
 /**
+ * The height of the label's own text. The label element also holds the tag
+ * line of an option with a tag, so that line is taken off.
+ */
+const labelTextHeight = (option: HTMLElement) => {
+	const slot = slotOf(option);
+	return labelHeight(option) - (slot ? boxOf(slot).height : 0);
+};
+
+/**
  * Waits until React Aria has rendered the listbox with all its options, and
  * returns it.
  */
@@ -907,10 +916,16 @@ export const LongCopy: Story = {
 		});
 
 		await step('Long labels wrap, a long word breaks', async () => {
-			const oneLine = labelHeight(japaneseShort);
-			await expect(labelHeight(german)).toBeGreaterThan(oneLine);
-			await expect(labelHeight(germanWord)).toBeGreaterThan(oneLine);
-			await expect(labelHeight(japanese)).toBeGreaterThan(oneLine);
+			const twoLines = labelTextHeight(japaneseShort) * 2 - 1;
+			await expect(labelTextHeight(german)).toBeGreaterThanOrEqual(
+				twoLines,
+			);
+			await expect(labelTextHeight(germanWord)).toBeGreaterThanOrEqual(
+				twoLines,
+			);
+			await expect(labelTextHeight(japanese)).toBeGreaterThanOrEqual(
+				twoLines,
+			);
 		});
 
 		await step('A tag wider than its option is cut short', async () => {
@@ -954,6 +969,8 @@ export const NarrowOptionsInteractionTest: Story = {
 	},
 	render: (args) => (
 		<FlexStack gap="6">
+			{/* A fixed width, not a token: the content width of a 320px
+			    phone, where four columns leave options too narrow for a tag */}
 			<div style={{ inlineSize: '288px' }}>
 				<OptionGrid {...args} />
 			</div>
