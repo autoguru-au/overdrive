@@ -77,6 +77,12 @@ export interface ButtonProps
 	 * Language content overrides
 	 */
 	localeText?: LocaleText;
+	/**
+	 * Makes the button a toggle button and sets its pressed state. Opt-in: when
+	 * unset, no `aria-pressed` attribute is rendered. Keep the accessible name the
+	 * same in both states; only the pressed state should change.
+	 */
+	'aria-pressed'?: AriaAttributes['aria-pressed'];
 }
 
 const Spinner = ({
@@ -154,6 +160,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 			'aria-describedby': ariaDescribedBy,
 			'aria-expanded': ariaExpanded,
 			'aria-haspopup': ariaHasPopup,
+			'aria-pressed': ariaPressed,
 		},
 		ref,
 	) => {
@@ -212,6 +219,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 			'aria-describedby': ariaDescribedBy,
 			'aria-expanded': ariaExpanded,
 			'aria-haspopup': ariaHasPopup,
+			'aria-pressed': ariaPressed,
 			'data-loading': isLoading ? '' : undefined,
 
 			onBlur,

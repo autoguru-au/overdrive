@@ -1,7 +1,7 @@
-import { UserSquareIcon, ArrowLeftIcon } from '@autoguru/icons';
+import { UserSquareIcon, ArrowLeftIcon, MicrophoneIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import React, { type ComponentProps } from 'react';
-import { fn } from 'storybook/test';
+import React, { useState, type ComponentProps } from 'react';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { Box } from '../Box/Box';
 import { FlexInline } from '../Flex/FlexInline';
@@ -218,4 +218,63 @@ export const PrimaryOutlinedSet: Story = {
 		outlined: true,
 	},
 	render: TemplateMulti,
+};
+
+type DictationState = 'idle' | 'listening' | 'processing';
+
+const ARIA_PRESSED = 'aria-pressed';
+
+const MicrophoneToggle = ({ onClick }: Pick<ButtonProps, 'onClick'>) => {
+	const [state, setState] = useState<DictationState>('idle');
+	const isListening = state === 'listening';
+
+	return (
+		<Button
+			aria-label="Dictate"
+			aria-pressed={isListening}
+			isLoading={state === 'processing'}
+			variant={isListening ? 'primary' : 'secondary'}
+			// a toggle must accept a quick second press to stop listening
+			withDoubleClicks
+			onClick={(event) => {
+				onClick?.(event);
+				setState(isListening ? 'processing' : 'listening');
+				if (isListening) setTimeout(() => setState('idle'), 2000);
+			}}
+		>
+			<Icon icon={MicrophoneIcon} />
+		</Button>
+	);
+};
+
+/**
+ * A toggle button built from `Button` and `aria-pressed`: an icon-only
+ * microphone for dictation. It is `secondary` when idle, `primary` with
+ * `aria-pressed` true while listening, and `isLoading` while processing.
+ * The name stays "Dictate" whether pressed or not; only the pressed state
+ * changes. While processing, Button's own loading label takes over.
+ */
+export const MicrophoneToggleButton: Story = {
+	render: ({ onClick }) => <MicrophoneToggle onClick={onClick} />,
+	play: async ({ args, canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const button = canvas.getAllByRole('button')[0];
+
+		await step('Idle: not pressed', async () => {
+			await expect(button).toHaveAccessibleName('Dictate');
+			await expect(button).toHaveAttribute(ARIA_PRESSED, 'false');
+		});
+
+		await step('Press to start listening', async () => {
+			await userEvent.click(button);
+			await expect(args.onClick).toHaveBeenCalledTimes(1);
+			await expect(button).toHaveAttribute(ARIA_PRESSED, 'true');
+		});
+
+		await step('Press again to stop listening', async () => {
+			await userEvent.click(button);
+			await expect(args.onClick).toHaveBeenCalledTimes(2);
+			await expect(button).toHaveAttribute(ARIA_PRESSED, 'false');
+		});
+	},
 };
