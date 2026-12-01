@@ -21,7 +21,7 @@ const clipboardAccess = vi.hoisted(() => {
 
 const clipboardReadsAtImport = clipboardAccess.mock.calls.length;
 
-const VALUE = 'ag_live_8f3b2c1d9e7a4f60';
+const VALUE = 'example-copy-value-1234';
 const LABEL = 'Copy API key';
 const COPIED_LABEL = 'Copied';
 const COPIED_ATTRIBUTE = 'data-copied';
@@ -296,7 +296,7 @@ describe('<CopyButton />', () => {
 	});
 
 	describe('a value that changes', () => {
-		const OTHER_VALUE = 'ag_live_0d4c7b1a2e9f8365';
+		const OTHER_VALUE = 'example-copy-value-5678';
 
 		it('drops a confirmation on show, which was for the old value', async () => {
 			const { rerender } = render(
@@ -390,7 +390,7 @@ describe('<CopyButton />', () => {
 
 	describe('a confirmation that is never shown', () => {
 		it('does not make the next confirmation repeat the last announced one', async () => {
-			const OTHER_VALUE = 'ag_live_0d4c7b1a2e9f8365';
+			const OTHER_VALUE = 'example-copy-value-5678';
 			const { rerender } = render(
 				<CopyButton
 					value={VALUE}

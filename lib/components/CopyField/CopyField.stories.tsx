@@ -29,7 +29,7 @@ share link, a reference number.
 
 // Made up, and not named like a credential: a secret scanner reads a key-like
 // name beside a random-looking string as a leaked key.
-const SAMPLE_VALUE = 'ag_live_8f3b2c1d9e7a4f60';
+const SAMPLE_VALUE = 'example-copy-value-1234';
 const API_KEY_LABEL = 'API key';
 
 /** Longer than the revert delay, so a `waitFor` outlasts the copied state. */

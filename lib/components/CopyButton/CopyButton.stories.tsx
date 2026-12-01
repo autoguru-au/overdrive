@@ -35,7 +35,7 @@ anything around it.
 const INLINE_RADIO = 'inline-radio';
 const COPIED_ATTRIBUTE = 'data-copied';
 
-const VALUE = 'ag_live_8f3b2c1d9e7a4f60';
+const VALUE = 'example-copy-value-1234';
 
 /**
  * Longer than the revert delay, so a `waitFor` outlasts the copied state.
