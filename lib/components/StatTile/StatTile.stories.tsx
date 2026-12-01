@@ -142,7 +142,7 @@ const LOADING_LABEL = 'Loading';
  */
 const ValuePlaceholder = ({ label }: { label: string }) => (
 	<>
-		<Box aria-hidden as="span" display="inlineBlock" width="11">
+		<Box aria-hidden as="span" display="inline-block" width="11">
 			<LoadingBox />
 		</Box>
 		<VisuallyHidden as="span">{label}</VisuallyHidden>
