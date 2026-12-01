@@ -601,6 +601,7 @@ const onArchive = fn();
  * its heading, operable by keyboard, and inert when disabled.
  */
 export const InteractionTest: Story = {
+	// Drives one set of cards; a copy per theme would only repeat the checks.
 	tags: ['!autodocs', 'skip-themes'],
 	render: () => (
 		<Stack space="3">
@@ -777,10 +778,12 @@ const ZeroLayoutShiftHarness = (args: ActionCardProps) => {
  * disabled along with the first — must match its size, so a row of mixed cards
  * keeps one height.
  *
- * It runs under `yarn test:a11y` in a real browser, because jsdom has no
+ * It runs under `bun run test:a11y` in a real browser, because jsdom has no
  * layout to measure.
  */
 export const ZeroLayoutShift: Story = {
+	// Finds cards by position in the canvas, so it needs one copy, not one per
+	// theme.
 	tags: ['!autodocs', 'skip-themes'],
 	args: {
 		description: ZERO_SHIFT_COPY.description,
