@@ -455,6 +455,7 @@ describe('<SideNav />', () => {
 				fireEvent.mouseEnter(link);
 				fireEvent.focus(link);
 				fireEvent.blur(link);
+				elapse();
 				expect(screen.getByRole(TOOLTIP)).toHaveTextContent(HOME);
 			});
 
@@ -474,6 +475,7 @@ describe('<SideNav />', () => {
 				const surface = screen.getByText(HOME, { ignore: 'a *' });
 				fireEvent.mouseEnter(surface);
 				fireEvent.blur(link);
+				elapse();
 				expect(screen.getByRole(TOOLTIP)).toHaveTextContent(HOME);
 
 				fireEvent.mouseLeave(surface);

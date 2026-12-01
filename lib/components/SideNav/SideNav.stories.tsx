@@ -306,10 +306,12 @@ const page = (canvasElement: HTMLElement) =>
 	within(canvasElement.ownerDocument.body);
 
 /** Every tooltip now open, anywhere on the page. */
+/** Longer than a tooltip takes to open after focus. */
+const TOOLTIP_SETTLE_MS = 200;
+
 const openTooltips = (canvasElement: HTMLElement) =>
 	page(canvasElement).queryAllByRole(TOOLTIP);
 
-/** How much of a row's tint shows: the opacity of the layer that draws it. */
 /**
  * Whether the screen is wide enough for the rail to be a column. Only there
  * is a long label cut and given a tooltip; on a narrower screen it wraps.
@@ -318,6 +320,25 @@ const isColumnWide = (canvasElement: HTMLElement) =>
 	canvasElement.ownerDocument.defaultView!.matchMedia('(min-width: 48rem)')
 		.matches;
 
+/**
+ * The narrow-screen half of the long-label stories: the long row wraps, so it
+ * is taller than a short one, and focus on it opens no tooltip.
+ */
+const expectWrappedWithoutTooltip = async (
+	canvasElement: HTMLElement,
+	long: HTMLElement,
+	short: HTMLElement,
+) => {
+	await expect(long.getBoundingClientRect().height).toBeGreaterThan(
+		short.getBoundingClientRect().height,
+	);
+	long.focus();
+	// Long enough for a tooltip to have opened, had one been coming.
+	await new Promise((resolve) => setTimeout(resolve, TOOLTIP_SETTLE_MS));
+	await expect(openTooltips(canvasElement)).toHaveLength(0);
+};
+
+/** How much of a row's tint shows: the opacity of the layer that draws it. */
 const tintOf = (element: HTMLElement) =>
 	getComputedStyle(element, '::after').opacity;
 
@@ -802,7 +823,6 @@ export const LongCopyInGerman: Story = {
 		],
 	},
 	play: async ({ args, canvasElement, step, userEvent }) => {
-		if (!isColumnWide(canvasElement)) return;
 		await canvasElement.ownerDocument.fonts.ready;
 		const railElement = firstRail(canvasElement, args['aria-label']!);
 		const rail = within(railElement);
@@ -811,6 +831,13 @@ export const LongCopyInGerman: Story = {
 		const short = rail.getAllByRole(LINK, {
 			name: args.entries[2].label,
 		})[0];
+
+		if (!isColumnWide(canvasElement)) {
+			await step('a long label wraps and has no tooltip', () =>
+				expectWrappedWithoutTooltip(canvasElement, long, short),
+			);
+			return;
+		}
 
 		await step('long labels do not widen the rail or wrap', async () => {
 			await expect(boxOf(railElement)[2]).toBe(
@@ -1005,8 +1032,12 @@ export const TruncatedLabelTooltip: Story = {
 	},
 	play: async ({ args, canvasElement }) => {
 		const rail = within(firstRail(canvasElement, args['aria-label']!));
-		rail.getAllByRole(LINK)[1].focus();
-		if (!isColumnWide(canvasElement)) return;
+		const [short, long] = rail.getAllByRole(LINK);
+		if (!isColumnWide(canvasElement)) {
+			await expectWrappedWithoutTooltip(canvasElement, long, short);
+			return;
+		}
+		long.focus();
 		const [tooltip] = await page(canvasElement).findAllByRole(TOOLTIP);
 		await expect(tooltip).toHaveTextContent('Wartungstermine');
 	},
