@@ -33,7 +33,6 @@ jobs:
               uses: actions/setup-node@v7
               with:
                   node-version-file: 'package.json'
-                  cache: 'yarn'
 
             - name: Install npm 11+ for OIDC support
               run: npm install -g npm@11.6.2
@@ -57,8 +56,13 @@ jobs:
                     exit 1
                   fi
 
-            - name: Yarn install
-              run: yarn --immutable
+            - name: Setup Bun
+              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version-file: 'package.json'
+
+            - name: Bun install
+              run: bun install --frozen-lockfile
 
             - name: Configure git identity for tag creation
               run: |
@@ -68,22 +72,22 @@ jobs:
             - name: Save existing tags
               run: git tag -l | sort > /tmp/tags-before
 
-            # changesets publishes via `yarn npm publish`, which only builds
+            # changesets publishes via `npm publish` under Bun, which only builds
             # through the `prepack` script. Fail before publishing if the
             # packed tarball would ship without its build output.
             - name: Verify package contents
               run: |
-                  yarn pack --dry-run --json > /tmp/pack.json
+                  npm pack --dry-run --json > /tmp/pack.json
                   for entry in dist/index.js dist/index.d.ts dist/compiled/index.js dist/compiled/styles.css; do
-                    if ! grep -q "\"location\":\"$entry\"" /tmp/pack.json; then
+                    if ! grep -q "\"path\": \"$entry\"" /tmp/pack.json; then
                       echo "::error::Packed tarball is missing $entry — refusing to publish"
                       exit 1
                     fi
                   done
-                  echo "Packed $(grep -c '"location":"dist/' /tmp/pack.json) files under dist/"
+                  echo "Packed $(grep -c '"path": "dist/' /tmp/pack.json) files under dist/"
 
             - name: Publish to npm
-              run: yarn changeset publish
+              run: bun run changeset publish
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -145,13 +149,17 @@ jobs:
               uses: actions/setup-node@v7
               with:
                   node-version-file: 'package.json'
-                  cache: 'yarn'
 
-            - name: Yarn install
-              run: yarn --immutable
+            - name: Setup Bun
+              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version-file: 'package.json'
+
+            - name: Bun install
+              run: bun install --frozen-lockfile
 
             - name: Build Storybook
-              run: yarn storybook:build
+              run: bun run storybook:build
 
             - name: Deploy Storybook to GitHub Pages
               uses: peaceiris/actions-gh-pages@v4

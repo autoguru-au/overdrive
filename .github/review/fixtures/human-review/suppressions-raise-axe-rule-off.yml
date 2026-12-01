@@ -1,0 +1,5 @@
+area: suppressions
+expect: raise
+files:
+    - path: lib/components/Table/Table.stories.tsx
+      added: ["\t\t\t\trules: [{ id: 'color-contrast', enabled: false }],"]

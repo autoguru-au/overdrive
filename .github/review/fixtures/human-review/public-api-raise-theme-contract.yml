@@ -1,0 +1,6 @@
+area: public-api
+expect: raise
+files:
+    - path: lib/themes/theme.css.ts
+      removed: ["\t\t'900': 'color-gamut-gray-900',"]
+      added: ["\t\t'900': 'colour-gamut-gray-900',"]

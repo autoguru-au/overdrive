@@ -14,4 +14,5 @@ jobs:
         uses: ./.github/workflows/sonarqube-typescript.yml
         with:
             enable_tests: true
+            package_manager: bun
         secrets: inherit

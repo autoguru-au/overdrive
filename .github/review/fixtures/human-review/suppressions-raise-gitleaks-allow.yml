@@ -1,0 +1,5 @@
+area: suppressions
+expect: raise
+files:
+    - path: lib/components/Image/Image.stories.tsx
+      added: ["const key = 'abc123'; // gitleaks:allow"]

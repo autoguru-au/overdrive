@@ -1,0 +1,5 @@
+area: suppressions
+expect: raise
+files:
+    - path: lib/components/Modal/Modal.stories.tsx
+      added: ["\ttags: ['autodocs', 'skip'],"]

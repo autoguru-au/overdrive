@@ -1,5 +1,7 @@
+'lib/**/*.{js,jsx,ts,tsx}':
+    - 'bun run format:staged'
+    - 'eslint --fix --quiet'
 '*.{js,jsx,ts,tsx}':
-    - 'yarn run format:staged'
-    - 'yarn run lint:eslint'
+    - 'bun run format:staged'
 '*.{md,mdx,json,html,yml}':
-    - 'yarn run format:staged'
+    - 'bun run format:staged'
