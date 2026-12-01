@@ -366,11 +366,11 @@ export const TruncatedPlainCrumb: Story = {
 		// Widths are compared across the play, so the web font has to be in.
 		await canvasElement.ownerDocument.fonts.ready;
 
-		const home = canvas.getByRole('link', { name: 'Home' });
-		const reports = canvas.getByText(
+		const home = canvas.getAllByRole('link', { name: 'Home' })[0];
+		const reports = canvas.getAllByText(
 			'Reports and analytics for the whole fleet',
-		);
-		const current = canvas.getByText('Fuel spend');
+		)[0];
+		const current = canvas.getAllByText('Fuel spend')[0];
 
 		await step('makes a truncated plain crumb a tab stop', async () => {
 			await expect(isTruncated(reports)).toBe(true);
@@ -463,7 +463,7 @@ export const LabelChangeAtMinimum: Story = {
 	play: async ({ canvas, canvasElement, step }) => {
 		await canvasElement.ownerDocument.fonts.ready;
 
-		const middle = canvas.getByText(SHORT_LABEL);
+		const middle = canvas.getAllByText(SHORT_LABEL)[0];
 
 		await step(
 			'starts at its minimum, fitting, with no tab stop',
@@ -480,9 +480,9 @@ export const LabelChangeAtMinimum: Story = {
 			'becomes a tab stop when a longer label truncates',
 			async () => {
 				await userEvent.click(
-					canvas.getByRole('button', {
+					canvas.getAllByRole('button', {
 						name: 'Lengthen the middle crumb',
-					}),
+					})[0],
 				);
 
 				await expect(middle).toHaveTextContent(LONG_LABEL);
