@@ -181,7 +181,6 @@ export const SearchBar = (componentProps: SearchBarProps) => {
 				disabled: props.isDisabled,
 				focus: isFocused,
 				'focus-visible': isFocusVisible,
-				'od-component': 'search-bar',
 				testid: props.testId,
 			})}
 		>
