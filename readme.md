@@ -120,6 +120,9 @@ import { Button } from '@autoguru/overdrive/components/Button';
   `components/OverdriveLiteProvider`. Importing `OverdriveProvider` or
   `ThemeOverrideDebugger` anywhere in the app brings the colour code back, and
   importing a theme's index brings back its token values.
+- `useTheme().colorOverrides` is always `undefined` under it, so
+  `ThemeOverrideDebugger` reports the theme's own colours, not a brand passed as
+  `colorOverrideStyles`.
 
 ## Precompiled CSS entry
 

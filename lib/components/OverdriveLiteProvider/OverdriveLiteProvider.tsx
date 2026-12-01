@@ -1,3 +1,4 @@
+import { isEqual } from 'es-toolkit';
 import React, { useMemo } from 'react';
 import { I18nProvider as ReactAriaI18nProvider } from 'react-aria';
 
@@ -60,19 +61,7 @@ export interface OverdriveLiteProviderProps
 	colorOverrideStyles?: ProviderContext['overrideStyles'];
 }
 
-/**
- * A lighter `<OverdriveProvider>` for apps that do not brand colours at
- * runtime. It supplies the same contexts, theme class and markup, so every
- * component renders identically under it, but it imports neither the theme's
- * token values nor the colour library behind `colorOverrides`: theme colours
- * come from the static CSS variables the theme already ships.
- *
- * Use it when the app's colours are fixed when it is built. Keep
- * `<OverdriveProvider>` when brand colours arrive at runtime, for example per
- * tenant from an API. Fixed brand colours can still be resolved at build time
- * with `makeColorOverrideStyles` and passed as `colorOverrideStyles`.
- */
-export const OverdriveLiteProvider = ({
+const LiteProvider = ({
 	breakpoints,
 	children,
 	colorOverrideStyles = noOverrideStyles,
@@ -89,6 +78,8 @@ export const OverdriveLiteProvider = ({
 		() => ({
 			themeClass: theme.themeRef,
 			themeName: theme.name,
+			// Only resolved styles reach this provider, never the raw overrides.
+			colorOverrides: undefined,
 			overrideStyles: colorOverrideStyles,
 			portalMountPoint,
 			vars: theme.vars,
@@ -117,5 +108,28 @@ export const OverdriveLiteProvider = ({
 		</OverdriveContext.Provider>
 	);
 };
+
+/**
+ * A lighter `<OverdriveProvider>` for apps that do not brand colours at
+ * runtime. It supplies the same contexts, theme class and markup, so every
+ * component renders identically under it, but it imports neither the theme's
+ * token values nor the colour library behind `colorOverrides`: theme colours
+ * come from the static CSS variables the theme already ships.
+ *
+ * Use it when the app's colours are fixed when it is built. Keep
+ * `<OverdriveProvider>` when brand colours arrive at runtime, for example per
+ * tenant from an API. Fixed brand colours can still be resolved at build time
+ * with `makeColorOverrideStyles` and passed as `colorOverrideStyles`.
+ *
+ * `useTheme().colorOverrides` is always `undefined` under it, so
+ * `ThemeOverrideDebugger` reports the theme's own colours, not a brand passed
+ * as `colorOverrideStyles`.
+ */
+export const OverdriveLiteProvider = React.memo<OverdriveLiteProviderProps>(
+	(props) => <LiteProvider {...props} />,
+	// Deep equality, as `<OverdriveProvider>` does, so a parent re-render with
+	// equal props does not re-render every theme and breakpoint consumer.
+	(prevProps, nextProps) => isEqual(prevProps, nextProps),
+);
 
 OverdriveLiteProvider.displayName = 'OverdriveLiteProvider';

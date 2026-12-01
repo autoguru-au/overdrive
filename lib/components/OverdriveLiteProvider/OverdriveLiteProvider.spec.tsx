@@ -175,7 +175,7 @@ describe('<OverdriveLiteProvider />', () => {
 			</OverdriveLiteProvider>,
 		);
 
-		expect(seen).toEqual({ ...full, colorOverrides: undefined });
+		expect(seen).toStrictEqual(full);
 		expect(seen?.vars).toBe(overdriveTokens);
 	});
 
