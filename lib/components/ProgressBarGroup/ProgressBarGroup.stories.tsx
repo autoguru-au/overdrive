@@ -199,10 +199,14 @@ export const TableAlternativeOpen: StoryObj<typeof BarListWithTable> = {
 			.getAllByText(args.tableToggleLabel)[0]
 			.closest('summary') as HTMLElement;
 
-		await step('the disclosure takes keyboard focus', async () => {
-			disclosure.focus();
-			await expect(disclosure).toHaveFocus();
-		});
+		await step(
+			'the disclosure is in the tab order and takes focus',
+			async () => {
+				await expect(disclosure.tabIndex).toBe(0);
+				disclosure.focus();
+				await expect(disclosure).toHaveFocus();
+			},
+		);
 
 		await step('opening the disclosure shows the table', async () => {
 			await userEvent.click(disclosure);
