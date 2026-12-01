@@ -1,0 +1,5 @@
+area: public-api
+expect: raise
+files:
+    - path: lib/themes/neutral/index.ts
+      added: ["export { tokens as neutralTokens } from './tokens';"]

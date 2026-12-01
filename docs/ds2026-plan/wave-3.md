@@ -41,10 +41,10 @@ The litmus test: *"If I set no new props and stay on the base theme, does the co
 ### 0.4 Gates (identical for every package — from master §4.0.1)
 
 ```bash
-yarn lint                      # eslint + tsc — MUST be clean
-yarn test run <Scope>          # unit + storybook vitest for the touched component(s)
-yarn test run <Scope> -u       # ONLY after Reviewer confirms churn is hash-only or intended
-yarn test:a11y                 # storybook a11y project — MUST pass
+bun run lint                   # eslint + tsc — MUST be clean
+bun run test run <Scope>       # unit + storybook vitest for the touched component(s)
+bun run test run <Scope> -u    # ONLY after Reviewer confirms churn is hash-only or intended
+bun run test:a11y              # storybook a11y project — MUST pass
 # Chromatic runs in CI (visual_test) — the source of truth for visual diffs.
 ```
 
@@ -70,11 +70,11 @@ Chromatic and the unit/a11y gates (§0.4) prove the component is correct in isol
 **Pre-publish smoke (on the package's own branch, before merging to `main`):**
 ```bash
 # In overdrive, on the package branch:
-yarn build
+bun run build
 
 # In mfe:
-yarn overdrive:local          # runs .scripts/copy-overdrive.js — builds overdrive and copies dist/ into mfe/node_modules/@autoguru/overdrive/dist
-yarn tsc -b                   # (or mfe's equivalent type-check script) — MUST be clean; new prop unions must not break existing call sites
+bun run overdrive:local       # runs .scripts/copy-overdrive.js — builds overdrive and copies dist/ into mfe/node_modules/@autoguru/overdrive/dist
+bunx tsc -b                   # (or mfe's equivalent type-check script) — MUST be clean; new prop unions must not break existing call sites
 ```
 Then, on **base** (no `theme=` prop, no new opt-in prop values set anywhere), spot-check screens that render the restyled component — the **DEFAULT look must be pixel-identical** to `main` today; this is the wave's core guarantee (§0), and Storybook zero-diff alone does not prove it holds through the real build/bundle pipeline:
 - **Button (W3a-P1):** 576 JSX call sites monorepo-wide — pick 2 heavy apps, e.g. `apps/gb-language-selector` (25 `<Button` sites) and `apps/fcp-booking` (22 sites).
@@ -274,7 +274,7 @@ STEPS:
   4. Prove pixel-identity per wave-3.md §W3-P0.4 (empty base token diff; passthrough deep-equal; stripped-hash churn empty; nesting story identical).
 DONE-CRITERIA: `git diff lib/themes/base/tokens.ts lib/themes/theme.css.ts` is empty; ds2026Theme.tokens deep-equals baseTheme.tokens; new ./themes/ds2026 export resolves; nested-provider story renders identical to base; gates green.
 
-Then run gates yourself: `yarn lint`; `yarn test run themes`; `yarn test:a11y`. Follow the stripped-suffix snapshot procedure (expect hash-only churn — do not blanket -u). Report what changed, gate results, and any assumption.
+Then run gates yourself: `bun run lint`; `bun run test run themes`; `bun run test:a11y`. Follow the stripped-suffix snapshot procedure (expect hash-only churn — do not blanket -u). Report what changed, gate results, and any assumption.
 ```
 
 **REVIEWER** (`opus`):
@@ -293,9 +293,9 @@ FAIL if any of 1–5 is violated or 6a fails.
 **VERIFY** (`sonnet`):
 ```
 You are the Verify agent for W3-P0. On branch feature/ds2026-w3p0-theme-scaffold, run and report (do not fix):
-  yarn lint
-  yarn test run themes
-  yarn test:a11y
+  bun run lint
+  bun run test run themes
+  bun run test:a11y
 Interpret snapshot failures with the stripped-__hash procedure (plan §4.0.1) — a new createTheme renumbers hashes globally, so expect hash-only churn; state whether churn is style-identical or a real diff. Confirm CI Chromatic (visual_test) is zero-diff on base stories once the PR is open. Report PASS/FAIL per gate.
 ```
 
@@ -342,7 +342,7 @@ ADDITIVE-CLASSIFICATION: implement ONLY the rows marked "additive-now" in the ma
 
 STORIES: keep every existing base story rendering identically; ADD ds2026 stories (wrap in <OverdriveProvider theme={ds2026Theme} noBodyLevelTheming>) that show the new look. Import ds2026Theme from '../../themes' (or the barrel).
 
-Then run gates yourself: yarn lint; yarn test run <Scope>; yarn test:a11y. Follow the stripped-__hash snapshot procedure (master §4.0.1) — base-theme stripped diff MUST be empty. Report changes, gate results, assumptions.
+Then run gates yourself: bun run lint; bun run test run <Scope>; bun run test:a11y. Follow the stripped-__hash snapshot procedure (master §4.0.1) — base-theme stripped diff MUST be empty. Report changes, gate results, assumptions.
 ```
 
 **[REVIEWER-BOILERPLATE]**
@@ -361,7 +361,7 @@ FAIL if any of 1–5 or the package-specific checks are violated.
 
 **[VERIFY-BOILERPLATE]**
 ```
-You are the Verify agent. On the package branch, run and report (do not fix): yarn lint; yarn test run <Scope>; yarn test:a11y. Interpret snapshot failures with the stripped-__hash procedure (master §4.0.1); state whether churn is style-identical or a real diff (base-theme must be style-identical). Confirm CI Chromatic (visual_test) status once the PR is open: base stories zero-diff, ds2026 stories intended-delta. Report PASS/FAIL per gate.
+You are the Verify agent. On the package branch, run and report (do not fix): bun run lint; bun run test run <Scope>; bun run test:a11y. Interpret snapshot failures with the stripped-__hash procedure (master §4.0.1); state whether churn is style-identical or a real diff (base-theme must be style-identical). Confirm CI Chromatic (visual_test) status once the PR is open: base stories zero-diff, ds2026 stories intended-delta. Report PASS/FAIL per gate.
 ```
 
 **Grep helper the Track C repoint uses** (Builder runs this per repointed key to satisfy the exception evidence):
@@ -1003,7 +1003,7 @@ Composes the existing CheckBox/Radio/Switch (post-W3a) — introduces no new con
 
 ## Package summary — dependencies, gates, OU
 
-Every package's gate suite is identical (§0.4): `yarn lint` + `yarn test run <Scope>` + `yarn test:a11y` + Chromatic (base zero-diff, ds2026 intended-delta). Every package ships a **minor** changeset, independently of its siblings — the "Extra deps" column below is the *complete* list of what can delay a package's merge/release; anything not listed there is parallel-safe (§0, §0.1). Every package also runs the shared post-release MFE procedure (§0.6); the last column is that procedure's per-package spot-check target.
+Every package's gate suite is identical (§0.4): `bun run lint` + `bun run test run <Scope>` + `bun run test:a11y` + Chromatic (base zero-diff, ds2026 intended-delta). Every package ships a **minor** changeset, independently of its siblings — the "Extra deps" column below is the *complete* list of what can delay a package's merge/release; anything not listed there is parallel-safe (§0, §0.1). Every package also runs the shared post-release MFE procedure (§0.6); the last column is that procedure's per-package spot-check target.
 
 | Pkg | Component(s) | Builder | Extra deps (beyond W3-P0 + W1) | Track C refs | OU | MFE spot-check (§0.6) |
 |---|---|---|---|---|---|---|
