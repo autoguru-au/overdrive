@@ -19,6 +19,11 @@ on:
       SONAR_TOKEN:
         required: true
 
+# Local addition, not in the vendored source: the scanner authenticates with
+# SONAR_TOKEN, so the workflow token only needs to read the repository.
+permissions:
+  contents: read
+
 jobs:
   sonarqube:
     name: Analyze TypeScript with SonarQube
