@@ -34,17 +34,20 @@ export const blinking = style({
 const lineVar = createVar();
 
 /**
- * One line of the surrounding text tall. The colour is inset by half the `2`
- * space token above and below, so stacked lines read as separate lines while
- * the stack stays exactly as tall as the text it stands for.
+ * One line of the surrounding text tall. The colour is inset by the `1` space
+ * token above and below, so stacked lines read as separate lines while the
+ * stack stays exactly as tall as the text it stands for. The unlayered
+ * `minHeight` lifts `root`'s floor, which would otherwise make a line in
+ * small text taller than the text.
  */
 export const textLine = style({
+	minHeight: 0,
 	'@layer': {
 		[cssLayerComponent]: {
 			backgroundClip: 'content-box',
 			blockSize: lineVar,
 			boxSizing: 'border-box',
-			paddingBlock: `calc(${vars.space['2']} / 2)`,
+			paddingBlock: vars.space['1'],
 			vars: {
 				[lineVar]: vars.typography.size['4'].lineHeight,
 			},

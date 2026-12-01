@@ -69,20 +69,36 @@ export const TextLine: Story = {
 				heading.querySelector('[data-od-component="loading-box"]'),
 			).toBeVisible();
 		});
+
+		await step(
+			'Is exactly as tall as one line of the loaded text',
+			async () => {
+				const paragraphs = canvasElement.querySelectorAll('p');
+				const loadedText = paragraphs[1];
+				const placeholder = paragraphs[0].querySelector(
+					'[data-od-component="loading-box"]',
+				)!;
+				await expect(placeholder.getBoundingClientRect().height).toBe(
+					loadedText.getBoundingClientRect().height,
+				);
+			},
+		);
 	},
 };
 
 export const Lines: Story = {
 	args: {
 		lines: 3,
-		label: 'Loading description',
+		statusLabel: 'Loading description',
 	},
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
 		const status = canvas.getAllByRole('status')[0];
 
 		await step('Renders one placeholder per line', async () => {
-			await expect(status.children).toHaveLength(4);
+			await expect(
+				status.querySelectorAll(':scope > span:not(:first-child)'),
+			).toHaveLength(3);
 		});
 	},
 };
@@ -115,7 +131,7 @@ export const LinesInText: Story = {
 
 export const WithLabel: Story = {
 	args: {
-		label: 'Loading quotes',
+		statusLabel: 'Loading quotes',
 	},
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);

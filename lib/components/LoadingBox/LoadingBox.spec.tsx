@@ -207,9 +207,9 @@ describe('<LoadingBox />', () => {
 		});
 	});
 
-	describe('label', () => {
+	describe('statusLabel', () => {
 		it('makes the box a status region with a visually hidden label', () => {
-			render(<LoadingBox label="Loading quotes" />);
+			render(<LoadingBox statusLabel="Loading quotes" />);
 
 			const status = screen.getByRole('status');
 			expect(status).toHaveAttribute('data-od-component', 'loading-box');
@@ -221,7 +221,7 @@ describe('<LoadingBox />', () => {
 		});
 
 		it('labels the wrapper once when combined with lines', () => {
-			render(<LoadingBox lines={2} label="Loading quotes" />);
+			render(<LoadingBox lines={2} statusLabel="Loading quotes" />);
 
 			const status = screen.getByRole('status');
 			expect(status).toHaveTextContent('Loading quotes');

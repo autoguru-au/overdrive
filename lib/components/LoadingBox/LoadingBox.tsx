@@ -22,17 +22,19 @@ export interface LoadingBoxProps
 	/**
 	 * Number of stacked placeholder lines. Above 1, the box becomes a wrapper
 	 * holding one placeholder per line, spaced by the `2` space token; Box
-	 * props such as margin and width apply to the wrapper, and the background
-	 * colour and blinking to each line.
+	 * props such as margin, width, height and border radius apply to the
+	 * wrapper, and only the background colour and blinking to each line.
 	 * @default 1
 	 */
 	lines?: number;
 	/**
-	 * Visually hidden text announcing the loading state to assistive
-	 * technology. When given, the box becomes a `status` region holding the
-	 * label. When unset, no role or label is added.
+	 * Visually hidden text naming the loading state for assistive technology.
+	 * When given, the box becomes a labelled `status` region; a region that
+	 * mounts with its text already in place is not reliably announced, so
+	 * label one LoadingBox per loading region. When unset or empty, no role or
+	 * text is added.
 	 */
-	label?: string;
+	statusLabel?: string;
 }
 
 export const LoadingBox: FunctionComponent<LoadingBoxProps> = ({
@@ -44,15 +46,14 @@ export const LoadingBox: FunctionComponent<LoadingBoxProps> = ({
 	as = 'span',
 	textLine = false,
 	lines = 1,
-	label,
+	statusLabel,
 	children,
 	...boxStyles
 }) => {
-	const status =
-		label === undefined ? null : (
-			<VisuallyHidden as="span">{label}</VisuallyHidden>
-		);
-	const statusProps = label === undefined ? {} : { role: 'status' };
+	const status = statusLabel ? (
+		<VisuallyHidden as="span">{statusLabel}</VisuallyHidden>
+	) : null;
+	const statusProps = statusLabel ? { role: 'status' } : {};
 	const style = {
 		width: randomWidth ? getRandomIntWidth(60, 40) : undefined,
 	};
