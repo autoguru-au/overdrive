@@ -1,6 +1,7 @@
 # A type added to an existing component's own barrel (#1472). An added export
-# breaks no consumer, and a component's own index.ts is not an area path: a
-# removal from it raises through the root barrel the type check forces it onto.
+# breaks no consumer, and a component's own index.ts is not an area path. A
+# removal of a name the root barrels carry raises there, since the type check
+# forces it onto them.
 area: public-api
 expect: clear
 files:

@@ -9,3 +9,7 @@ files:
           - "'@autoguru/overdrive': minor"
           - '---'
           - 'Adds Avatar.'
+    - path: .changeset/avatar-fix.md
+      status: added
+      added:
+          - "'@autoguru/overdrive': 'patch'"

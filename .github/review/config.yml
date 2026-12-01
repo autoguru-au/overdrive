@@ -176,14 +176,18 @@ human_review:
         # diff a line is on, so a path raises on any change and the rule cannot
         # tell an added export from a removed one. So a component's own index.ts
         # and default.ts are not listed: every new component adds both. The root
-        # barrels are: they re-export every component, hook and theme by name,
-        # so the type check forces a removal or a rename onto them. Adding to a
-        # root barrel still raises; that is the known cost of keeping removals.
-        # A removed export also earns a major changeset, which raises below.
+        # barrels are. They re-export most components by name, so the type check
+        # forces a removal or a rename of one of those names onto them. Adding
+        # to a root barrel still raises. That is the known cost of keeping
+        # removals. A breaking change also earns a major changeset, which
+        # raises below. Hook barrels stay listed: three of them hold the hook
+        # itself, and a new hook is rare.
         #
-        # Known gap: a changed default.ts, or a removed export that only a
-        # component's own barrel carries (the ./components/* subpath), no
-        # longer raises. The visual check and the review lenses still read it.
+        # Known gap: a changed default.ts, and an export removed from or
+        # re-pointed in a component's own barrel, no longer raise unless the
+        # name is in a root barrel or a major changeset comes with it. Field,
+        # HintText and Popover are only reached through the ./components/*
+        # subpath. The visual check and the review lenses still read them.
         - id: public-api
           danger: >-
               Changes what the published package exports or how it is built and
@@ -198,6 +202,7 @@ human_review:
               # not all the map reaches.
               - 'lib/index.ts'
               - 'lib/*/index.ts'
+              - 'lib/hooks/*/index.ts'
               - 'lib/themes/*/index.ts'
               # The theme contract: the CSS variable names every theme fills and
               # consumers' styles read. The ./themes barrel exports it as
@@ -212,7 +217,7 @@ human_review:
           diff_regex:
               # A changeset that declares a breaking release: the author's own
               # word that an export, a prop or a default was removed or changed.
-              - "^\\s*['\"]?@autoguru/overdrive['\"]?\\s*:\\s*major\\b"
+              - "^\\s*['\"]?@autoguru/overdrive['\"]?\\s*:\\s*['\"]?major\\b"
 
         # A suppression calls a person. The list follows the tools this repository
         # runs (ESLint, TypeScript, Vitest, bun test, Storybook's test addon and
