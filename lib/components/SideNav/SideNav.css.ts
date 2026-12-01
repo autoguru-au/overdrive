@@ -35,16 +35,8 @@ export const rail = recipe({
 				flexShrink: 0,
 				overflowX: 'hidden',
 				overflowY: 'auto',
-				// The rail width only animates when `type` changes after first
-				// paint, and only for people who have not asked for less motion.
-				'@media': {
-					'(prefers-reduced-motion: no-preference)': {
-						transitionDuration: TRANSITION_DURATION,
-						transitionProperty: 'inline-size',
-						transitionTimingFunction:
-							vars.animation.easing.standard,
-					},
-				},
+				// No width transition: the shell owns the expanded width, so
+				// the shell animates its own column if it wants motion.
 			},
 		},
 	},

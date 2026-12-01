@@ -32,8 +32,9 @@ export interface SideNavProps extends TestIdProp {
  * `SideNavItem` links and collapsible `SideNavSection` groups, and draws
  * either icons with labels or icons alone.
  *
- * Place it in a flex or grid shell: the shell's track stretches the rail to
- * full height. Give that shell a definite height, the viewport's say, and the
+ * Place it in a sized column of a flex or grid shell: the shell's track
+ * stretches the rail to full height. Placed straight in a flex row with no
+ * sized column, the expanded rail takes the whole row. Give that shell a definite height, the viewport's say, and the
  * rail scrolls when its items outgrow it.
  *
  * The shell also owns the width. The expanded (`textIcon`) rail fills the
