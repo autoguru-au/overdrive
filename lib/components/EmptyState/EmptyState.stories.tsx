@@ -420,6 +420,11 @@ const expectNoInlineOverflow = async (canvasElement: HTMLElement) => {
 		// Sub-pixel layout lands a fraction either side of the edge.
 		await expect(box.left).toBeGreaterThanOrEqual(left - 1);
 		await expect(box.right).toBeLessThanOrEqual(right + 1);
+		// Text that will not break spills out of its box without widening
+		// it, so the box alone would not show it.
+		await expect(element.scrollWidth).toBeLessThanOrEqual(
+			element.clientWidth + 1,
+		);
 	}
 };
 
