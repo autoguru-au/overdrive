@@ -18,12 +18,22 @@ describe('<ActivityBadge />', () => {
 		expect(screen.getByText('Active')).toBeInTheDocument();
 	});
 
-	it('should name a dot without a label by its aria-label', () => {
-		render(<ActivityBadge aria-label="Pending" status="pending" />);
+	it('should read the aria-label in place of the label', () => {
+		render(
+			<ActivityBadge
+				aria-label="Pending: awaiting approval"
+				label="Pending"
+				status="pending"
+			/>,
+		);
 
 		expect(
-			screen.getByRole('img', { name: 'Pending' }),
+			screen.getByRole('img', { name: 'Pending: awaiting approval' }),
 		).toBeInTheDocument();
+		expect(screen.getByText('Pending')).toHaveAttribute(
+			'aria-hidden',
+			'true',
+		);
 	});
 
 	it('should hide the dot from assistive technology when labelled', () => {

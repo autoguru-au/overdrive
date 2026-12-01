@@ -28,7 +28,7 @@ export const root = style({
  * The fixed slot the dot sits in: the badge box wide and one line of text
  * tall. The zero-width character gives it a real text baseline, so the dot is
  * centred on the first line of the label and the badge sits on the baseline
- * of the text around it, with or without a label.
+ * of the text around it.
  */
 export const indicator = style({
 	'@layer': {

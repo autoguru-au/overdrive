@@ -25,21 +25,17 @@ active, pending or inactive, with the status in words beside it.
 
 ## Saying the status in words
 
-The dot is never the only signal. Every badge carries its status as text, and
-the type refuses a badge that passes neither of these:
+The dot is never the only signal. Every badge shows its status as text:
+\`label\` is required, and the dot beside it is decorative.
 
-- \`label\` shows the status beside the dot. The dot is then decorative.
-- \`aria-label\` names the dot where it stands alone. With a \`label\` as
-  well, assistive technology reads the \`aria-label\` in place of the label,
-  so keep that label to text.
+\`aria-label\` is optional. Where it is passed, assistive technology reads it
+in place of the label, so keep that label to text.
 
-The type only sees that something was passed. An empty string, such as a
+The type only sees that a label was passed. An empty string, such as a
 translation that has not loaded, still leaves a bare dot.
 
-A dot on its own gives sighted people nothing but its hue. Keep it for places
-where the status is also written nearby, such as under a column heading or
-beside a legend. In forced-colours mode every dot is painted like the text, so
-there the words are all there is.
+In forced-colours mode every dot is painted like the text, so there the words
+are all there is.
 
 All copy comes from the caller, already translated. The component holds no
 text of its own.
@@ -209,38 +205,6 @@ export const WithDetail: Story = {
 	},
 };
 
-/**
- * The dot on its own, named by `aria-label`. Sighted people get only its hue,
- * so use it where the status is also written nearby.
- */
-export const WithoutVisibleLabel: Story = {
-	args: {
-		label: undefined,
-		'aria-label': COPY.active,
-	},
-	render: (args) => (
-		<Stack space="3">
-			{STATUSES.map((status) => (
-				<ActivityBadge
-					{...args}
-					aria-label={COPY[status]}
-					key={status}
-					status={status}
-				/>
-			))}
-		</Stack>
-	),
-};
-
-/** The dot named by `aria-label`, with only the `detail` beside it. */
-export const DetailWithoutVisibleLabel: Story = {
-	args: {
-		label: undefined,
-		'aria-label': COPY.active,
-		detail: DETAIL,
-	},
-};
-
 const renderBesideShortBadge: Story['render'] = (args) => (
 	<Box maxWidth="small">
 		<Stack space="3">
@@ -347,7 +311,6 @@ export const InteractionTest: Story = {
 	render: (args) => (
 		<Stack space="3">
 			<ActivityBadge {...args} />
-			<ActivityBadge aria-label={COPY.active} status="active" />
 			<ActivityBadge
 				aria-label={NAMED_ARIA_LABEL}
 				detail={DETAIL}
@@ -362,8 +325,7 @@ export const InteractionTest: Story = {
 			/>
 			<Text as="p" size="3">
 				{SURROUNDING_TEXT}{' '}
-				<ActivityBadge label={COPY.active} status="active" />{' '}
-				<ActivityBadge aria-label={COPY.active} status="active" />
+				<ActivityBadge label={COPY.active} status="active" />
 			</Text>
 			<Button size="small">{SURROUNDING_TEXT}</Button>
 		</Stack>
@@ -373,8 +335,12 @@ export const InteractionTest: Story = {
 
 		const canvas = within(canvasElement);
 		const badges = badgesIn(canvasElement);
-		const [labelled, dotOnly, named] = [badges[0], badges[1], badges[2]];
-		const [empty, inText, dotInText] = [badges[3], badges[4], badges[5]];
+		const [labelled, named, empty, inText] = [
+			badges[0],
+			badges[1],
+			badges[2],
+			badges[3],
+		];
 
 		await step('reads a visible label and hides the dot', async () => {
 			await expect(
@@ -390,15 +356,6 @@ export const InteractionTest: Story = {
 				ARIA_HIDDEN,
 				'true',
 			);
-		});
-
-		await step('names a dot that stands alone', async () => {
-			const image = within(dotOnly).getAllByRole('img', {
-				name: COPY.active,
-			})[0];
-
-			await expect(image).toBe(indicatorOf(dotOnly));
-			await expect(dotOnly.children).toHaveLength(1);
 		});
 
 		await step(
@@ -427,7 +384,7 @@ export const InteractionTest: Story = {
 
 		await step('mirrors the status in a data attribute', async () => {
 			await expect(labelled).toHaveAttribute(DATA_STATUS, 'pending');
-			await expect(dotOnly).toHaveAttribute(DATA_STATUS, 'active');
+			await expect(named).toHaveAttribute(DATA_STATUS, 'active');
 			await expect(empty).toHaveAttribute(DATA_STATUS, 'inactive');
 		});
 
@@ -441,14 +398,11 @@ export const InteractionTest: Story = {
 			await expect(label[0]).toBeCloseTo(surrounding[0], 0);
 			await expect(label[1]).toBeCloseTo(surrounding[1], 0);
 
-			// The dot is centred on that same line, with or without a label.
+			// The dot is centred on that same line.
 			const lineCentre = (surrounding[0] + surrounding[1]) / 2;
 
 			await expect(
 				Math.abs(centreOf(dotOf(inText)) - lineCentre),
-			).toBeLessThanOrEqual(1);
-			await expect(
-				Math.abs(centreOf(dotOf(dotInText)) - lineCentre),
 			).toBeLessThanOrEqual(1);
 			await expect(paragraph.getBoundingClientRect().height).toBeCloseTo(
 				labelled.getBoundingClientRect().height,
@@ -464,31 +418,32 @@ export const InteractionTest: Story = {
 			).toHaveFocus();
 		});
 
-		await step('refuses, as a type, a badge with nothing to read', () => {
+		await step('refuses, as a type, a badge without a label', () => {
 			// Checked by `tsc` under `yarn lint`: each line marked as an
 			// expected error stops compiling if the type ever lets it through.
 			const accepted = [
 				propsOf({ status: 'active', label: COPY.active }),
-				propsOf({ status: 'active', 'aria-label': COPY.active }),
 				propsOf({
 					status: 'active',
-					label: false,
-					'aria-label': COPY.active,
+					label: NAMED_LABEL,
+					'aria-label': NAMED_ARIA_LABEL,
 				}),
 			];
 			const refused = [
-				// @ts-expect-error -- neither a label nor an aria-label
+				// @ts-expect-error -- no label
 				propsOf({ status: 'active' }),
-				// @ts-expect-error -- a label that draws nothing, and no aria-label
+				// @ts-expect-error -- an aria-label does not stand in for a label
+				propsOf({ status: 'active', 'aria-label': COPY.active }),
+				// @ts-expect-error -- a label that draws nothing
 				propsOf({ status: 'active', label: undefined }),
-				// @ts-expect-error -- a label that may draw nothing, and no aria-label
+				// @ts-expect-error -- a label that may draw nothing
 				propsOf({ status: 'active', label: false }),
 				// @ts-expect-error -- not one of the three statuses
 				propsOf({ status: 'error', label: COPY.active }),
 			];
 
-			expect(accepted).toHaveLength(3);
-			expect(refused).toHaveLength(4);
+			expect(accepted).toHaveLength(2);
+			expect(refused).toHaveLength(5);
 		});
 	},
 };
@@ -516,26 +471,6 @@ const LAYOUT_STATES: BadgeState[] = [
 	{
 		name: 'inactive with the same words',
 		props: { status: 'inactive', ...SAME_WORDS },
-	},
-	{
-		name: 'active dot only',
-		props: { status: 'active', 'aria-label': COPY.active },
-	},
-	{
-		name: 'pending dot only',
-		props: { status: 'pending', 'aria-label': COPY.pending },
-	},
-	{
-		name: 'inactive dot only',
-		props: { status: 'inactive', 'aria-label': COPY.inactive },
-	},
-	{
-		name: 'inactive dot with a detail',
-		props: {
-			status: 'inactive',
-			'aria-label': COPY.inactive,
-			detail: DETAIL,
-		},
 	},
 ];
 
@@ -581,7 +516,7 @@ StateStepper.displayName = 'StateStepper';
  * their box, the badge keeps its place and its height, the text after it stays
  * where it was and the place holding it does not grow or scroll. The badge's
  * width follows its copy: with the same words it is the same box in every
- * status, and so is a dot on its own.
+ * status.
  *
  * It runs under `yarn test:a11y` (`--project=storybook`, real Chromium).
  * jsdom has neither layout nor stylesheets, so no unit test can reach this.
@@ -614,7 +549,6 @@ export const ZeroLayoutShift: Story = {
 		};
 
 		const initial = measure();
-		const dotOnlyWidths: number[] = [];
 		const sameWordsWidths: number[] = [];
 
 		for (const { name, props } of LAYOUT_STATES.slice(1)) {
@@ -627,10 +561,6 @@ export const ZeroLayoutShift: Story = {
 				);
 
 				await expect(measure()).toEqual(initial);
-
-				if (badge().children.length === 1) {
-					dotOnlyWidths.push(boxOf(badge()).width);
-				}
 
 				if (
 					props.label === SAME_WORDS.label &&
@@ -648,15 +578,5 @@ export const ZeroLayoutShift: Story = {
 				await expect(new Set(sameWordsWidths).size).toBe(1);
 			},
 		);
-
-		await step('keeps a dot on its own the same box', async () => {
-			const indicatorWidth = initial.indicator.width;
-
-			await expect(dotOnlyWidths).toEqual([
-				indicatorWidth,
-				indicatorWidth,
-				indicatorWidth,
-			]);
-		});
 	},
 };

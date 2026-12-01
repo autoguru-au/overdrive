@@ -20,9 +20,22 @@ export type ActivityBadgeStatus = NonNullable<
  */
 export type ActivityBadgeLabel = Exclude<ReactNode, boolean | null | undefined>;
 
-interface ActivityBadgeBaseProps extends TestIdProp {
+/** ActivityBadge props. The status is always shown in words: `label` is required. */
+export interface ActivityBadgeProps extends TestIdProp {
 	/** Activity status. It sets the dot: `active` green, `pending` amber, `inactive` red. */
 	status: ActivityBadgeStatus;
+	/**
+	 * The status in words, shown beside the dot. Colour alone never carries
+	 * the status, so it is required and the dot is decorative. Keep it to text
+	 * when an `aria-label` is passed as well: the label is then hidden from
+	 * assistive technology, so a link or a button inside it would be lost.
+	 */
+	label: ActivityBadgeLabel;
+	/**
+	 * The status in words for assistive technology, read in place of the
+	 * visible `label`.
+	 */
+	'aria-label'?: string;
 	/**
 	 * Secondary text after the label, such as how long ago the status
 	 * changed. Format it for the reader's locale before passing it in, for
@@ -32,38 +45,6 @@ interface ActivityBadgeBaseProps extends TestIdProp {
 	/** Additional class names merged after the component's own styles. */
 	className?: string;
 }
-
-interface ActivityBadgeVisibleLabelProps {
-	/**
-	 * The status in words, shown beside the dot. Colour alone never carries
-	 * the status, so a badge needs this or an `aria-label`. Keep it to text
-	 * when an `aria-label` is passed as well: the label is then hidden from
-	 * assistive technology, so a link or a button inside it would be lost.
-	 */
-	label: ActivityBadgeLabel;
-	/**
-	 * The status in words for assistive technology. With a visible `label`
-	 * it is optional and is read in place of the label.
-	 */
-	'aria-label'?: string;
-}
-
-interface ActivityBadgeAccessibleLabelProps {
-	/** Leave out, or pass nothing to draw, to show the dot on its own. */
-	label?: ReactNode;
-	/**
-	 * The status in words for assistive technology. Required when there is
-	 * no visible `label`: it becomes the name of the dot.
-	 */
-	'aria-label': string;
-}
-
-/**
- * ActivityBadge props. The status has to be readable as text, so the type
- * asks for a visible `label`, an `aria-label`, or both.
- */
-export type ActivityBadgeProps = ActivityBadgeBaseProps &
-	(ActivityBadgeVisibleLabelProps | ActivityBadgeAccessibleLabelProps);
 
 /** Whether React draws anything for this node. */
 const draws = (node: ReactNode) =>
@@ -76,12 +57,10 @@ const draws = (node: ReactNode) =>
  * ActivityBadge is a small coloured dot that reports whether something is
  * active, pending or inactive, with the status in words beside it.
  *
- * The dot is never the only signal. Pass the status as a visible `label`, or
- * as an `aria-label` where the dot stands alone; the type refuses a badge that
- * passes neither. It cannot see copy that draws nothing, such as an empty
- * string, which still leaves a bare dot, so make sure the copy is there. A dot on its own gives sighted people
- * nothing but its hue, so keep it for places where the status is also written
- * nearby.
+ * The dot is never the only signal. The type requires a visible `label`, and
+ * the dot beside it is decorative. The type cannot see copy that draws
+ * nothing, such as an empty string, which still leaves a bare dot, so make
+ * sure the copy is there.
  *
  * All copy comes from the caller. The dot holds a fixed box and the text one
  * line, so changing the status moves nothing around the badge.
