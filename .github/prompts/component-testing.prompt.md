@@ -49,10 +49,10 @@ After creating or updating tests, always run:
 
 ```bash
 # Run tests
-yarn test run [ComponentName]
+bun run test run [ComponentName]
 
 # Update snapshots if needed
-yarn test run [ComponentName] -u
+bun run test run [ComponentName] -u
 ```
 
 ## Task Types

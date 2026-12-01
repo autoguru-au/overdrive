@@ -52,14 +52,14 @@ lib/components/<Name>/
 ├── <Name>.css.ts         # Vanilla-Extract styles (recipe / sprinkles / vars.color.*)
 ├── <Name>.stories.tsx    # Storybook stories (primary test surface + a11y)
 ├── <Name>.spec.tsx       # unit test (render-no-throw + snapshot; .tsx for typed props)
-├── __snapshots__/        # created automatically on first `yarn test run <Name>`
+├── __snapshots__/        # created automatically on first `bun run test run <Name>`
 ├── index.ts              # barrel: named exports of the component + its Props type(s)
 └── default.ts            # deep-import entry: `export { <Name> as default } from './<Name>';`
 ```
 
-**How the scaffold is generated.** Run `yarn plop component <Name>` (see `plopfile.js`). Plop copies `templates/component/**/*` and produces **only four files**: `<Name>.tsx`, `<Name>.css.ts`, `<Name>.stories.tsx`, `<Name>.spec.tsx`. It does **NOT** create `index.ts` or `default.ts` — **create those two by hand** (patterns below). `__snapshots__/` appears the first time you run the component's test. The generated `.tsx`/`.css.ts` are red-placeholder stubs (`border: '1px solid red'`, `example?: boolean`) — **replace them entirely** with the real implementation; the stub css.ts violates the no-hardcoded-values rule and must not survive.
+**How the scaffold is generated.** Run `bun run plop component <Name>` (see `plopfile.js`). Plop copies `templates/component/**/*` and produces **only four files**: `<Name>.tsx`, `<Name>.css.ts`, `<Name>.stories.tsx`, `<Name>.spec.tsx`. It does **NOT** create `index.ts` or `default.ts` — **create those two by hand** (patterns below). `__snapshots__/` appears the first time you run the component's test. The generated `.tsx`/`.css.ts` are red-placeholder stubs (`border: '1px solid red'`, `example?: boolean`) — **replace them entirely** with the real implementation; the stub css.ts violates the no-hardcoded-values rule and must not survive.
 
-> If `yarn plop` is unavailable in your environment, hand-create all six files following the skeletons in §1.3.
+> If `bun run plop` is unavailable in your environment, hand-create all six files following the skeletons in §1.3.
 
 ### 1.2 Export registration (three edits, all additive/append-only)
 
@@ -243,7 +243,7 @@ describe('<Widget />', () => {
 	});
 });
 ```
-Run `yarn test run <Name>` once to generate `__snapshots__/`. Commit the snapshot.
+Run `bun run test run <Name>` once to generate `__snapshots__/`. Commit the snapshot.
 
 ### 1.6 The semantic-tokens-only rule (NON-NEGOTIABLE)
 
@@ -292,15 +292,15 @@ Per AGENTS.md §Accessibility + master. Confirm each before hand-off:
 - [ ] **Visible focus** — `:focus-visible` ring; never remove the outline without a replacement.
 - [ ] **React Aria** where a non-trivial interaction exists (SideNav sections, FavouriteButton) — it's an existing peer dep; do not add new deps.
 - [ ] **Contrast** — text-on-surface pairings satisfy WCAG AA (the DS-2026 contrast guide `lib/themes/base/contrastGuide.ts` documents approved pairs; Spec agent flags any risky pairing).
-- [ ] **Storybook a11y** — `yarn test:a11y` passes (the Storybook a11y project runs axe on every story).
+- [ ] **Storybook a11y** — `bun run test:a11y` passes (the Storybook a11y project runs axe on every story).
 
 ### 1.8 Gates (run by Builder before hand-off, re-run by Verify)
 
 ```bash
-yarn lint                 # eslint + tsc — MUST be clean
-yarn test run <Name>      # unit + storybook vitest for the component
-yarn test:a11y            # storybook a11y project — MUST pass
-# yarn test run <Name> -u  # ONLY to accept a NEW snapshot for a net-new component
+bun run lint              # eslint + tsc — MUST be clean
+bun run test run <Name>   # unit + storybook vitest for the component
+bun run test:a11y         # storybook a11y project — MUST pass
+# bun run test run <Name> -u  # ONLY to accept a NEW snapshot for a net-new component
 ```
 - **Never start a dev server before running tests** (assume it is already running; ask the human if not).
 - **Snapshots:** a net-new component has no prior snapshot, so `-u` (or first run) *creates* it — that is expected and fine; commit it. This is different from the token-churn scenario in master §4.0.1 (which applies to edits of existing components — not relevant to a brand-new dir, except W2-P10 where you must NOT churn Pagination's existing snapshot).
@@ -324,15 +324,15 @@ The Spec agent writes `docs/ds2026-specs/<Component>.md` (create the dir if miss
 
 ### 1.11 Post-release MFE verification (every Wave-2 package)
 
-Shared across all ten packages — do **not** copy this per-package; run it once per package's own release (see §3 summary table footnote). Confirms the independence guarantee in §0: each component's minor is immediately adoptable and testable in the MFE (`/Users/timamehro/grit/github.com/autoguru/mfe`) on its own, with zero coupling to sibling Wave-2 packages. MFE facts used below: one Bun/yarn-workspace monorepo, a **single `bun.lock`** pinning `@autoguru/overdrive` to one version across all 100 apps, **manual** bumps (no renovate), and `yarn overdrive:local` (`.scripts/copy-overdrive.js`) to point the monorepo at a local overdrive build (master §0.1, Appendix A §6).
+Shared across all ten packages — do **not** copy this per-package; run it once per package's own release (see §3 summary table footnote). Confirms the independence guarantee in §0: each component's minor is immediately adoptable and testable in the MFE (`/Users/timamehro/grit/github.com/autoguru/mfe`) on its own, with zero coupling to sibling Wave-2 packages. MFE facts used below: one Bun/yarn-workspace monorepo, a **single `bun.lock`** pinning `@autoguru/overdrive` to one version across all 100 apps, **manual** bumps (no renovate), and `bun run overdrive:local` (`.scripts/copy-overdrive.js`) to point the monorepo at a local overdrive build (master §0.1, Appendix A §6).
 
 **A. Pre-publish smoke (in overdrive, before merging the package PR):**
 ```bash
 # In overdrive:
-yarn build                       # must succeed with the new component's dist output present
+bun run build                    # must succeed with the new component's dist output present
 
 # In mfe:
-yarn overdrive:local               # .scripts/copy-overdrive.js points mfe's overdrive dep at the local build
+bun run overdrive:local            # .scripts/copy-overdrive.js points mfe's overdrive dep at the local build
 bun run lint:tsgo                  # mfe's repo-wide type-check (turbo run lint:mfe); drop --affected if
                                     # needed to force a full, non-cached repo-wide pass — MUST stay clean
 # The barrel (lib/components/index.ts + lib/index.ts) was widened with new exports only (additive,
@@ -426,7 +426,7 @@ export interface AvatarProps extends TestIdProp {
 
 **Radii / sizing:** circle → `border.radius.full` (50%); square → `border.radius.small` (8px) **(confirm 8 vs `medium` 12)**. Padding → `space[2]`/`space[3]`/`space[4]` (8/12/16px). Size (S/M/L) box dimensions: **Spec measures** and expresses via `width`/`height` sprinkles or fixed px in css (token-derived where a token exists). All grey-derived → **no ordering hazard**.
 
-**Done-criteria:** all three types × 3 sizes × 2 shapes × padded/not render correctly; profilePic uses `<img alt>`; icon/initial use accessible `label`; grep gate empty; `yarn lint`/`test run Avatar`/`test:a11y` green; snapshot committed; changeset added; barrels + `default.ts` wired.
+**Done-criteria:** all three types × 3 sizes × 2 shapes × padded/not render correctly; profilePic uses `<img alt>`; icon/initial use accessible `label`; grep gate empty; `bun run lint`/`test run Avatar`/`test:a11y` green; snapshot committed; changeset added; barrels + `default.ts` wired.
 
 **Changeset summary:** `Add Avatar component (DS-2026): initial/icon/profilePic types, sm/md/lg sizes, circle/square shapes, optional padding.`
 
@@ -449,11 +449,11 @@ Commit the spec with the PR. Write no component code.
 You are the Builder for W2-P1 — Avatar. Repo: /Users/timamehro/grit/github.com/autoguru/overdrive. Create branch ds2026/w2-avatar off main.
 HARD RULE (additive/opt-in): net-new component only. Do NOT change any existing token, prop default, component dir, or the ColourMap/ThemeTokens type shapes. No new peer deps.
 SEMANTIC-TOKENS-ONLY: consume ONLY vars.color.* (import overdriveTokens as vars from ../../themes/theme.css) and the American-spelling sprinkles props (color/backgroundColor/border*Color) + layout sprinkles. NEVER vars.colours.*, NEVER the British sprinkles props (colour/backgroundColour/border*Colour), NEVER styledIntentionalElement/intentColorset/typography.colour/textStyles({colour}). No hardcoded colour/space/radius values.
-FILES: scaffold lib/components/Avatar/ via `yarn plop component Avatar` then replace stubs; hand-create index.ts + default.ts; register in lib/components/index.ts AND lib/index.ts (alphabetical, append-only).
+FILES: scaffold lib/components/Avatar/ via `bun run plop component Avatar` then replace stubs; hand-create index.ts + default.ts; register in lib/components/index.ts AND lib/index.ts (alphabetical, append-only).
 TARGET SHAPE: implement AvatarProps exactly as in wave-2.md §W2-P1 (type/size/shape/padded/initials/icon/src/label/className, extends TestIdProp). Compose Box; set odComponent="avatar"; forward testId; set Avatar.displayName.
 DATA (verbatim — do NOT fetch Figma): master §3.1 tables + docs/ds2026-specs/Avatar.md. Mapping: bg→color.background.emphasisInactive; fg→color.foreground.primary; border→color.border.default; circle→border.radius.full; square→border.radius.small; padding→space[2/3/4]. Follow spec-file measurements for exact dimensions.
 STEPS: (1) props+component; (2) recipe in Avatar.css.ts wrapped in cssLayerComponent, variants for size/shape/type/padded; (3) profilePic uses <img alt={label}>, icon/initial set accessible name; (4) stories (Standard, AllTypes, AllSizes, Shapes, Padded, Interaction/a11y) under an existing Storybook category; (5) spec .tsx (render-no-throw + snapshot); (6) barrels + default.ts + changeset (minor) with the summary in wave-2.md §W2-P1.
-DONE: grep -n "colours\.\|backgroundColour\|sprinklesLegacy" lib/components/Avatar/ is empty; yarn lint clean; yarn test run Avatar green (snapshot committed); yarn test:a11y green.
+DONE: grep -n "colours\.\|backgroundColour\|sprinklesLegacy" lib/components/Avatar/ is empty; bun run lint clean; bun run test run Avatar green (snapshot committed); bun run test:a11y green.
 Run the gates yourself before hand-off. Report what you built, gate results, and any assumption.
 ```
 
@@ -472,9 +472,9 @@ FAIL if any of 1–3 is violated. Report specifics.
 **VERIFY (sonnet)**
 ```
 You are the Verify agent for W2-P1 — Avatar. On branch ds2026/w2-avatar, run and report objective PASS/FAIL per gate (do not fix):
-  yarn lint
-  yarn test run Avatar
-  yarn test:a11y
+  bun run lint
+  bun run test run Avatar
+  bun run test:a11y
 The Avatar snapshot is a NEW baseline (net-new component) — its creation is expected, not churn. Confirm no OTHER component's snapshot changed. Confirm CI Chromatic (visual_test) status once the PR is open: new Avatar stories = new baselines; all pre-existing base-theme stories = zero-diff. Report results.
 ```
 </details>
@@ -533,7 +533,7 @@ You are the Spec agent for W2-P7 — NotificationBadge. Figma file ZkQlQcJkF7NTn
 ```
 You are the Builder for W2-P7 — NotificationBadge. Repo path as standard. Branch ds2026/w2-notificationbadge off main.
 HARD RULE + SEMANTIC-TOKENS-ONLY: as in wave-2.md §1.6 (net-new only; vars.color.* + American sprinkles props only; NEVER colours.*/British props/legacy intent helpers/hardcoded values; no new peer deps).
-FILES: `yarn plop component NotificationBadge`, replace stubs, hand-create index.ts + default.ts, register in lib/components/index.ts + lib/index.ts (alphabetical, additive).
+FILES: `bun run plop component NotificationBadge`, replace stubs, hand-create index.ts + default.ts, register in lib/components/index.ts + lib/index.ts (alphabetical, additive).
 TARGET SHAPE: implement NotificationBadgeProps exactly as wave-2.md §W2-P7 (variant/count/max/size/label/className, extends TestIdProp). count>max renders `${max}+`. Compose Box; odComponent="notification-badge"; forward testId; displayName set.
 DATA (verbatim): master §3.1 + docs/ds2026-specs/NotificationBadge.md. Mapping: fill→color.alert.foreground (#D42B26); text→color.foreground.reverse (#FFFFFF); shape→border.radius.pill/full.
 STEPS: props+component; recipe (variants variant/size) in cssLayerComponent; dot renders no text with role/aria; number sets aria-label; stories (Standard number, Dot, AllSizes, Overflow max+, Interaction/a11y); spec .tsx; barrels+default.ts+changeset (minor, summary in §W2-P7).
@@ -555,7 +555,7 @@ FAIL if 1–3 violated, or if 4's hazard note is missing. Report.
 
 **VERIFY (sonnet)**
 ```
-Verify agent for W2-P7. Branch ds2026/w2-notificationbadge. Run + report PASS/FAIL per gate (do not fix): yarn lint; yarn test run NotificationBadge; yarn test:a11y. Snapshot is a new baseline. Confirm no other snapshot changed. Confirm CI Chromatic: new NotificationBadge baselines; pre-existing base stories zero-diff. Report.
+Verify agent for W2-P7. Branch ds2026/w2-notificationbadge. Run + report PASS/FAIL per gate (do not fix): bun run lint; bun run test run NotificationBadge; bun run test:a11y. Snapshot is a new baseline. Confirm no other snapshot changed. Confirm CI Chromatic: new NotificationBadge baselines; pre-existing base stories zero-diff. Report.
 ```
 </details>
 
@@ -607,7 +607,7 @@ Spec agent for W2-P6 — ActivityBadge. File ZkQlQcJkF7NTnZomVrPRN5, node 1006:1
 ```
 Builder for W2-P6 — ActivityBadge. Standard repo path. Branch ds2026/w2-activitybadge off main.
 HARD RULE + SEMANTIC-TOKENS-ONLY per wave-2.md §1.6 (net-new; vars.color.* + American sprinkles only; no legacy; no new peer deps).
-FILES: `yarn plop component ActivityBadge`, replace stubs, hand-create index.ts + default.ts, register in lib/components/index.ts + lib/index.ts (alphabetical, additive).
+FILES: `bun run plop component ActivityBadge`, replace stubs, hand-create index.ts + default.ts, register in lib/components/index.ts + lib/index.ts (alphabetical, additive).
 TARGET SHAPE: ActivityBadgeProps as wave-2.md §W2-P6 (status/label/aria-label/className, extends TestIdProp). Compose Box; odComponent="activity-badge"; forward testId; displayName.
 DATA (verbatim): master §3.1 + docs/ds2026-specs/ActivityBadge.md. Mapping active→color.success.foreground; pending→color.warning.foreground; inactive→color.alert.foreground; label text→color.foreground.primary.
 STEPS: props+component; recipe variants for status in cssLayerComponent; ensure status is conveyed by text/aria-label, not colour alone; stories (Standard, AllStatuses, WithLabel, Interaction/a11y); spec .tsx; barrels+default.ts+changeset (minor, summary §W2-P6).
@@ -629,7 +629,7 @@ FAIL if 1–3 violated or 4 note missing. Report.
 
 **VERIFY (sonnet)**
 ```
-Verify for W2-P6. Branch ds2026/w2-activitybadge. Run + report per gate: yarn lint; yarn test run ActivityBadge; yarn test:a11y. Snapshot = new baseline; confirm no other snapshot moved. Confirm CI Chromatic new baselines + pre-existing base zero-diff. Report.
+Verify for W2-P6. Branch ds2026/w2-activitybadge. Run + report per gate: bun run lint; bun run test run ActivityBadge; bun run test:a11y. Snapshot = new baseline; confirm no other snapshot moved. Confirm CI Chromatic new baselines + pre-existing base zero-diff. Report.
 ```
 </details>
 
@@ -694,7 +694,7 @@ Spec agent for W2-P2 — Tag. File ZkQlQcJkF7NTnZomVrPRN5, nodes 438:15329 (fram
 ```
 Builder for W2-P2 — Tag. Standard repo path. Branch ds2026/w2-tag off main.
 HARD RULE + SEMANTIC-TOKENS-ONLY per wave-2.md §1.6.
-FILES: `yarn plop component Tag`, replace stubs, hand-create index.ts + default.ts, register in lib/components/index.ts + lib/index.ts (alphabetical, additive).
+FILES: `bun run plop component Tag`, replace stubs, hand-create index.ts + default.ts, register in lib/components/index.ts + lib/index.ts (alphabetical, additive).
 TARGET SHAPE: TagProps as wave-2.md §W2-P2 (label/size/onClick/selected/disabled/icon/className, extends TestIdProp). When onClick given, render as <button> (keyboard-operable, :focus-visible ring); otherwise a non-interactive element. Hover/pressed via :hover/:active. odComponent="tag"; forward testId; displayName.
 DATA (verbatim): master §3.1 + docs/ds2026-specs/Tag.md. Mapping per the §W2-P2 table.
 STEPS: props+component; recipe (variants size/selected/disabled; base has :hover/:active/:focus-visible selectors) in cssLayerComponent; stories (Standard, Sizes, Selected, Disabled, WithIcon, Interaction play-fn asserting click + focus); spec .tsx; barrels+default.ts+changeset (minor, summary §W2-P2).
@@ -716,7 +716,7 @@ FAIL if 1–3 violated. Report.
 
 **VERIFY (sonnet)**
 ```
-Verify for W2-P2 — Tag. Branch ds2026/w2-tag. Run + report per gate: yarn lint; yarn test run Tag; yarn test:a11y. Snapshot = new baseline; confirm Badge and all other snapshots unchanged. Confirm CI Chromatic: new Tag baselines, pre-existing base zero-diff. Report.
+Verify for W2-P2 — Tag. Branch ds2026/w2-tag. Run + report per gate: bun run lint; bun run test run Tag; bun run test:a11y. Snapshot = new baseline; confirm Badge and all other snapshots unchanged. Confirm CI Chromatic: new Tag baselines, pre-existing base zero-diff. Report.
 ```
 </details>
 
@@ -773,7 +773,7 @@ Spec agent for W2-P3 — Skeleton. File ZkQlQcJkF7NTnZomVrPRN5, nodes 772:26401 
 Builder for W2-P3 — Skeleton. Standard repo path. Branch ds2026/w2-skeleton off main.
 PRECONDITION: verify W1-P3 radius keys xsmall(4px)/small(8px) exist in lib/themes/theme.css.ts + base/tokens.ts. If absent, STOP and report (dependency not merged).
 HARD RULE + SEMANTIC-TOKENS-ONLY per wave-2.md §1.6.
-FILES: `yarn plop component Skeleton`, replace stubs, hand-create index.ts + default.ts, register in lib/components/index.ts + lib/index.ts (alphabetical, additive).
+FILES: `bun run plop component Skeleton`, replace stubs, hand-create index.ts + default.ts, register in lib/components/index.ts + lib/index.ts (alphabetical, additive).
 TARGET SHAPE: SkeletonProps as wave-2.md §W2-P3 (shape/lines/width/height/label/className, extends TestIdProp). role="status" + aria-busy + accessible label. odComponent="skeleton"; forward testId; displayName.
 DATA (verbatim): master §3.1 + docs/ds2026-specs/Skeleton.md. Fill→color.background.emphasisInactive; radii via border.radius.small/xsmall/full. If Spec documents a shimmer, implement it with vars.animation.easing.* (no hardcoded timing where a token exists).
 STEPS: props+component; recipe variants shape/lines in cssLayerComponent; stories (Standard, AllShapes, TwoLines, Interaction/a11y asserting aria-busy); spec .tsx; barrels+default.ts+changeset (minor, summary §W2-P3).
@@ -795,7 +795,7 @@ FAIL if 1–3 violated. Report.
 
 **VERIFY (sonnet)**
 ```
-Verify for W2-P3 — Skeleton. Branch ds2026/w2-skeleton. Run + report per gate: yarn lint; yarn test run Skeleton; yarn test:a11y. New snapshot baseline; confirm no other snapshot moved. Confirm CI Chromatic new baselines + pre-existing base zero-diff. Report.
+Verify for W2-P3 — Skeleton. Branch ds2026/w2-skeleton. Run + report per gate: bun run lint; bun run test run Skeleton; bun run test:a11y. New snapshot baseline; confirm no other snapshot moved. Confirm CI Chromatic new baselines + pre-existing base zero-diff. Report.
 ```
 </details>
 
@@ -863,7 +863,7 @@ Spec agent for W2-P4 — Breadcrumbs. File ZkQlQcJkF7NTnZomVrPRN5, nodes 739:339
 ```
 Builder for W2-P4 — Breadcrumbs. Standard repo path. Branch ds2026/w2-breadcrumbs off main.
 HARD RULE + SEMANTIC-TOKENS-ONLY per wave-2.md §1.6.
-FILES: `yarn plop component Breadcrumbs`, replace stubs; add BreadcrumbItem.tsx + BreadcrumbItem.css.ts (or co-locate); hand-create index.ts (export Breadcrumbs, BreadcrumbItem + Props) + default.ts (export Breadcrumbs as default); register both in lib/components/index.ts + lib/index.ts (alphabetical, additive).
+FILES: `bun run plop component Breadcrumbs`, replace stubs; add BreadcrumbItem.tsx + BreadcrumbItem.css.ts (or co-locate); hand-create index.ts (export Breadcrumbs, BreadcrumbItem + Props) + default.ts (export Breadcrumbs as default); register both in lib/components/index.ts + lib/index.ts (alphabetical, additive).
 TARGET SHAPE: BreadcrumbsProps + BreadcrumbItemProps exactly as wave-2.md §W2-P4. Render <nav aria-label><ol><li>. Last/current crumb is text with aria-current="page"; others are links. Separators between items only. odComponent="breadcrumbs"; forward testId; displayName on both.
 DATA (verbatim): master §3.1 + docs/ds2026-specs/Breadcrumbs.md. Mapping per §W2-P4 table; separator icon from @autoguru/icons (e.g. CaretRightIcon), aria-hidden.
 STEPS: components; recipe variants size in cssLayerComponent; stories (Standard, Small, LongTrail, WithRouterOnClick, Interaction/a11y asserting nav landmark + aria-current); spec .tsx; barrels+default.ts+changeset (minor, summary §W2-P4).
@@ -885,7 +885,7 @@ FAIL if 1–3 or 5 violated. Report.
 
 **VERIFY (sonnet)**
 ```
-Verify for W2-P4 — Breadcrumbs. Branch ds2026/w2-breadcrumbs. Run + report per gate: yarn lint; yarn test run Breadcrumbs; yarn test:a11y. New baseline snapshot; confirm no other snapshot moved. Confirm CI Chromatic new baselines + pre-existing base zero-diff. Report.
+Verify for W2-P4 — Breadcrumbs. Branch ds2026/w2-breadcrumbs. Run + report per gate: bun run lint; bun run test run Breadcrumbs; bun run test:a11y. New baseline snapshot; confirm no other snapshot moved. Confirm CI Chromatic new baselines + pre-existing base zero-diff. Report.
 ```
 </details>
 
@@ -979,7 +979,7 @@ FAIL if 1, 2, or 3 violated. Report.
 
 **VERIFY (sonnet)**
 ```
-Verify for W2-P10 — Pagination picker. Branch ds2026/w2-pagination-picker. Run + report per gate: yarn lint; yarn test run Pagination; yarn test:a11y. CRITICAL: confirm the EXISTING Pagination snapshot did NOT change (only NEW-variant snapshots were added) — if the existing snapshot changed, that is a real regression, report FAIL. Confirm CI Chromatic: existing Pagination stories zero-diff, new-variant stories new baselines. Report.
+Verify for W2-P10 — Pagination picker. Branch ds2026/w2-pagination-picker. Run + report per gate: bun run lint; bun run test run Pagination; bun run test:a11y. CRITICAL: confirm the EXISTING Pagination snapshot did NOT change (only NEW-variant snapshots were added) — if the existing snapshot changed, that is a real regression, report FAIL. Confirm CI Chromatic: existing Pagination stories zero-diff, new-variant stories new baselines. Report.
 ```
 </details>
 
@@ -1029,7 +1029,7 @@ Spec agent for W2-P8 — StagesLoader. File ZkQlQcJkF7NTnZomVrPRN5, nodes 772:26
 ```
 Builder for W2-P8 — StagesLoader. Standard repo path. Branch ds2026/w2-stagesloader off main.
 HARD RULE + SEMANTIC-TOKENS-ONLY per wave-2.md §1.6.
-FILES: `yarn plop component StagesLoader`, replace stubs, hand-create index.ts + default.ts, register in lib/components/index.ts + lib/index.ts (alphabetical, additive).
+FILES: `bun run plop component StagesLoader`, replace stubs, hand-create index.ts + default.ts, register in lib/components/index.ts + lib/index.ts (alphabetical, additive).
 TARGET SHAPE: StagesLoaderProps as wave-2.md §W2-P8 (stage/totalStages/label/className, extends TestIdProp). role="progressbar" + aria-valuenow/min/max + accessible label. odComponent="stages-loader"; forward testId; displayName.
 DATA (verbatim): master §3.1 + docs/ds2026-specs/StagesLoader.md. Completed→color.success.foreground (or grey per spec); incomplete→color.background.inactive.
 STEPS: props+component; recipe variants stage in cssLayerComponent; stories (Standard, AllStages, Interaction/a11y asserting aria-valuenow); spec .tsx; barrels+default.ts+changeset (minor, summary §W2-P8).
@@ -1051,7 +1051,7 @@ FAIL if 1–3 violated or 4 note missing. Report.
 
 **VERIFY (sonnet)**
 ```
-Verify for W2-P8 — StagesLoader. Branch ds2026/w2-stagesloader. Run + report per gate: yarn lint; yarn test run StagesLoader; yarn test:a11y. New baseline snapshot; confirm no other snapshot moved. Confirm CI Chromatic new baselines + pre-existing base zero-diff. Report.
+Verify for W2-P8 — StagesLoader. Branch ds2026/w2-stagesloader. Run + report per gate: bun run lint; bun run test run StagesLoader; bun run test:a11y. New baseline snapshot; confirm no other snapshot moved. Confirm CI Chromatic new baselines + pre-existing base zero-diff. Report.
 ```
 </details>
 
@@ -1107,7 +1107,7 @@ Spec agent for W2-P9 — FavouriteButton. File ZkQlQcJkF7NTnZomVrPRN5, nodes 428
 Builder for W2-P9 — FavouriteButton. Standard repo path. Branch ds2026/w2-favouritebutton off main.
 NAMING: the component is FavouriteButton (NOT Heart) — master §6-Q8; ensure the G-P1 ADR/decision log records this (note it in the PR if the ADR doesn't exist yet).
 HARD RULE + SEMANTIC-TOKENS-ONLY per wave-2.md §1.6.
-FILES: `yarn plop component FavouriteButton`, replace stubs, hand-create index.ts + default.ts, register in lib/components/index.ts + lib/index.ts (alphabetical, additive).
+FILES: `bun run plop component FavouriteButton`, replace stubs, hand-create index.ts + default.ts, register in lib/components/index.ts + lib/index.ts (alphabetical, additive).
 TARGET SHAPE: FavouriteButtonProps as wave-2.md §W2-P9 (selected/onChange/disabled/size/label/className, extends TestIdProp). Controlled via selected+onChange with uncontrolled fallback. Render a <button> with aria-pressed; heart icon from @autoguru/icons (filled vs outline). odComponent="favourite-button"; forward testId; displayName.
 DATA (verbatim): master §3.1 + docs/ds2026-specs/FavouriteButton.md. selected fill per spec (likely color.alert.foreground); default outline→color.foreground.tertiaryInactive.
 STEPS: props+component; recipe variants selected/disabled/size in cssLayerComponent (:focus-visible ring); stories (Default, Selected, Disabled, Interaction play-fn asserting toggle + aria-pressed + keyboard); spec .tsx; barrels+default.ts+changeset (minor, summary §W2-P9).
@@ -1129,7 +1129,7 @@ FAIL if 1–3 violated or 4's notes missing. Report.
 
 **VERIFY (sonnet)**
 ```
-Verify for W2-P9 — FavouriteButton. Branch ds2026/w2-favouritebutton. Run + report per gate: yarn lint; yarn test run FavouriteButton; yarn test:a11y. New baseline snapshot; confirm no other snapshot moved. Confirm CI Chromatic new baselines + pre-existing base zero-diff. Report.
+Verify for W2-P9 — FavouriteButton. Branch ds2026/w2-favouritebutton. Run + report per gate: bun run lint; bun run test run FavouriteButton; bun run test:a11y. New baseline snapshot; confirm no other snapshot moved. Confirm CI Chromatic new baselines + pre-existing base zero-diff. Report.
 ```
 </details>
 
@@ -1224,7 +1224,7 @@ Spec agent for W2-P5 — SideNav. File ZkQlQcJkF7NTnZomVrPRN5, nodes 805:6172 (f
 You are the Builder for W2-P5 — SideNav (compound, largest Wave-2 package). Standard repo path. Branch ds2026/w2-sidenav off main.
 FIRST: study an existing compound component for the house pattern of sharing state across parts — read lib/components/Tabs/ (Tabs/TabList/Tab via context) and lib/components/BulletList/ (BulletList/Bullet). Mirror that context approach.
 HARD RULE + SEMANTIC-TOKENS-ONLY per wave-2.md §1.6 (net-new; vars.color.* + American sprinkles only; no legacy; no new peer deps; use React Aria if it simplifies the disclosure/keyboard nav — it is an existing peer).
-FILES: `yarn plop component SideNav`, replace stubs; add SideNavSection.tsx(+css.ts) and SideNavItem.tsx(+css.ts) and a SideNavContext; hand-create index.ts (export SideNav, SideNavSection, SideNavItem + Props) + default.ts (SideNav as default); register all three in lib/components/index.ts + lib/index.ts (alphabetical, additive).
+FILES: `bun run plop component SideNav`, replace stubs; add SideNavSection.tsx(+css.ts) and SideNavItem.tsx(+css.ts) and a SideNavContext; hand-create index.ts (export SideNav, SideNavSection, SideNavItem + Props) + default.ts (SideNav as default); register all three in lib/components/index.ts + lib/index.ts (alphabetical, additive).
 TARGET SHAPE: SideNavProps + SideNavSectionProps + SideNavItemProps EXACTLY as wave-2.md §W2-P5. `type` on SideNav flows to descendants via context. iconOnly hides labels visually but keeps them for AT (visually-hidden + aria-label/tooltip). Structure: nav[aria-label] > ul; sections use disclosure (button aria-expanded/aria-controls + region); selected item aria-current="page". odComponent on each; forward testId; displayName on all three.
 DATA (verbatim): master §3.1 + docs/ds2026-specs/SideNav.md. Mapping per §W2-P5 table.
 STEPS: (1) context + SideNav; (2) SideNavSection (collapsible disclosure); (3) SideNavItem (link/button, selected, disabled); (4) recipes in cssLayerComponent with per-state selectors (:hover/:focus-visible) + selected variant; (5) stories (TextIcon, IconOnly, WithSections, SelectedItem, Collapsed, Interaction play-fn asserting keyboard nav + section toggle + aria-current); (6) specs; (7) barrels+default.ts+changeset (minor, summary §W2-P5).
@@ -1246,7 +1246,7 @@ FAIL if 1–3 or 5 violated. Report.
 
 **VERIFY (sonnet)**
 ```
-Verify for W2-P5 — SideNav. Branch ds2026/w2-sidenav. Run + report per gate: yarn lint; yarn test run SideNav; yarn test:a11y. New baseline snapshots; confirm no other snapshot moved. Confirm CI Chromatic: new SideNav baselines, pre-existing base zero-diff. Report.
+Verify for W2-P5 — SideNav. Branch ds2026/w2-sidenav. Run + report per gate: bun run lint; bun run test run SideNav; bun run test:a11y. New baseline snapshots; confirm no other snapshot moved. Confirm CI Chromatic: new SideNav baselines, pre-existing base zero-diff. Report.
 ```
 </details>
 
@@ -1294,6 +1294,6 @@ Logged per the master's instruction ("never contradict it; log gaps here"). None
 4. **Chromatic-token base values may differ from Figma at Wave 2.** Per master §4.C, a chromatic semantic token's **base** value can later be flipped to a legacy value by a Track C repoint. Wave-2 components that use `info/success/warning/alert` (P6/P7/P8/P9) will then get a base-appearance change. The ordering-hazard register above records exactly which. This is the documented master hazard, surfaced concretely.
 5. **W2-P9 selected-fill has no dedicated §3.1 token.** There is no "favourite"/heart colour in §3.1; best guess is `color.alert.foreground` (`#D42B26`). The Spec agent must read the actual bound variable from node `428:15260` and, if it is not a §3.1 token, flag it to master §6 (do not invent a token). Same caution applies to NotificationBadge's fill if it turns out not to be alert-red.
 6. **W2-P10 grep-gate scoping.** The generic grep gate (`grep … lib/components/<Name>/`) cannot be empty for Pagination because the *existing* files are legacy (untouched here; Track C repoints them). W2-P10's Reviewer therefore runs the gate against the **diff / newly-added lines** (`git diff main...HEAD -- lib/components/Pagination/`), not the whole dir. This is a necessary refinement of the master's blanket grep for the one augmentation package (master §4 R6 mandates augmenting the existing dir).
-7. **`yarn plop component` emits only 4 files.** `templates/component/` contains only `.tsx`/`.css.ts`/`.stories.tsx`/`.spec.tsx` templates — **no `index.ts`/`default.ts` template**, and the generated stubs are red placeholders that must be fully replaced. Builders must hand-create `index.ts` + `default.ts`. The master's "Shared work-order" file list (which lists `index.ts`, `default.ts`, `__snapshots__/`) is correct as the *target* file set; this note just clarifies the generator does not produce all of them. No conflict.
+7. **`bun run plop component` emits only 4 files.** `templates/component/` contains only `.tsx`/`.css.ts`/`.stories.tsx`/`.spec.tsx` templates — **no `index.ts`/`default.ts` template**, and the generated stubs are red placeholders that must be fully replaced. Builders must hand-create `index.ts` + `default.ts`. The master's "Shared work-order" file list (which lists `index.ts`, `default.ts`, `__snapshots__/`) is correct as the *target* file set; this note just clarifies the generator does not produce all of them. No conflict.
 8. **Radius-key dependency for Avatar/Skeleton.** W2-P1 (square radius) and W2-P3 (8px/4px corners) rely on W1-P3's new radius keys (`xsmall`=4, `small`=8, `medium`=12). Master §5.2 already lists Wave 2 as depending on W1-P3, so builders should verify those keys exist before building and STOP if W1-P3 is not merged. (The legacy `sm`=4/`md`=8 keys also exist, but Wave-2 components should use the new DS-2026 alias names.)
 9. **Spec files live under `docs/ds2026-specs/`** per master §4.0.2. This plan's spec output paths (`docs/ds2026-specs/Avatar.md`, etc.) follow that convention. The G-P1 governance package owns `docs/ds2026-specs/README.md` (the handoff protocol) — not created here.

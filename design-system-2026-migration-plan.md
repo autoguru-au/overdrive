@@ -70,7 +70,7 @@ Delivery is five waves plus one cross-cutting track:
 
 ### 2.1 Version & release pipeline
 - `@autoguru/overdrive` **4.59.0**, versioned by **changesets**.
-- Flow: PR + changeset → merge to `main` → `release.yml` opens a **"Version Packages" PR** → merging that updates `CHANGELOG.md` → `publish.yml` runs `yarn changeset publish` → npm via OIDC Trusted Publishing → git tags + GitHub releases + Storybook to GitHub Pages.
+- Flow: PR + changeset → merge to `main` → `release.yml` opens a **"Version Packages" PR** → merging that updates `CHANGELOG.md` → `publish.yml` runs `bun run changeset publish`, which under Bun publishes with `npm publish` → npm via OIDC Trusted Publishing → git tags + GitHub releases + Storybook to GitHub Pages.
 - `prerelease.yml` (manual `workflow_dispatch`, needs `.changeset/pre.json`) can publish npm prerelease tags — the only lever to let the MFE trial a wave before the stable tag.
 - **No wave-tagging / partial-rollout.** Every merged changeset ships in the next version. Opt-in must be API-level.
 
@@ -124,7 +124,7 @@ Delivery is five waves plus one cross-cutting track:
 5. **Verification gates are per-package** (§4.0.1). **Snapshot-churn gotcha:** any token/style edit renumbers Vanilla-Extract class `__hash` suffixes → mass snapshot diffs that are *style-identical*. Confirm by stripping `__hash` suffixes and re-diffing (procedure in §4.0.1) before concluding a diff is real.
 6. **Legacy stays alive until the major.** Internal migration (Track C) and public deprecation/removal (Wave 4) are separate, separately-sequenced steps.
 7. **One new system, not a third.** Complete the existing semantic `color.*` layer; do not invent a parallel scheme.
-8. **Every wave/package release is independently publishable AND independently verifiable in the MFE.** Each wave file carries a Post-release MFE verification checklist (pre-publish `yarn overdrive:local` smoke; post-publish throwaway-branch bump + adoption/regression probes; tenant-theme guard; single-`bun.lock` pin-back rollback). A package is not Done until its MFE verification passes.
+8. **Every wave/package release is independently publishable AND independently verifiable in the MFE.** Each wave file carries a Post-release MFE verification checklist (pre-publish `bun run overdrive:local` smoke; post-publish throwaway-branch bump + adoption/regression probes; tenant-theme guard; single-`bun.lock` pin-back rollback). A package is not Done until its MFE verification passes.
 
 ### 3.1 Inlined DS-2026 token reference (authoritative — executors use these, not Figma)
 
@@ -242,16 +242,16 @@ Current base has `0,4,8,12,16,20,24,32,48,96`. **Missing: 2, 40, 64, 80.** (Add 
 
 ### 4.0.1 Verification gate suite (referenced by every package)
 ```bash
-yarn lint                         # eslint + tsc — MUST be clean
-yarn test run <Scope>             # unit + storybook vitest for touched components
-yarn test run <Scope> -u          # ONLY after reviewer confirms the change is intended (see snapshot policy)
-yarn test:a11y                    # storybook a11y project — MUST pass
+bun run lint                      # eslint + tsc — MUST be clean
+bun run test run <Scope>          # unit + storybook vitest for touched components
+bun run test run <Scope> -u       # ONLY after reviewer confirms the change is intended (see snapshot policy)
+bun run test:a11y                 # storybook a11y project — MUST pass
 # Chromatic runs in CI on the PR (visual_test job); it is the source of truth for visual diffs.
 ```
 **Never start a dev server before running tests** (assume the server is already running; ask the human if not).
 
 **Snapshot-churn procedure** (a token/style edit will churn many snapshots):
-1. Run `yarn test run <Scope>` and capture failures.
+1. Run `bun run test run <Scope>` and capture failures.
 2. For each changed snapshot, strip Vanilla-Extract hash suffixes before comparing, e.g. treat `Button_button__1a2b3c4` as `Button_button`. A quick check:
    ```bash
    git diff -- '**/__snapshots__/**' | sed -E 's/__[a-z0-9]{6,7}[0-9]?//g' > /tmp/stripped.diff
@@ -293,7 +293,7 @@ DATA (use verbatim — do NOT fetch Figma): {{INLINE_DATA}}
 STEPS: {{STEPS}}
 DONE-CRITERIA: {{DONE}}
 
-Then run gates yourself before handing off: `yarn lint`; `yarn test run {{SCOPE}}`; `yarn test:a11y`.
+Then run gates yourself before handing off: `bun run lint`; `bun run test run {{SCOPE}}`; `bun run test:a11y`.
 For snapshot churn follow the stripped-suffix procedure (do not blanket -u). Report what changed, gate results, and any assumption you made.
 ```
 
@@ -314,9 +314,9 @@ FAIL the review if any of 1–5 is violated. Report specifics.
 **VERIFY TEMPLATE**
 ```
 You are the Verify agent for {{ID}}. On branch {{BRANCH}}, run and report objective results (do not fix):
-  yarn lint
-  yarn test run {{SCOPE}}
-  yarn test:a11y
+  bun run lint
+  bun run test run {{SCOPE}}
+  bun run test:a11y
 Interpret snapshot failures with the stripped-__hash procedure from plan §4.0.1 and state whether churn is style-identical or a real diff. Confirm the CI Chromatic (visual_test) status on the PR once opened. Report PASS/FAIL per gate.
 ```
 
@@ -334,7 +334,7 @@ Interpret snapshot failures with the stripped-__hash procedure from plan §4.0.1
   - Implementation: add `black900: <gray900 value>` (and any other referenced black grade — survey shows only `black900`) to the Box `backgroundColour` value map with `@deprecated` JSDoc. The `color.gamut.black` *contract key* removal from the branch can stand (0 raw-token MFE usage); only the **Box string value** needs the alias.
 - **MFE impact:** no API break — `black900` keeps working (alias). **But see the rendering warning below.**
 
-> **⚠️ VISUAL BLAST-RADIUS WARNING — CONSCIOUS SIGN-OFF REQUIRED.** Landing AG-19959 changes the legacy ramp **HEX VALUES** (gray/green/blue/yellow/red 100–900 move to the 2026 palette). This **WILL shift rendering across the MFE's 297 `vars.colours.gamut.*` references — plus every component that resolves through those ramps — on the monorepo's next overdrive version bump.** This is an intended, Tima-owned OU-3 decision that predates the additive rule (which binds from Wave 1 onward), but it is the single largest intentional visual change in the whole plan and must not ship as an aside. **Done-criterion: "Confirm with Tima before merging W0-P1"** — record the sign-off in the PR description. Recommend pairing the merge with an MFE smoke-check of high-traffic screens on `yarn overdrive:local` before the monorepo bumps.
+> **⚠️ VISUAL BLAST-RADIUS WARNING — CONSCIOUS SIGN-OFF REQUIRED.** Landing AG-19959 changes the legacy ramp **HEX VALUES** (gray/green/blue/yellow/red 100–900 move to the 2026 palette). This **WILL shift rendering across the MFE's 297 `vars.colours.gamut.*` references — plus every component that resolves through those ramps — on the monorepo's next overdrive version bump.** This is an intended, Tima-owned OU-3 decision that predates the additive rule (which binds from Wave 1 onward), but it is the single largest intentional visual change in the whole plan and must not ship as an aside. **Done-criterion: "Confirm with Tima before merging W0-P1"** — record the sign-off in the PR description. Recommend pairing the merge with an MFE smoke-check of high-traffic screens on `bun run overdrive:local` before the monorepo bumps.
 - **Builder** `sonnet`, **Reviewer** `opus` (verify `black900` alias resolves to gray900 in the Box colour-prop space; verify the 2 named MFE files would still compile), **Verify** `sonnet`.
 - **Gates:** full suite. Expect ramp-story Chromatic diffs (intended 2026 ramp change — reviewed, not auto-accepted).
 - **Release:** minor. Changeset: *"Adopt DS-2026 colour ramps + 2026 contrast guide; retain black900 as a deprecated alias of gray900."*
@@ -556,7 +556,7 @@ Interpret snapshot failures with the stripped-__hash procedure from plan §4.0.1
 - **Scope:** author the adoption playbook for the MFE monorepo, grounded in the measured topology:
   1. **App-level theme swap codemod (jscodeshift):** rewrite each of the **99 `OverdriveProvider` mount points** to pass `theme={ds2026Theme}`. Mechanical; ships as a codemod + a per-app checklist. This is the primary adoption unit (one lockfile → one overdrive version → apps opt in by swapping their provider, not by version).
   2. **Structural-prop codemod:** migrate Button `variant` → the Class/Style props W3a-P1 actually shipped (recommendation `buttonClass`/`buttonStyle`; recorded in the G-P1 ADR). **The codemod never hardcodes prop names — it reads them from its JSON config (`targetProps` in `ds2026-button-map.json`)**, so the ADR-recorded names propagate into the codemod configuration; whoever runs it first confirms `targetProps` matches the ADR. Also control `color`/`size`, etc. Codemod trivia: **`rounded=` is used exactly once** (`packages/fleet-user-management-update-user-name`) — one hand-fix, not worth automating; **`variant=` appears in 407 files** (secondary 276, primary 240, danger 24, warning 7, success 5, information 3) — this is the real automation target and the map the codemod needs (see §6-Q5 for the Class mapping).
-  3. **Version-bump playbook:** since upgrades are **manual (no renovate)** and everything sits on one `bun.lock`, document the monorepo-wide overdrive bump procedure (incl. `yarn overdrive:local` local-link testing via `.scripts/copy-overdrive.js`) and the `@autoguru/icons` bump (pinned `2.2.0`, also manual) that the major may require.
+  3. **Version-bump playbook:** since upgrades are **manual (no renovate)** and everything sits on one `bun.lock`, document the monorepo-wide overdrive bump procedure (incl. `bun run overdrive:local` local-link testing via `.scripts/copy-overdrive.js`) and the `@autoguru/icons` bump (pinned `2.2.0`, also manual) that the major may require.
 - **MFE impact:** opt-in per app / per component. **Builder** `opus`, **Reviewer** `opus`, **Verify** `sonnet` (run each codemod on a copied sample app). **OU:** OU-26/OU-27. **Depends on:** Wave 3 substantially complete.
 
 #### W4-P2 — Deprecation warnings
@@ -588,7 +588,7 @@ Interpret snapshot failures with the stripped-__hash procedure from plan §4.0.1
 - **Scope:** stand up the governance artefacts every other package references: (1) the **ADR/decision log** home (records W0-P3 branch retirement, the W3-P0 vehicle ADR, §6 resolutions, the FavouriteButton naming decision); (2) the **Figma→Storybook handoff protocol** (formalising the §4.0.2 Spec-agent flow: node ID → `docs/ds2026-specs/*.md` → story); (3) the **deprecation process** (feeds W4-P2: what gets `@deprecated`, warning wording, minimum one-minor soak before removal); (4) contribution notes (how new components must consume semantic tokens only — the lint rule from R4 lives here).
 - **Files:** `docs/adr/` (or the repo's chosen docs home), `docs/ds2026-specs/README.md`, contribution notes in `AGENTS.md`/docs.
 - **MFE impact:** none (docs/process only).
-- **Agent team:** Builder `sonnet`, Reviewer `opus` (checks the deprecation process is consistent with W4-P2 and the additive rule), Verify `sonnet` (`yarn lint` only — no runtime surface).
+- **Agent team:** Builder `sonnet`, Reviewer `opus` (checks the deprecation process is consistent with W4-P2 and the additive rule), Verify `sonnet` (`bun run lint` only — no runtime surface).
 - **Release:** none (docs only; no changeset).
 - **OU:** OU-22, OU-23, OU-24, OU-25.
 - **Depends on:** W3-P0 (the ADR it houses must exist first). Runs parallel to Waves 2–3 thereafter.
@@ -854,12 +854,12 @@ Columns: **Uses legacy** (direct / via-sprinkles / clean) · **Direct refs** · 
 
 ## Appendix A — Mechanical release procedure (per wave/package)
 For each package that ships API:
-1. On the package branch, add a changeset: `yarn changeset` → at the prompt select `@autoguru/overdrive` → choose **minor** (Waves 0–3 + Track C) or **major** (only W4-P4) → type the summary (use the package's "Changeset:" line). This writes `.changeset/<random-slug>.md`.
-2. Commit the changeset with the code. Open the PR (base `main`). CI runs `ci.yml` (`yarn lint`, `yarn test --run --coverage`) + `visual_test` (Chromatic). All must be green (Chromatic base-theme zero-diff for additive packages).
+1. On the package branch, add a changeset: `bun run changeset` → at the prompt select `@autoguru/overdrive` → choose **minor** (Waves 0–3 + Track C) or **major** (only W4-P4) → type the summary (use the package's "Changeset:" line). This writes `.changeset/<random-slug>.md`.
+2. Commit the changeset with the code. Open the PR (base `main`). CI runs `ci.yml` (`bun run lint`, `bun run test --run --coverage`) + `visual_test` (Chromatic). All must be green (Chromatic base-theme zero-diff for additive packages).
 3. Merge the PR to `main`. `release.yml` opens/updates the **"Version Packages" PR** (aggregates pending changesets, bumps version, writes `CHANGELOG.md`).
-4. Merge the **Version Packages** PR. `publish.yml` (path filter on `CHANGELOG.md`) runs `yarn changeset publish` → npm (OIDC) → git tag + GitHub release + Storybook to Pages.
+4. Merge the **Version Packages** PR. `publish.yml` (path filter on `CHANGELOG.md`) runs `bun run changeset publish`, which under Bun publishes with `npm publish` → npm (OIDC) → git tag + GitHub release + Storybook to Pages.
 5. **Version-bump expectation:** a minor moves `4.59.0`→`4.60.0` (further minors accumulate: `4.61.0`, …); the single major (W4-P4) moves `4.x`→`5.0.0`. Multiple minor changesets merged before the Version Packages PR is merged collapse into one minor bump. **Batching rule:** same-cycle batching of multiple packages into one minor is acceptable by default (Waves 2–3, Track C standalone batches — build-order serialisation ≠ release coupling). Publish-in-isolation — merge+publish a package's Version Packages PR before the next package's PR opens — is REQUIRED where the package's Post-release MFE verification must run against exactly that package's delta; the wave files mark these (W0-P1 → W0-P2, because W0-P1's intentional ramp shift must be verified alone; and W1-P1 → W1-P2 → W1-P3, because each Wave-1 package's zero-visual-shift proof must not be confounded by another's). When in doubt, isolate.
-6. **MFE adoption (measured reality):** the consumer monorepo pins overdrive to **one version in a single `bun.lock`** and upgrades **manually (no renovate)**. So a published minor does NOT flow automatically — it reaches all 100 apps together only when someone bumps overdrive monorepo-wide (test via `yarn overdrive:local` / `.scripts/copy-overdrive.js`). This is safe precisely because every pre-major wave is additive; apps then opt into the 2026 look per-app (theme swap) or per-component (new prop values) within that version. The major additionally needs the W4-P1 migration guide + W4-P6 tenant-theme migration landed in the same coordinated bump. After every publish, run the released package's **Post-release MFE verification checklist** in its wave file (`docs/ds2026-plan/wave-*.md` / `track-c.md`) — per guiding principle 8, this verification must pass before the package is ticked Done in §9.2.
+6. **MFE adoption (measured reality):** the consumer monorepo pins overdrive to **one version in a single `bun.lock`** and upgrades **manually (no renovate)**. So a published minor does NOT flow automatically — it reaches all 100 apps together only when someone bumps overdrive monorepo-wide (test via `bun run overdrive:local` / `.scripts/copy-overdrive.js`). This is safe precisely because every pre-major wave is additive; apps then opt into the 2026 look per-app (theme swap) or per-component (new prop values) within that version. The major additionally needs the W4-P1 migration guide + W4-P6 tenant-theme migration landed in the same coordinated bump. After every publish, run the released package's **Post-release MFE verification checklist** in its wave file (`docs/ds2026-plan/wave-*.md` / `track-c.md`) — per guiding principle 8, this verification must pass before the package is ticked Done in §9.2.
 7. **Prerelease trial:** optional for minors; **mandatory for the major** (the W4-P4-RC step): publish the major as a prerelease via `prerelease.yml` (`workflow_dispatch`) with `.changeset/pre.json`; W4-P6 migrates the tenant theme packages against that RC; then exit pre-mode and publish W4-P4 stable, with the MFE bumping overdrive and landing the tenant-theme PRs in one coordinated change.
 
 ## Appendix B — Cited load-bearing facts (spot-verified 2026-07-07)

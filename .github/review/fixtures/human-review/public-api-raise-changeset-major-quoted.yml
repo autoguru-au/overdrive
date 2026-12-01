@@ -1,0 +1,7 @@
+# The same, with the key and the value quoted, as YAML allows.
+area: public-api
+expect: raise
+files:
+    - path: .changeset/rename-sticky-container.md
+      status: added
+      added: ['"@autoguru/overdrive": "major"']

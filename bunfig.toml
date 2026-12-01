@@ -1,0 +1,11 @@
+[install]
+# Keep a flat node_modules, as Yarn's nodeLinker: node-modules did.
+linker = "hoisted"
+
+# Match Yarn's default npm minimum-age quarantine (npmMinimalAgeGate, 1 day).
+minimumReleaseAge = 86400
+
+# Exempt @autoguru/icons so a freshly published internal version can be
+# installed (scoped to just this package rather than the whole @autoguru/*
+# scope to keep the trust surface minimal).
+minimumReleaseAgeExcludes = ["@autoguru/icons"]
