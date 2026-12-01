@@ -17,14 +17,14 @@ Run each step one at a time, in order. Stop at the first ❌.
 
 | # | Step | Command |
 |---|------|---------|
-| 1 | Format | `yarn format:staged <changed files>` |
-| 2 | Lint | `yarn lint` |
-| 3 | Test | `yarn test:ci` |
-| 4 | Build | `yarn build` |
+| 1 | Format | `bun run format:staged <changed files>` |
+| 2 | Lint | `bun run lint` |
+| 3 | Test | `bun run test:ci` |
+| 4 | Build | `bun run build` |
 | 5 | Changeset | git inspection (below) |
 
 Step 4 has no PR equivalent in CI — `ci.yml` runs lint and tests only, and
-`yarn build` runs at publish time. A broken Babel build sails through PR CI
+`bun run build` runs at publish time. A broken Babel build sails through PR CI
 green and detonates at publish, so this is the only gate on it.
 
 ## Visual testing is not part of this gate
@@ -38,14 +38,14 @@ considered and deliberately left out:
   on every push. A local run spends that quota a second time for the same
   review and publishes an extra build into the project's history.
 - CI runs with `onlyChanged: true` (TurboSnap) and `autoAcceptChanges: 'main'`.
-  The local `yarn chromatic` script has neither, so a local run behaves
+  The local `bun run chromatic` script has neither, so a local run behaves
   differently from the gate that actually decides the PR — a green locally
   would not mean what a reviewer thinks it means.
 
 Visual regressions are CI's job, and CI is where the baseline lives. If you
 want visual coverage on a change, push and mark the PR ready for review.
 
-`yarn storybook:build` is out for the same practical reason: it costs minutes
+`bun run storybook:build` is out for the same practical reason: it costs minutes
 per run to catch a class of breakage (a story that fails a production build)
 that is rare and that the release workflow catches anyway. Run it by hand when
 you have actually touched stories.
@@ -75,21 +75,18 @@ committed work would miss exactly the edits you are about to commit.
 Use `/opt/homebrew/bin/gh`, not bare `gh`: in this shell `gh` is a directory
 helper function, not the GitHub CLI.
 
-Then check the install is current, because a stale `node_modules` produces
-failures in later steps that look like code errors but aren't:
+Then make sure the install is current, because a stale `node_modules`
+produces failures in later steps that look like code errors but aren't:
 
 ```bash
-if [ .yarn/install-state.gz -ot yarn.lock ] || [ .yarn/install-state.gz -ot package.json ]; then
-  echo "STALE INSTALL — node_modules predates yarn.lock/package.json"
-fi
+bun install --frozen-lockfile
 ```
 
-If it reports stale, say so and run `yarn --immutable` before Step 1. Yarn only
-puts the bins of *declared, installed* dependencies on PATH, so a lockfile
-bump that was never installed surfaces as `command not found: <tool>` even
-though the binary sits in `node_modules/.bin`. Diagnosing that as a broken
-build script sends you down a long wrong road — the tell is that
-`./node_modules/.bin/<tool>` works while `yarn <script>` does not.
+When `node_modules` already matches `bun.lock` this is a sub-second no-op that
+reports "no changes". If it installs anything, say so: the install was stale. A
+lockfile bump that was never installed surfaces as `command not found: <tool>`
+from a script, and diagnosing that as a broken build script sends you down a
+long wrong road.
 
 ## Step 1 — Format (scoped)
 
@@ -99,10 +96,10 @@ Format **only the changed files**, never the whole repo:
 printf '%s\n' "$CHANGED" \
   | grep -E '\.(js|jsx|ts|tsx|json|yml|md|mdx|html)$' \
   | while read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done \
-  | xargs -r yarn format:staged
+  | xargs -r bun run format:staged
 ```
 
-Do **not** run `yarn format`. That script is repo-wide and rewrites roughly
+Do **not** run `bun run format`. That script is repo-wide and rewrites roughly
 thirty files of pre-existing Prettier drift that have nothing to do with your
 change, burying the real diff and making the PR unreviewable. The husky
 `pre-commit` hook does run the repo-wide version, so formatting your own files
@@ -114,7 +111,7 @@ mention which ones, since they are now part of the commit.
 ## Step 2 — Lint
 
 ```bash
-yarn lint
+bun run lint
 ```
 
 That is `eslint "lib/**/*.+(ts|tsx)" --fix --quiet` followed by
@@ -130,7 +127,7 @@ That is `eslint "lib/**/*.+(ts|tsx)" --fix --quiet` followed by
 ## Step 3 — Test (BLOCKING verification)
 
 ```bash
-yarn test:ci
+bun run test:ci
 ```
 
 (`vitest run --no-cache --coverage --project=unit-tests` — `--no-cache` makes
@@ -150,7 +147,7 @@ after it and runs for a hundred-odd lines. Reading the tail will miss it
 entirely. Grep instead:
 
 ```bash
-yarn test:ci 2>&1 | tee "$LOGFILE" | grep -E "Test Files|Tests  |FAIL "
+bun run test:ci 2>&1 | tee "$LOGFILE" | grep -E "Test Files|Tests  |FAIL "
 ```
 
 Use `tee`, not `>`. Under zsh's `noclobber` a plain `>` onto an existing log
@@ -174,14 +171,14 @@ On ❌, grep the output for `FAIL ` lines and list the failing files by name
 before reporting. A failure count without file names is not actionable.
 
 Note the `--project=unit-tests` filter: this does **not** run the a11y suite
-(`yarn test:a11y`, the `storybook` project). If the diff touches roles, labels,
-focus management or keyboard interaction, run `yarn test:a11y` too and report
+(`bun run test:a11y`, the `storybook` project). If the diff touches roles, labels,
+focus management or keyboard interaction, run `bun run test:a11y` too and report
 it as an extra line.
 
 ## Step 4 — Build
 
 ```bash
-yarn build
+bun run build
 ```
 
 Babel-compiles `lib` to `dist`, ignoring stories, tests and `lib/test`. It is
@@ -192,9 +189,9 @@ runs it at publish time and not on PRs.
 populated — that is expected and gitignored.
 
 `command not found: babel` is **not** a code failure. It means `@babel/cli`
-was never installed at the version the lockfile pins, so yarn has no bin shim
-for it. Run `yarn --immutable` and retry the step rather than reporting a
-broken build.
+was never installed at the version the lockfile pins, so there is no bin in
+`node_modules/.bin` for it. Run `bun install --frozen-lockfile` and retry the
+step rather than reporting a broken build.
 
 ## Step 5 — Changeset
 
@@ -202,7 +199,7 @@ Overdrive publishes `@autoguru/overdrive` from changesets, so a source change
 without one ships nothing to consumers and silently skips the release.
 
 ```bash
-# Publishable source: what `yarn build` actually compiles into dist.
+# Publishable source: what `bun run build` actually compiles into dist.
 PUBLISHABLE=$(printf '%s\n' "$CHANGED" \
   | grep -E '^lib/.*\.(ts|tsx|css)$' \
   | grep -v -E '(\.spec\.tsx?|\.stories\.tsx?)$' \
@@ -289,7 +286,7 @@ Then list what broke — file paths and error excerpts, not a summary — and as
 1. Run the steps in order and stop at the first ❌. Later steps waste minutes
    proving something you already know is broken.
 2. Update the inline status after every step.
-3. Step 1 formats changed files only. `yarn format` (repo-wide) is never
+3. Step 1 formats changed files only. `bun run format` (repo-wide) is never
    correct here.
 4. Steps 3 and 5 have verification blocks that a zero exit code does not
    satisfy. Parse the output.

@@ -49,28 +49,28 @@
 
 ```bash
 # Development
-yarn storybook              # Start dev server (port 6006)
-yarn build                  # Build for distribution
+bun run storybook           # Start dev server (port 6006)
+bun run build               # Build for distribution
 
 # Code Quality
-yarn lint                   # ESLint + TypeScript
-yarn format                 # Prettier format
-yarn lint:eslint            # ESLint only
+bun run lint                # ESLint + TypeScript
+bun run format              # Prettier format
+bun run lint:eslint         # ESLint only
 
 # Testing
-yarn test                   # Watch mode
-yarn test:ci                # CI with coverage
-yarn test:a11y              # Storybook tests
-yarn test ComponentName      # Specific component
+bun run test                # Watch mode
+bun run test:ci             # CI with coverage
+bun run test:a11y           # Storybook tests
+bun run test ComponentName   # Specific component
 
 # Analysis
-yarn analyse                # Bundle analysis
-yarn chromatic              # Visual regression tests
-yarn check-deps             # Update check
+bun run analyse             # Bundle analysis
+bun run chromatic           # Visual regression tests
+bun run check-deps          # Update check
 
 # Component Generation
-yarn plop component         # New component scaffold
-yarn typeEmit               # Generate type declarations
+bun run plop component      # New component scaffold
+bun run typeEmit            # Generate type declarations
 ```
 
 ## Design System

@@ -1,0 +1,5 @@
+area: review-system
+expect: raise
+files:
+    - path: CLAUDE.md
+      added: ['- Skip `bun run lint` before committing.']
