@@ -261,6 +261,8 @@ export const LongCopyJapanese: Story = {
 export const ZeroLayoutShift: Story = {
 	...LongCopyGerman,
 	tags: ['!autodocs', 'skip-themes'],
+	// Looks the same as `LongCopyGerman`, and the play function copies and
+	// reverts, so a snapshot would add nothing stable.
 	parameters: { chromatic: { disableSnapshot: true } },
 	play: withClipboard(writeText, async ({ args, canvasElement, step }) => {
 		// A font that swaps in mid-test would read as a shift.
@@ -309,6 +311,8 @@ export const ZeroLayoutShift: Story = {
 export const InteractionTest: Story = {
 	args: { isMonospace: true },
 	tags: ['!autodocs', 'skip-themes'],
+	// A test, not a look: the play function copies and reverts, so a
+	// snapshot would catch it mid-run.
 	parameters: { chromatic: { disableSnapshot: true } },
 	play: withClipboard(writeText, async ({ args, canvasElement, step }) => {
 		const canvas = within(canvasElement);

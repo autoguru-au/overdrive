@@ -289,6 +289,8 @@ export const ZeroLayoutShift: Story = {
 		</FlexInline>
 	),
 	tags: ['!autodocs', 'skip-themes'],
+	// A test, not a look: the play function copies and reverts, so a
+	// snapshot would catch it mid-run.
 	parameters: { chromatic: { disableSnapshot: true } },
 	play: withClipboard(writeText, async ({ args, canvasElement, step }) => {
 		// A font that swaps in mid-test would read as a shift.
@@ -363,6 +365,8 @@ export const ZeroLayoutShift: Story = {
 export const InteractionTest: Story = {
 	args: { variant: 'text', label: 'Copy link', copiedLabel: 'Link copied' },
 	tags: ['!autodocs', 'skip-themes'],
+	// A test, not a look: the play function copies and reverts, so a
+	// snapshot would catch it mid-run.
 	parameters: { chromatic: { disableSnapshot: true } },
 	play: withClipboard(writeText, async ({ args, canvasElement, step }) => {
 		const canvas = within(canvasElement);

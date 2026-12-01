@@ -36,6 +36,9 @@ const setClipboard = (clipboard: unknown) =>
 /** Presses the button and lets the clipboard promise settle. */
 const press = async (button: HTMLElement) => {
 	await act(async () => {
+		// fireEvent, not userEvent: `userEvent.click`, even the direct API with
+		// no delay, hangs under this file's fake timers: a revert-timer test
+		// times out.
 		fireEvent.click(button);
 		for (let tick = 0; tick < 5; tick++) await Promise.resolve();
 	});
