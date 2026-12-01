@@ -1,0 +1,13 @@
+# A new component (#1452 to #1468): its own index.ts and default.ts are added
+# files, and adding exports breaks no consumer.
+area: public-api
+expect: clear
+files:
+    - path: lib/components/Avatar/index.ts
+      status: added
+      added:
+          - "export { Avatar } from './Avatar';"
+          - "export type { AvatarProps, AvatarType } from './Avatar';"
+    - path: lib/components/Avatar/default.ts
+      status: added
+      added: ["export { Avatar as default } from './Avatar';"]

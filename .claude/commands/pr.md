@@ -1,5 +1,5 @@
 ---
-allowed-tools: Bash(yarn test *), Bash(yarn lint*), Bash(git *), Bash(gh *), Read, Glob, Grep
+allowed-tools: Bash(bun run test *), Bash(bun run lint*), Bash(git *), Bash(gh *), Read, Glob, Grep
 argument-hint: [brief description of changes]
 description: Create or update PR following Overdrive practices
 ---
@@ -50,8 +50,8 @@ Create or update a pull request following AutoGuru Overdrive development practic
 **Branch:** $ARGUMENTS
 
 ### Pre-PR Checks
-1. Run quality checks: `yarn lint && yarn test run`
-2. **If any component** has been changed/added/removed generate a changeset: `yarn changeset` and populate one comment like per component
+1. Run quality checks: `bun run lint && bun run test run`
+2. **If any component** has been changed/added/removed generate a changeset: `bun run changeset` and populate one comment like per component
 3. Check for existing PR on this branch
 4. Ensure changes follow Code Quality Standards, Architecture Requirements and Quality Checklist above
 
