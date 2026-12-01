@@ -1,0 +1,280 @@
+# Overdrive's manifest for AG Loop Review, schema version 1
+# (autoguru-au/loop-actions .github/review/manifest.schema.json), on the
+# pattern of visual-kit's. The review reads it from the default branch, never
+# from the pull request. A manifest that fails the kit's manifest-lint.sh fails
+# every round closed, and the lint refuses an include glob or an area path that
+# matches no file on main. So add a scope or an area path for a new folder in
+# the pull request that creates the folder.
+#
+# This repository is public, so the review runs through the private dispatch
+# repository autoguru-au/ag-loop-dispatch (OD1, route W): see
+# .github/workflows/review.yml. Models follow AGREVIEW-D16: deep is Opus and
+# standard is Sonnet. A dispatched round runs no second opinion (OD1), so each
+# deep lens turns second_line off.
+version: 1
+
+approvals:
+    # Must equal the approving reviews main requires. Main has no ruleset; its
+    # classic branch protection requires 1 approving review, and code owner
+    # review on top (CODEOWNERS names @autoguru-au/oss-fed-maintainers for
+    # every path), which only a person on that team can give.
+    required_total: 1
+
+unclassified_fallback: compliance
+
+# A lens include wins over not_reviewed, so each lens excludes the same list.
+not_reviewed:
+    - '**/bun.lock'
+    - '**/*.{png,jpg,jpeg,gif,svg,webp,ico,woff,woff2,ttf,otf,eot}'
+
+lenses:
+    - id: bugs
+      prompt: lenses/bugs.md
+      purpose:
+          Runtime defects and logic errors in components, hooks, styles and
+          themes, stories, the build, published package configuration and
+          workflows.
+      tier: deep
+      effort: medium
+      class: mandatory
+      second_line: false
+      second_line_off_reason: 'OD1: a dispatched round runs no second opinion.'
+      scope:
+          include:
+              - '**'
+          exclude:
+              - '**/*.md'
+              - '.github/review/**'
+              - '**/*.{spec,test}.*'
+              - '**/__snapshots__/**'
+              - '**/test/**'
+              - '**/bun.lock'
+              - '**/*.{png,jpg,jpeg,gif,svg,webp,ico,woff,woff2,ttf,otf,eot}'
+
+    - id: security
+      prompt: lenses/security.md
+      purpose:
+          Injection through component props and rendered content, leaked
+          secrets, workflow and publish permissions, and dependency or
+          supply-chain changes.
+      tier: deep
+      effort: high
+      class: mandatory
+      second_line: false
+      second_line_off_reason: 'OD1: a dispatched round runs no second opinion.'
+      scope:
+          include:
+              - '**'
+          exclude:
+              - '**/*.md'
+              - '.github/review/**'
+              - '**/*.{spec,test}.*'
+              - '**/__snapshots__/**'
+              - '**/test/**'
+              - '**/bun.lock'
+              - '**/*.{png,jpg,jpeg,gif,svg,webp,ico,woff,woff2,ttf,otf,eot}'
+
+    - id: compliance
+      prompt: lenses/compliance.md
+      purpose:
+          Project rules in code and documents, such as the AGENTS.md
+          design-system rules, tokens, accessibility, localisation, changesets,
+          YAGNI and Australian English.
+      tier: standard
+      effort: medium
+      class: mandatory
+      scope:
+          # The schema requires the literal .github/review/** in a mandatory lens,
+          # so a change to a lens prompt is always read.
+          include:
+              - '**'
+              - '.github/review/**'
+          exclude:
+              - '**/bun.lock'
+              - '**/*.{png,jpg,jpeg,gif,svg,webp,ico,woff,woff2,ttf,otf,eot}'
+
+    - id: test-quality
+      prompt: lenses/test-quality.md
+      purpose:
+          Whether changed unit tests, snapshots and Storybook play functions are
+          well written and would catch a real regression.
+      tier: deep
+      effort: medium
+      class: mandatory
+      second_line: false
+      second_line_off_reason: 'OD1: a dispatched round runs no second opinion.'
+      scope:
+          # Stories are in scope because their play functions are this
+          # repository's primary tests (AGENTS.md, "Testing & Storybook").
+          include:
+              - '**/*.{spec,test}.*'
+              - '**/__snapshots__/**'
+              - '**/test/**'
+              - '**/*.stories.{ts,tsx}'
+              - '.storybook/vitest.setup.ts'
+          exclude:
+              - '**/bun.lock'
+              - '**/*.{png,jpg,jpeg,gif,svg,webp,ico,woff,woff2,ttf,otf,eot}'
+
+human_review:
+    areas:
+        # The review's own configuration, the workflows and what they may do, and
+        # the instructions agents read. Dot-folders are listed by name, not as
+        # "**/.*/**": nearly every pull request adds a changeset under .changeset/,
+        # which would raise this area every round. .storybook/ and .husky/ are
+        # under quality-gates. Add a new dot-folder that holds agent or workflow
+        # settings in the pull request that adds it.
+        - id: review-system
+          danger: >-
+              Changes how this repository is reviewed, built, released or
+              published, what its workflows and reviewers may do, or the
+              instructions its agents read, so the review cannot vouch for
+              itself.
+          paths:
+              - '.github/**'
+              - '.claude/**'
+              # The instructions an agent loads, in any folder, under the names the
+              # kit's fix guard knows.
+              - '**/{AGENTS,CLAUDE,CLAUDE.local,GEMINI,QWEN}.md'
+
+        # The settings the checks run on. A setting whose kind is not listed here
+        # is not covered: the lint refuses a path that matches no file, so add its
+        # kind in the pull request that adds the first one.
+        #
+        # bun.lock is not listed: the kit never counts a lockfile as a change for
+        # an area, so the path could not raise. CODEOWNERS covers it.
+        - id: quality-gates
+          danger: >-
+              Changes a rule or a setting that lint, type checks, tests,
+              Storybook, Chromatic or the secret scan run on, so a failing check
+              could be made to pass without a fix.
+          paths:
+              # At the root, every file of these kinds: eslint.config.mjs, the
+              # tsconfigs, vite.config.ts, bunfig.toml, package.json,
+              # chromatic.config.json, codecov.yml, renovate.json and the rest.
+              - '*.{cjs,cts,js,json,jsonc,mjs,mts,toml,ts,yaml,yml}'
+              # In any folder: a dotfile (.prettierrc, .lintstagedrc.yml,
+              # .gitleaksignore, .npmignore and the rest), a package manifest and a
+              # compiler setting.
+              - '**/.*'
+              - '**/package.json'
+              - '**/tsconfig*.json'
+              - '**/bunfig.toml'
+              # The changesets settings, Storybook's settings and its test setup, the
+              # unit tests' setup and the pre-commit hook.
+              - '.changeset/config.json'
+              - '.storybook/**'
+              - 'lib/test/**'
+              - '.husky/**'
+
+        # Overdrive is published to npm and consumed by AutoGuru's MFEs. A change
+        # to what the package exports, or to how it is built and packed, reaches
+        # every consumer on its next upgrade, and no check here runs a consumer.
+        #
+        # An added export breaks no consumer, so a new component must not raise
+        # this area. The kit reads neither a file's status nor which side of the
+        # diff a line is on, so a path raises on any change and the rule cannot
+        # tell an added export from a removed one. So a component's own index.ts
+        # and default.ts are not listed: every new component adds both. The root
+        # barrels are. They re-export most components by name, so the type check
+        # forces a removal or a rename of one of those names onto them. Adding
+        # to a root barrel still raises. That is the known cost of keeping
+        # removals. A breaking change also earns a major changeset, which
+        # raises below. Hook barrels stay listed: three of them hold the hook
+        # itself, and a new hook is rare.
+        #
+        # Known gap: a changed default.ts, and an export removed from or
+        # re-pointed in a component's own barrel, no longer raise unless the
+        # name is in a root barrel or a major changeset comes with it. Field,
+        # HintText and Popover are only reached through the ./components/*
+        # subpath. The visual check and the review lenses still read them.
+        - id: public-api
+          danger: >-
+              Changes what the published package exports or how it is built and
+              packed, so a consumer can break on upgrade with every check here
+              green.
+          paths:
+              # The sources of the barrels that the exports map in package.json
+              # names. Apart from ./package.json, the map points at the built
+              # files in dist/, not at lib/. Its wildcard subpaths (./themes/*,
+              # ./styles/*, ./utils/*, ./dist/* and the rest) reach every built
+              # module, so this list holds the entry points consumers import,
+              # not all the map reaches.
+              - 'lib/index.ts'
+              - 'lib/*/index.ts'
+              - 'lib/hooks/*/index.ts'
+              - 'lib/themes/*/index.ts'
+              # The theme contract: the CSS variable names every theme fills and
+              # consumers' styles read. The ./themes barrel exports it as
+              # themeContractVars and overdriveTokens, and the root barrel as
+              # tokens.
+              - 'lib/themes/theme.css.ts'
+              # The exports map, files, sideEffects, peerDependencies and the
+              # build that fills dist/.
+              - 'package.json'
+              - 'tsconfig.dist.json'
+              - 'scripts/buildCompiled.mjs'
+          diff_regex:
+              # A changeset that declares a breaking release: the author's own
+              # word that an export, a prop or a default was removed or changed.
+              - "^\\s*['\"]?@autoguru/overdrive['\"]?\\s*:\\s*['\"]?major\\b"
+
+        # A suppression calls a person. The list follows the tools this repository
+        # runs (ESLint, TypeScript, Vitest, bun test, Storybook's test addon and
+        # a11y addon, Chromatic, gitleaks, SonarQube and Codecov). Add a tool's form
+        # in the pull request that adds the tool. A word that only looks like one,
+        # in a string say, raises as well: a needless look costs less than a missed
+        # one. A removed line counts as well as an added one.
+        #
+        # Known gap, in the kit: its trivial-change filter drops a line that opens
+        # with "//" before any diff_regex is read. So "// eslint-disable-next-line"
+        # or "// @ts-expect-error" on a line of its own, this repository's usual
+        # form, raises no sign here. The fixture
+        # suppressions-clear-own-line-comment.yml pins that, and fails on the day
+        # the kit closes the gap. The compliance lens still judges its reason.
+        #
+        # A second known gap, in the kit, for every area: a file renamed with no
+        # line changed is dropped by the same filter, and a rule reads only the new
+        # path. The fixture quality-gates-clear-pure-rename.yml pins that.
+        #
+        # A third: each line is read alone, so a "tags" list written across
+        # several lines raises nothing. The lenses judge it.
+        #
+        # A Chromatic snapshot opt-out (disableSnapshot, or disable) does not
+        # raise. This repository sets one on nearly every new interaction-test
+        # and zero-layout-shift story, whose look another story already
+        # snapshots, and the kit reads one line at a time, so it cannot tell a
+        # new story from an existing one. An opt-out on an existing story is
+        # left to the compliance lens, which flags an opt-out with no reason. A
+        # loosened comparison (diffThreshold) and a story that renders
+        # differently under Chromatic (isChromatic) still raise.
+        - id: suppressions
+          danger: >-
+              Quiets a lint rule, a compiler error, the secret scan, a coverage
+              count or a test, switches off a story's test or accessibility
+              check, or loosens its visual snapshot, so a real problem can pass
+              every check unseen.
+          diff_regex:
+              - 'eslint-disable'
+              - '@ts-(?:expect-error|ignore|nocheck)'
+              - 'gitleaks:allow'
+              - 'NOSONAR'
+              - "\\b(?:istanbul|v8|c8)\\s+ignore\\b"
+              # A test switched off or let fail: through a runner's own name, and
+              # through any call of a switch, which is how a runner under another
+              # name and a test that skips itself are read.
+              - "\\b(?:test|it|describe|suite|bench)(?:\\.\\w+)*(?:\\.|\\[['\"])(?:skip|only|todo|skipIf|runIf|if|todoIf|fails|failing|fixme|fail)\\b"
+              - "\\.(?:skip|only|todo|skipIf|runIf|if|todoIf|fails|failing|fixme)\\s*\\("
+              - "\\bx(?:test|it|describe)\\b"
+              # A story taken out of Storybook's test run: vite.config.ts runs the
+              # stories tagged "test" and drops those tagged "skip" or "beta".
+              - '[''"]!test[''"]'
+              - "\\btags\\s*:.*['\"](?:skip|beta)['\"]"
+              # An accessibility check loosened: the a11y addon's test mode set to
+              # off or todo, or an axe rule switched off.
+              - "\\btest\\s*:\\s*['\"](?:off|todo)['\"]"
+              - "\\bid\\s*:\\s*['\"][a-z0-9-]+['\"]\\s*,\\s*enabled\\s*:\\s*false"
+              # A Chromatic snapshot loosened, or a story that renders
+              # differently under Chromatic.
+              - "\\bdiffThreshold\\b"
+              - "\\bisChromatic\\b"

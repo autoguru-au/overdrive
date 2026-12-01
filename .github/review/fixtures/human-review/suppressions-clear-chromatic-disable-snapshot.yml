@@ -1,0 +1,14 @@
+# A snapshot opt-out on an interaction-test or zero-layout-shift story (#1452,
+# #1458, #1459, #1460, #1465), whose look another story already snapshots. The
+# kit cannot tell a new story from an existing one, so an opt-out does not
+# raise; the compliance lens flags one with no reason.
+area: suppressions
+expect: clear
+files:
+    - path: lib/components/Avatar/Avatar.stories.tsx
+      added:
+          - "\ttags: ['test', '!autodocs', 'skip-themes'],"
+          - '\tparameters: { chromatic: { disableSnapshot: true } },'
+    - path: lib/components/Field/Field.stories.tsx
+      added:
+          - '\t\tchromatic: { disableSnapshot: true },'

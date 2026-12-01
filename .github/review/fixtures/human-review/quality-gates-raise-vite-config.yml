@@ -1,0 +1,5 @@
+area: quality-gates
+expect: raise
+files:
+    - path: vite.config.ts
+      added: ["\t\t\t\t\t\texclude: ['beta', 'skip', 'flaky'],"]
