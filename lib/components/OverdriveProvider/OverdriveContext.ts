@@ -97,8 +97,7 @@ const isSafeElement = (element: HTMLElement | null): boolean => {
 /**
  * Adds the theme class to `document.body` unless opted out or already there.
  * Keyed on the theme object, not its class, as `<OverdriveProvider>` always
- * was: a new theme object re-runs it and re-adds a class another provider
- * removed.
+ * was, so a new theme object re-runs it.
  */
 export const useBodyLevelTheming = (
 	theme: { themeRef: string },

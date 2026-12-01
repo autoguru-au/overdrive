@@ -129,7 +129,8 @@ import { Button } from '@autoguru/overdrive/components/Button';
 - To use another theme without its token values, pass only what the provider
   reads: `{ name, themeRef, vars }`, with `themeRef` from the theme's
   `theme.css` (for example `flatRedThemeClass`) and `vars` set to
-  `overdriveTokens` from `themes/theme.css`.
+  `overdriveTokens` from `themes/theme.css`. Define that object once, outside
+  any component, so it isn't a new theme on every render.
 - `useTheme().colorOverrides` is always `undefined` under it, so
   `ThemeOverrideDebugger` reports the theme's own colours, not a brand passed as
   `colorOverrideStyles`.
