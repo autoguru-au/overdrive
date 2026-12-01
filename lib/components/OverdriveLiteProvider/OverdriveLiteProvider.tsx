@@ -87,7 +87,7 @@ const LiteProvider = ({
 		[colorOverrideStyles, portalMountPoint, theme],
 	);
 
-	useBodyLevelTheming(theme.themeRef, noBodyLevelTheming);
+	useBodyLevelTheming(theme, noBodyLevelTheming);
 	usePortalMountPointCheck(portalMountPoint);
 
 	const resolvedLocale = resolveLocale(locale);

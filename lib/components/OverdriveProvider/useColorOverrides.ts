@@ -341,20 +341,13 @@ const warnOnLinkDerivation = (
 		);
 };
 
-/**
- * The inline custom properties `colorOverrides` resolves to: the same object
- * `<OverdriveProvider>` sets on its wrapper and portals.
- *
- * Pure, so it can run at build time — in a vanilla-extract `.css.ts` file, a
- * script or a server — and the result passed to `<OverdriveLiteProvider>` as
- * `colorOverrideStyles`, keeping the colour maths out of the browser.
- *
- * @param overrides The same value `<OverdriveProvider colorOverrides>` takes
- * @param tokens The resolved tokens of the theme the overrides sit on; base by default
+/*
+ * The pure core of `useColorOverrides`. `tokens` has no default here, so
+ * `<OverdriveProvider>` passes its theme's tokens through exactly as before.
  */
-export const makeColorOverrideStyles = (
+const resolveColorOverrideStyles = (
 	overrides: Partial<ColorOverrides> | undefined,
-	tokens: ThemeTokens = baseTokens,
+	tokens: ThemeTokens,
 ): ReturnType<typeof assignInlineVars> => {
 	if (!overrides) return {};
 
@@ -607,11 +600,30 @@ export const makeColorOverrideStyles = (
 	});
 };
 
+/**
+ * The inline custom properties `colorOverrides` resolves to: the same object
+ * `<OverdriveProvider>` sets on its wrapper and portals.
+ *
+ * Pure, so it can run at build time — in a vanilla-extract `.css.ts` file, a
+ * script or a server — and the result passed to `<OverdriveLiteProvider>` as
+ * `colorOverrideStyles`, keeping the colour maths out of the browser.
+ *
+ * Outside a browser it cannot check that a colour is valid, so an invalid one
+ * is passed through rather than dropped with a warning. Pass valid CSS colours.
+ *
+ * @param overrides The same value `<OverdriveProvider colorOverrides>` takes
+ * @param tokens The resolved tokens of the theme the overrides sit on; base by default
+ */
+export const makeColorOverrideStyles = (
+	overrides: Partial<ColorOverrides> | undefined,
+	tokens: ThemeTokens = baseTokens,
+) => resolveColorOverrideStyles(overrides, tokens);
+
 export const useColorOverrides = (
 	overrides: Partial<ColorOverrides> | undefined,
 	tokens: ThemeTokens,
 ) =>
 	useMemo(
-		() => makeColorOverrideStyles(overrides, tokens),
+		() => resolveColorOverrideStyles(overrides, tokens),
 		[overrides, tokens],
 	);

@@ -85,7 +85,7 @@ export const Provider = ({
 		[colorOverrides, portalMountPoint, styles, theme],
 	);
 
-	useBodyLevelTheming(theme.themeRef, noBodyLevelTheming);
+	useBodyLevelTheming(theme, noBodyLevelTheming);
 	usePortalMountPointCheck(portalMountPoint);
 
 	const resolvedLocale = resolveLocale(locale);

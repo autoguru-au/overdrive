@@ -94,24 +94,29 @@ const isSafeElement = (element: HTMLElement | null): boolean => {
 	);
 };
 
-/** Adds the theme class to `document.body` unless opted out or already there. */
+/**
+ * Adds the theme class to `document.body` unless opted out or already there.
+ * Keyed on the theme object, not its class, as `<OverdriveProvider>` always
+ * was: a new theme object re-runs it and re-adds a class another provider
+ * removed.
+ */
 export const useBodyLevelTheming = (
-	themeRef: string,
+	theme: { themeRef: string },
 	noBodyLevelTheming: boolean,
 ) => {
 	useEffect(() => {
 		if (
 			!isBrowser ||
 			noBodyLevelTheming ||
-			document.body.classList.contains(themeRef)
+			document.body.classList.contains(theme.themeRef)
 		)
 			return;
 
-		document.body.classList.add(themeRef);
+		document.body.classList.add(theme.themeRef);
 		return () => {
-			document.body.classList.remove(themeRef);
+			document.body.classList.remove(theme.themeRef);
 		};
-	}, [noBodyLevelTheming, themeRef]);
+	}, [noBodyLevelTheming, theme]);
 };
 
 /** Drops a portal mount point that carries inline event handlers. */

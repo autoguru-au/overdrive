@@ -121,7 +121,8 @@ const bodyAfterUse = async (ui: ReactNode) => {
 
 	// `unmount` would leave the empty container in the body.
 	cleanup();
-	return { mounted, used };
+	const cleanedUp = normaliseIds(document.body.outerHTML);
+	return { mounted, used, cleanedUp };
 };
 
 describe('<OverdriveLiteProvider />', () => {
@@ -268,14 +269,12 @@ describe('<OverdriveLiteProvider />', () => {
 		render(
 			<OverdriveLiteProvider colorOverrideStyles={styles}>
 				<Portal>
-					<span data-testid="portal-child" />
+					<span>Portalled</span>
 				</Portal>
 			</OverdriveLiteProvider>,
 		);
 
-		const wrapper = document.body.querySelector(
-			'[data-testid="portal-child"]',
-		)?.parentElement;
+		const wrapper = screen.getByText('Portalled').parentElement;
 
 		expect(wrapper).toHaveClass(baseTheme.themeRef);
 		expect(wrapper?.getAttribute('style')).toContain(
