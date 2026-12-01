@@ -50,6 +50,8 @@ describe('<ProgressBar />', () => {
 		const { getByRole } = render(
 			<ProgressBar value={Number.NaN} aria-label="Size unknown" />,
 		);
-		expect(getByRole('progressbar')).not.toHaveAttribute('aria-valuenow');
+		const bar = getByRole('progressbar');
+		expect(bar).not.toHaveAttribute('aria-valuenow');
+		expect(bar.firstElementChild).toHaveStyle({ width: '0%' });
 	});
 });

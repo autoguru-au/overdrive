@@ -45,8 +45,9 @@ interface BarListArgs extends ProgressBarGroupProps {
 
 /**
  * The bar list with a data table alternative. The bars show the shape of the
- * data at a glance; the table, behind a native disclosure, gives the same
- * numbers with row and column headers for screen reader and keyboard users.
+ * data at a glance; the table, behind a native disclosure that starts closed,
+ * gives the same numbers with row and column headers for screen reader and
+ * keyboard users.
  * Format the values with `Intl.NumberFormat` and pass them as `suffixLabels`.
  */
 const BarListWithTable = ({
@@ -61,67 +62,92 @@ const BarListWithTable = ({
 	const valueLabels = group.suffixLabels ?? [];
 
 	return (
-		<FlexStack gap="4">
-			<Box
-				as="figure"
-				display="flex"
-				flexDirection="column"
-				gap="3"
-				margin="none"
-				aria-labelledby={captionId}
-			>
-				<Box as="figcaption" id={captionId}>
-					<Text weight="bold">{caption}</Text>
+		<Box maxWidth="small">
+			<FlexStack gap="4">
+				<Box
+					as="figure"
+					display="flex"
+					flexDirection="column"
+					gap="3"
+					margin="none"
+					aria-labelledby={captionId}
+				>
+					<Box as="figcaption" id={captionId}>
+						<Text weight="bold" color="primary">
+							{caption}
+						</Text>
+					</Box>
+					<ProgressBarGroup {...group} />
 				</Box>
-				<ProgressBarGroup {...group} />
-			</Box>
-			<Box as="details">
-				<summary>
-					<Text>{tableToggleLabel}</Text>
-				</summary>
-				<Box as="table" marginTop="2">
-					<caption>
-						<VisuallyHidden>{caption}</VisuallyHidden>
-					</caption>
-					<thead>
-						<tr>
-							<Box
-								as="th"
-								scope="col"
-								textAlign="left"
-								paddingRight="4"
-							>
-								<Text size="3" weight="bold">
-									{labelHeader}
-								</Text>
-							</Box>
-							<Box as="th" scope="col" textAlign="right">
-								<Text size="3" weight="bold">
-									{valueHeader}
-								</Text>
-							</Box>
-						</tr>
-					</thead>
-					<tbody>
-						{rowLabels.map((rowLabel, idx) => (
-							<tr key={rowLabel}>
+				<Box as="details" color="soft">
+					<summary>
+						<Text
+							size="3"
+							color="soft"
+							display="inline-block"
+							paddingY="2"
+						>
+							{tableToggleLabel}
+						</Text>
+					</summary>
+					<Box as="table" marginTop="1">
+						<caption>
+							<VisuallyHidden>{caption}</VisuallyHidden>
+						</caption>
+						<thead>
+							<tr>
 								<Box
 									as="th"
-									scope="row"
+									scope="col"
 									textAlign="left"
-									paddingRight="4"
+									paddingRight="6"
+									paddingBottom="1"
 								>
-									<Text size="3">{rowLabel}</Text>
+									<Text
+										size="2"
+										weight="semiBold"
+										color="soft"
+									>
+										{labelHeader}
+									</Text>
 								</Box>
-								<Box as="td" textAlign="right">
-									<Text size="3">{valueLabels[idx]}</Text>
+								<Box
+									as="th"
+									scope="col"
+									textAlign="right"
+									paddingBottom="1"
+								>
+									<Text
+										size="2"
+										weight="semiBold"
+										color="soft"
+									>
+										{valueHeader}
+									</Text>
 								</Box>
 							</tr>
-						))}
-					</tbody>
+						</thead>
+						<tbody>
+							{rowLabels.map((rowLabel, idx) => (
+								<tr key={rowLabel}>
+									<Box
+										as="th"
+										scope="row"
+										textAlign="left"
+										paddingRight="6"
+									>
+										<Text size="3">{rowLabel}</Text>
+									</Box>
+									<Box as="td" textAlign="right">
+										<Text size="3">{valueLabels[idx]}</Text>
+									</Box>
+								</tr>
+							))}
+						</tbody>
+					</Box>
 				</Box>
-			</Box>
-		</FlexStack>
+			</FlexStack>
+		</Box>
 	);
 };
 
@@ -129,7 +155,7 @@ export const BarListWithTableAlternative: StoryObj<typeof BarListWithTable> = {
 	tags: ['test', 'skip-themes'],
 	args: {
 		caption: 'Reviews by rating',
-		tableToggleLabel: 'Show as a table',
+		tableToggleLabel: 'Reviews by rating as a table',
 		labelHeader: 'Rating',
 		valueHeader: 'Reviews',
 		values,
@@ -155,11 +181,31 @@ export const BarListWithTableAlternative: StoryObj<typeof BarListWithTable> = {
 				await expect(canvas.getAllByRole('table')[0]).not.toBeVisible();
 			},
 		);
+	},
+};
+
+/**
+ * The same story with the disclosure opened, to check that it takes focus and
+ * to check the table it holds. The disclosure is the browser's own, so it
+ * keeps the browser's focus ring.
+ */
+export const TableAlternativeOpen: StoryObj<typeof BarListWithTable> = {
+	...BarListWithTableAlternative,
+	tags: ['test', '!autodocs', 'skip-themes'],
+	play: async ({ args, canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		const disclosure = canvas
+			.getAllByText(args.tableToggleLabel)[0]
+			.closest('summary') as HTMLElement;
+
+		await step('the disclosure takes keyboard focus', async () => {
+			disclosure.focus();
+			await expect(disclosure).toHaveFocus();
+		});
 
 		await step('opening the disclosure shows the table', async () => {
-			await userEvent.click(
-				canvas.getAllByText(args.tableToggleLabel)[0],
-			);
+			await userEvent.click(disclosure);
 			const table = canvas.getAllByRole('table', {
 				name: args.caption,
 			})[0];

@@ -28,7 +28,10 @@ export interface ProgressBarProps extends TestIdProp {
 	/**
 	 * The accessible name of the bar. Passing it, or `aria-labelledby`, exposes
 	 * the bar as `role="progressbar"` with its value as a whole percent.
-	 * Without either, the bar stays decorative, as before.
+	 * Without either, the bar stays decorative, as before. A labelled bar
+	 * whose `value` is `NaN` has no known value: it reports none and shows
+	 * an empty track. An empty track looks the same as a bar that has not
+	 * started, so say what is happening in visible text beside it.
 	 */
 	'aria-label'?: string;
 	/**
@@ -66,6 +69,9 @@ export const ProgressBar: FunctionComponent<ProgressBarProps> = ({
 	testId,
 }) => {
 	const isLabelled = Boolean(ariaLabel || ariaLabelledBy);
+	// A labelled bar with no known value reports no `aria-valuenow`, so it
+	// shows an empty track to match. An unlabelled bar is left as it was.
+	const fill = isLabelled && Number.isNaN(value) ? 0 : clamp(value, 0, 1);
 
 	return (
 		<Box
@@ -88,7 +94,7 @@ export const ProgressBar: FunctionComponent<ProgressBarProps> = ({
 				backgroundColor={backgroundColorMap[colour]}
 				className={[styles.bar, styles.container]}
 				style={{
-					width: `${clamp(value, 0, 1) * 100}%`,
+					width: `${fill * 100}%`,
 				}}
 			/>
 		</Box>
