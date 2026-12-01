@@ -383,7 +383,7 @@ export const InteractionTest: Story = {
 		});
 
 		await step('refuses, as a type, a badge without a label', () => {
-			// Checked by `tsc` under `yarn lint`: each line marked as an
+			// Checked by `tsc` under `bun run lint`: each line marked as an
 			// expected error stops compiling if the type ever lets it through.
 			const accepted = [
 				propsOf({ status: 'active', label: COPY.active }),
@@ -486,7 +486,7 @@ StateStepper.displayName = 'StateStepper';
  * width follows its copy: with the same words it is the same box in every
  * status.
  *
- * It runs under `yarn test:a11y` (`--project=storybook`, real Chromium).
+ * It runs under `bun run test:a11y` (`--project=storybook`, real Chromium).
  * jsdom has neither layout nor stylesheets, so no unit test can reach this.
  */
 export const ZeroLayoutShift: Story = {
