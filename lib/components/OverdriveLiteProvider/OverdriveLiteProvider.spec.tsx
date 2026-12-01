@@ -2,15 +2,26 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import type * as TestingLibrary from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import React, { type ReactNode } from 'react';
 import { useLocale } from 'react-aria';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi,
+} from 'vitest';
 
+import { useMedia } from '../../hooks/useMedia/useMedia';
 import baseTheme from '../../themes/base';
 import flatRedTheme from '../../themes/flat_red';
 import { overdriveTokens } from '../../themes/theme.css';
 import { Alert } from '../Alert';
+import { AutoSuggest } from '../AutoSuggest';
 import { Badge } from '../Badge';
 import { Box } from '../Box';
 import { Button } from '../Button';
@@ -25,6 +36,7 @@ import {
 	type ProviderProps,
 	useRuntimeTokens,
 } from '../OverdriveProvider';
+import { PopoverTrigger } from '../Popover/PopoverTrigger';
 import { Portal } from '../Portal';
 import { Switch } from '../Switch';
 import { Text } from '../Text';
@@ -34,9 +46,9 @@ import { OverdriveLiteProvider } from './OverdriveLiteProvider';
 
 // The suite's setup wraps `render` in an OverdriveProvider; these tests need
 // each provider on its own.
-const { render, cleanup } = await vi.importActual<typeof TestingLibrary>(
-	'@testing-library/react',
-);
+const { act, cleanup, render, screen } = await vi.importActual<
+	typeof TestingLibrary
+>('@testing-library/react');
 
 afterEach(() => {
 	cleanup();
@@ -73,6 +85,44 @@ const Fixture = () => (
 );
 
 const markup = (ui: ReactNode) => renderToStaticMarkup(<>{ui}</>);
+
+/*
+ * React, React Aria and Overdrive's `useId` each number ids from a
+ * process-wide counter, so the same tree mounted twice gets different
+ * numbers. Renumber them in order of first appearance.
+ */
+const normaliseIds = (html: string) => {
+	const seen = new Map<string, string>();
+	return html.replaceAll(
+		/_r_[\da-z]+_|react-aria(?:-description-|\d*-)\d+|\bod-\d+/g,
+		(id) => {
+			if (!seen.has(id)) seen.set(id, `id${seen.size}`);
+			return seen.get(id)!;
+		},
+	);
+};
+
+const settle = () =>
+	act(async () => {
+		await new Promise((resolve) => setTimeout(resolve, 50));
+	});
+
+const bodyAfterUse = async (ui: ReactNode) => {
+	const user = userEvent.setup();
+	render(ui);
+	await settle();
+	const mounted = normaliseIds(document.body.outerHTML);
+
+	await user.type(screen.getByRole('combobox').querySelector('input')!, 'a');
+	await settle();
+	await user.click(screen.getByRole('button', { name: 'Open popover' }));
+	await settle();
+	const used = normaliseIds(document.body.outerHTML);
+
+	// `unmount` would leave the empty container in the body.
+	cleanup();
+	return { mounted, used };
+};
 
 describe('<OverdriveLiteProvider />', () => {
 	describe('renders components exactly as <OverdriveProvider> does', () => {
@@ -241,6 +291,114 @@ describe('<OverdriveLiteProvider />', () => {
 
 		render(<OverdriveLiteProvider noBodyLevelTheming />);
 		expect(document.body).not.toHaveClass(baseTheme.themeRef);
+	});
+});
+
+/*
+ * The server-render checks above cannot see effects, portals or anything a
+ * component reads from the contexts after it mounts. These mount the same tree
+ * in jsdom under each provider, interact with it, and compare the whole body.
+ */
+describe('<OverdriveLiteProvider /> in the browser', () => {
+	const MediaProbe = () => {
+		const matches = useMedia(['mobile', 'tablet', 'desktop']);
+		return <span data-media={matches.join(',')} />;
+	};
+
+	const ClientFixture = () => (
+		<>
+			<Fixture />
+			<MediaProbe />
+			<Portal>
+				<span>In a portal</span>
+			</Portal>
+			<PopoverTrigger content="Popover content">
+				Open popover
+			</PopoverTrigger>
+			<AutoSuggest
+				name="suggest"
+				placeholder="Search"
+				value={null}
+				suggestions={[
+					{ text: 'Alpha', payload: 1 },
+					{ text: 'Beta', payload: 2 },
+				]}
+				onChange={() => {}}
+			/>
+		</>
+	);
+
+	beforeAll(async () => {
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: query === '(min-width: 0px)',
+			media: query,
+			addEventListener: () => {},
+			removeEventListener: () => {},
+		}));
+		/*
+		 * Overdrive's `useId` gives ids to the first tree mounted in a file one
+		 * layout effect late (its server hand-off flag). A component that needs
+		 * its id on first render, an inline AutoSuggest for one, then sets
+		 * `aria-owns` after its other attributes, so attribute order differs
+		 * between the first mount and the next whichever provider is used.
+		 * Mount once before comparing.
+		 */
+		await bodyAfterUse(
+			<OverdriveProvider>
+				<ClientFixture />
+			</OverdriveProvider>,
+		);
+	});
+
+	afterAll(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('with the base theme', async () => {
+		const full = await bodyAfterUse(
+			<OverdriveProvider>
+				<ClientFixture />
+			</OverdriveProvider>,
+		);
+		const lite = await bodyAfterUse(
+			<OverdriveLiteProvider>
+				<ClientFixture />
+			</OverdriveLiteProvider>,
+		);
+
+		expect(full.used).toContain('Popover content');
+		expect(full.used).toContain('In a portal');
+		expect(full.used).toContain('aria-label="Alpha"');
+		expect(full.used).toContain('data-media="true,false,false"');
+		expect(lite).toEqual(full);
+	});
+
+	it('with brand colours on another theme and a locale', async () => {
+		const full = await bodyAfterUse(
+			<OverdriveProvider
+				theme={flatRedTheme}
+				colorOverrides={brand}
+				locale="de-DE"
+			>
+				<ClientFixture />
+			</OverdriveProvider>,
+		);
+		const lite = await bodyAfterUse(
+			<OverdriveLiteProvider
+				theme={flatRedTheme}
+				colorOverrideStyles={makeColorOverrideStyles(
+					brand,
+					flatRedTheme.tokens,
+				)}
+				locale="de-DE"
+			>
+				<ClientFixture />
+			</OverdriveLiteProvider>,
+		);
+
+		expect(full.used).toContain(`class="${flatRedTheme.themeRef}"`);
+		expect(full.used).toContain('--od-color-brand-solid: #6d39a8');
+		expect(lite).toEqual(full);
 	});
 });
 
