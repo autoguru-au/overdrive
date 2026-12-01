@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import React from 'react';
+import React, { useState } from 'react';
 import {
 	expect,
 	fireEvent,
@@ -9,7 +9,10 @@ import {
 	within,
 } from 'storybook/test';
 
-import { FlexInline } from '../Flex/FlexInline';
+import { Alert } from '../Alert/Alert';
+import { Box } from '../Box/Box';
+import { Stack } from '../Stack/Stack';
+import { Text } from '../Text/Text';
 
 import { COPIED_STATE_DURATION, CopyButton } from './CopyButton';
 
@@ -20,13 +23,25 @@ anything around it.
 - **No built-in text.** \`label\` and \`copiedLabel\` are required and arrive
   translated. Say what is copied — "Copy API key", not a bare "Copy" — so
   several copy buttons on one page can be told apart.
+- **Two variants.** \`icon\` is an icon-only button for a place beside a value.
+  Its label is its accessible name and shows in a tooltip on hover and
+  keyboard focus. \`text\` shows the label beside the icon, for a button that
+  stands on its own.
 - **One box, two states.** The \`icon\` variant swaps the icon inside a fixed
   square. The \`text\` variant reserves the width of the longer of its two
-  labels, so the button is the same size before and after. A label never
-  wraps: where there is no room for it, it truncates.
-- **Announced, not just shown.** The confirmation goes through a polite live
-  region that is always mounted. The button reverts after two seconds and stays
-  pressable throughout.
+  labels, so the button is the same size before and after. Keep
+  \`copiedLabel\` short, and no longer than \`label\`, so the button at rest
+  is no wider than its label needs.
+- **A label shows in full.** It never wraps. In a container too narrow for it,
+  it ends in an ellipsis and shows in full in a tooltip. Where there is no
+  room for a label at all, use the \`icon\` variant.
+- **Confirmed three ways.** The icon becomes a green tick in a circle, \`copiedLabel\` shows
+  in the tooltip or in place of the label, and the confirmation goes through a
+  polite live region that is always mounted. The button reverts after two
+  seconds and stays pressable throughout.
+- **With or without a border.** An \`icon\` button has no border, so it can sit
+  at the end of a row beside the value it copies. Pass \`minimal={false}\`
+  where it stands beside a field, as \`CopyField\` does.
 - **Failure is yours to surface.** A denied or unavailable clipboard calls
   \`onCopy(false)\`; raise a toast or an alert with your own message. Writing
   needs a secure context (\`https:\` or \`localhost\`).
@@ -34,6 +49,9 @@ anything around it.
 
 const INLINE_RADIO = 'inline-radio';
 const COPIED_ATTRIBUTE = 'data-copied';
+const TOOLTIP = 'tooltip';
+const FAILED_MESSAGE =
+	'The link could not be copied. Select it and copy it yourself.';
 
 const VALUE = 'example-copy-value-1234';
 
@@ -91,7 +109,7 @@ const boxOf = (element: Element) => {
 };
 
 const meta = {
-	title: 'Components/CopyButton',
+	title: 'Components/Copy Button',
 	component: CopyButton,
 	tags: ['new'],
 	parameters: {
@@ -114,6 +132,7 @@ const meta = {
 			control: INLINE_RADIO,
 			options: ['small', 'medium'],
 		},
+		minimal: { control: 'boolean' },
 	},
 } satisfies Meta<typeof CopyButton>;
 
@@ -169,39 +188,137 @@ const holdRevertTimers = (count: number) => {
 };
 
 /**
- * The default `icon` variant: an icon-only button in a fixed square, named by
- * `label` for assistive technology.
+ * Room around the buttons for a tooltip, which opens over its button where
+ * there is space for it.
+ */
+const withRoomForTooltip: NonNullable<Story['decorators']> = [
+	(Story) => (
+		<Box paddingTop="9" paddingX="5">
+			<Story />
+		</Box>
+	),
+];
+
+/** Story-only: buttons in a row, centred on one another. */
+const Row = ({ children }: { children: React.ReactNode }) => (
+	<Box alignItems="center" display="flex" flexWrap="wrap" gap="4">
+		{children}
+	</Box>
+);
+
+/**
+ * The default `icon` variant, with the required props only: an icon-only
+ * button in a fixed square, named by `label` for assistive technology and in
+ * its tooltip.
  */
 export const Standard: Story = {};
+
+/** Story-only: reference values of the kind a copy button sits beside. */
+const DETAILS = [
+	{ name: 'Fleet ID', value: 'FLT-204-881' },
+	{ name: 'Account number', value: '4410 2298 0031' },
+	{ name: 'Booking reference', value: 'BK-2026-11-30-000482' },
+	{ name: 'Share link', value: 'fleet.example.com/r/8f3b2c1d' },
+];
+
+/**
+ * Where it is met most: an `icon` button at the end of each row of a list of
+ * reference values. The button has no border, so a column of them does not
+ * weigh on the list, and each one says in its name what it copies.
+ */
+export const BesideAValue: Story = {
+	args: { size: 'small' },
+	render: (args) => (
+		<Box
+			backgroundColor="default"
+			borderColor="default"
+			borderRadius="md"
+			borderStyle="solid"
+			borderWidth="1"
+			maxWidth="small"
+		>
+			<Stack dividers space="none">
+				{DETAILS.map(({ name, value }) => (
+					<Box
+						key={name}
+						alignItems="center"
+						display="flex"
+						gap="3"
+						justifyContent="spaceBetween"
+						paddingLeft="5"
+						paddingRight="2"
+						paddingY="2"
+					>
+						<Stack space="none">
+							<Text color="secondary" size="2">
+								{name}
+							</Text>
+							<Text breakWord color="primary" size="3">
+								{value}
+							</Text>
+						</Stack>
+						<CopyButton
+							{...args}
+							label={`Copy ${name.toLowerCase()}`}
+							value={value}
+						/>
+					</Box>
+				))}
+			</Stack>
+		</Box>
+	),
+};
 
 /**
  * The `text` variant shows `label` beside the icon, and `copiedLabel` in its
  * place once the copy succeeds.
  */
-export const Text: Story = {
+export const TextVariant: Story = {
 	args: { variant: 'text', label: 'Copy link' },
+};
+
+/**
+ * With and without a border. An `icon` button has none unless `minimal` is
+ * `false`; a `text` button has one unless `minimal` is `true`.
+ */
+export const WithAndWithoutBorder: Story = {
+	render: (args) => (
+		<Row>
+			<CopyButton {...args} />
+			<CopyButton {...args} minimal={false} />
+			<CopyButton {...args} variant="text" />
+			<CopyButton {...args} minimal variant="text" />
+		</Row>
+	),
 };
 
 /** Both variants at both sizes. */
 export const Sizes: Story = {
 	render: (args) => (
-		<FlexInline align="center" gap="4">
+		<Row>
 			<CopyButton {...args} size="small" />
 			<CopyButton {...args} size="medium" />
 			<CopyButton {...args} size="small" variant="text" />
 			<CopyButton {...args} size="medium" variant="text" />
-		</FlexInline>
+		</Row>
 	),
 };
 
 /**
- * After a successful copy the icon becomes a tick, the `text` variant shows
- * `copiedLabel`, and the confirmation is announced. The button reverts after
- * two seconds; this story presses every button and holds that first revert, so
+ * After a successful copy the icon becomes a green tick in a circle, the `icon` variant
+ * shows `copiedLabel` in its tooltip, the `text` variant shows it in place of
+ * its label, and the confirmation is announced. The button reverts after two
+ * seconds; this story presses both buttons and holds that first revert, so
  * the state stays on show. Press a button again to see it revert.
  */
 export const Copied: Story = {
-	...Sizes,
+	decorators: withRoomForTooltip,
+	render: (args) => (
+		<Row>
+			<CopyButton {...args} />
+			<CopyButton {...args} label="Copy link" variant="text" />
+		</Row>
+	),
 	play: withClipboard(writeText, async ({ canvasElement }) => {
 		const buttons = within(canvasElement).getAllByRole('button');
 		const revertTimers = holdRevertTimers(buttons.length);
@@ -226,48 +343,140 @@ export const Copied: Story = {
 };
 
 /**
- * When the clipboard refuses the write, the button stays as it was and calls
- * `onCopy(false)`. The message is the caller's to show — a toast, usually.
+ * Keyboard focus on the `icon` variant: the focus ring, and the tooltip that
+ * shows the button's name to someone who cannot hover.
  */
-export const Failed: Story = {
+export const Focused: Story = {
+	decorators: withRoomForTooltip,
+	play: async ({ args, canvasElement }) => {
+		const button = within(canvasElement).getAllByRole('button')[0];
+
+		await userEvent.tab();
+		await expect(button).toHaveFocus();
+
+		const tooltips = await within(
+			canvasElement.ownerDocument.body,
+		).findAllByRole(TOOLTIP);
+		await expect(tooltips[0]).toHaveTextContent(args.label);
+	},
+};
+
+/**
+ * A label too long for its container ends in an ellipsis, and shows in full in
+ * a tooltip on hover and keyboard focus. Here the button is held to a narrow
+ * column and focused.
+ */
+export const TruncatedLabel: Story = {
+	args: {
+		variant: 'text',
+		label: 'Copy the public share link for this report',
+	},
+	decorators: [
+		(Story) => (
+			<Box paddingTop="9">
+				{/* Story-only: a column too narrow for the label. */}
+				<div style={{ maxInlineSize: '15rem' }}>
+					<Story />
+				</div>
+			</Box>
+		),
+	],
+	play: async ({ args, canvasElement }) => {
+		const button = within(canvasElement).getAllByRole('button')[0];
+
+		await userEvent.tab();
+		await expect(button).toHaveFocus();
+
+		const tooltips = await within(
+			canvasElement.ownerDocument.body,
+		).findAllByRole(TOOLTIP);
+		await expect(tooltips[0]).toHaveTextContent(args.label);
+	},
+};
+
+/**
+ * When the clipboard refuses the write, the button stays as it was and calls
+ * `onCopy(false)`. The message is the caller's to show: here the story raises
+ * an `Alert` of its own. On this page the write succeeds, so there is nothing
+ * to see unless the browser blocks the clipboard.
+ */
+export const ReportingAFailedCopy: Story = {
 	args: { variant: 'text', label: 'Copy link' },
-	// Looks the same as `Text`: nothing new to snapshot.
-	parameters: { chromatic: { disableSnapshot: true } },
+	render: function FailedCopy(args) {
+		const [hasFailed, setHasFailed] = useState(false);
+
+		return (
+			<Box maxWidth="small">
+				<Stack space="3">
+					<CopyButton
+						{...args}
+						onCopy={(ok) => {
+							setHasFailed(!ok);
+							args.onCopy?.(ok);
+						}}
+					/>
+					{hasFailed ? (
+						<Alert inline intent="danger">
+							{FAILED_MESSAGE}
+						</Alert>
+					) : null}
+				</Stack>
+			</Box>
+		);
+	},
 	play: withClipboard(rejectedWriteText, async ({ args, canvasElement }) => {
 		const canvas = within(canvasElement);
 		const button = canvas.getAllByRole('button')[0];
 
-		await userEvent.click(button);
+		// fireEvent, so the snapshot draws no focus ring.
+		fireEvent.click(button);
 
 		await waitFor(() => expect(args.onCopy).toHaveBeenCalledWith(false));
 		await expect(rootOf(button)).not.toHaveAttribute(COPIED_ATTRIBUTE);
 		await expect(canvas.getAllByRole('status')[0]).toBeEmptyDOMElement();
+
+		const messages = await canvas.findAllByText(FAILED_MESSAGE);
+		await expect(messages[0]).toBeVisible();
 	}),
 };
 
 /**
- * German labels: the idle label is the longer of the two, so it sets the
- * width. The label never wraps; in a column too narrow for it — the narrow
- * Chromatic viewport — the button narrows to fit and the label truncates.
+ * German labels, which run long. The label never wraps; in a column too
+ * narrow for it — the narrow Chromatic viewport — the button narrows to fit
+ * and the label ends in an ellipsis. The confirmation is short, so it shows
+ * in full wherever the label has room for a few words.
  */
-export const LongCopyGerman: Story = {
+export const LongCopyInGerman: Story = {
 	args: {
 		variant: 'text',
 		label: 'In die Zwischenablage kopieren',
-		copiedLabel: 'In die Zwischenablage kopiert',
+		copiedLabel: 'Kopiert',
+	},
+};
+
+/** Japanese labels: the two are of a length, so the button fits both. */
+export const LongCopyInJapanese: Story = {
+	args: {
+		variant: 'text',
+		label: '共有リンクをコピー',
+		copiedLabel: 'コピーしました',
 	},
 };
 
 /**
- * Japanese labels: here the copied label is the longer of the two, and the
- * button reserves its width from the start.
+ * Arabic, set right to left. The icon leads from the right and the label
+ * follows it.
  */
-export const LongCopyJapanese: Story = {
-	args: {
-		variant: 'text',
-		label: 'リンクをコピー',
-		copiedLabel: 'クリップボードにコピーしました',
-	},
+export const RightToLeft: Story = {
+	args: { label: 'نسخ الرابط', copiedLabel: 'تم النسخ' },
+	render: (args) => (
+		<div dir="rtl">
+			<Row>
+				<CopyButton {...args} />
+				<CopyButton {...args} variant="text" />
+			</Row>
+		</div>
+	),
 };
 
 /**
@@ -282,12 +491,13 @@ export const ZeroLayoutShift: Story = {
 		copiedLabel: 'Copied to clipboard',
 	},
 	render: (args) => (
-		<FlexInline align="center" gap="4">
+		<Row>
 			<CopyButton {...args} variant="icon" />
 			<CopyButton {...args} variant="text" />
 			<CopyButton {...args} size="small" variant="text" />
-		</FlexInline>
+		</Row>
 	),
+	decorators: withRoomForTooltip,
 	tags: ['!autodocs', 'skip-themes'],
 	// A test, not a look: the play function copies and reverts, so a
 	// snapshot would catch it mid-run.
@@ -401,8 +611,9 @@ export const InteractionTest: Story = {
 			);
 			await expect(button).toHaveAccessibleName(args.copiedLabel);
 			await expect(rootOf(button)).toHaveAttribute(COPIED_ATTRIBUTE);
-			await expect(copiedLabel).toBeVisible();
-			await expect(idleLabel).not.toBeVisible();
+			// The two states cross-fade, so the swap takes a moment.
+			await waitFor(() => expect(copiedLabel).toBeVisible());
+			await waitFor(() => expect(idleLabel).not.toBeVisible());
 		});
 
 		await step('stays focused and pressable while confirming', async () => {
@@ -420,8 +631,8 @@ export const InteractionTest: Story = {
 			);
 			await expect(status).toBeEmptyDOMElement();
 			await expect(rootOf(button)).not.toHaveAttribute(COPIED_ATTRIBUTE);
-			await expect(idleLabel).toBeVisible();
-			await expect(copiedLabel).not.toBeVisible();
+			await waitFor(() => expect(idleLabel).toBeVisible());
+			await waitFor(() => expect(copiedLabel).not.toBeVisible());
 		});
 	}),
 };

@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { OverdriveProvider } from '../OverdriveProvider/OverdriveProvider';
+
 import { COPIED_STATE_DURATION, CopyButton } from './CopyButton';
 
 /**
@@ -26,6 +28,7 @@ const LABEL = 'Copy API key';
 const COPIED_LABEL = 'Copied';
 const COPIED_ATTRIBUTE = 'data-copied';
 const ARIA_HIDDEN = 'aria-hidden';
+const TOOLTIP = 'tooltip';
 
 const setClipboard = (clipboard: unknown) =>
 	Object.defineProperty(navigator, 'clipboard', {
@@ -101,13 +104,20 @@ describe('<CopyButton />', () => {
 			const { CopyButton: ServerCopyButton } = await import(
 				'./CopyButton'
 			);
+			// The icon variant holds a tooltip, and a tooltip is drawn in a
+			// portal, which needs the provider as every Overdrive portal does.
+			const { OverdriveProvider: ServerProvider } = await import(
+				'../OverdriveProvider/OverdriveProvider'
+			);
 
 			const html = renderToString(
-				<ServerCopyButton
-					value={VALUE}
-					label={LABEL}
-					copiedLabel={COPIED_LABEL}
-				/>,
+				<ServerProvider>
+					<ServerCopyButton
+						value={VALUE}
+						label={LABEL}
+						copiedLabel={COPIED_LABEL}
+					/>
+				</ServerProvider>,
 			);
 
 			expect(html).toContain('data-od-component="copy-button"');
@@ -523,11 +533,13 @@ describe('<CopyButton />', () => {
 			observer.observe(container, { childList: true, subtree: true });
 
 			root.render(
-				<CopyButton
-					value={VALUE}
-					label={LABEL}
-					copiedLabel={COPIED_LABEL}
-				/>,
+				<OverdriveProvider>
+					<CopyButton
+						value={VALUE}
+						label={LABEL}
+						copiedLabel={COPIED_LABEL}
+					/>
+				</OverdriveProvider>,
 			);
 
 			try {
@@ -578,6 +590,87 @@ describe('<CopyButton />', () => {
 
 			expect(onCopy).toHaveBeenCalledExactlyOnceWith(true);
 			expect(vi.getTimerCount()).toBe(0);
+		});
+	});
+
+	describe('the tooltip of the icon variant', () => {
+		beforeEach(() => {
+			vi.useFakeTimers();
+		});
+
+		it('shows the name while the button is focused, and not as a description', () => {
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			expect(screen.queryByRole(TOOLTIP)).not.toBeInTheDocument();
+
+			fireEvent.focus(button);
+			expect(screen.getByRole(TOOLTIP)).toHaveTextContent(LABEL);
+			// The tooltip repeats the name, so it must not be read twice.
+			expect(button).not.toHaveAttribute('aria-describedby');
+
+			fireEvent.blur(button);
+			expect(screen.queryByRole(TOOLTIP)).not.toBeInTheDocument();
+		});
+
+		it('shows the confirmation while it is on show, pointed at or not', async () => {
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			// Pressed without hover or focus, as a tap in Safari is.
+			await press(button);
+			expect(screen.getByRole(TOOLTIP)).toHaveTextContent(COPIED_LABEL);
+
+			advance(COPIED_STATE_DURATION);
+			expect(screen.queryByRole(TOOLTIP)).not.toBeInTheDocument();
+		});
+
+		it('goes back to the name when the confirmation ends under focus', async () => {
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			fireEvent.focus(button);
+			await press(button);
+			expect(screen.getByRole(TOOLTIP)).toHaveTextContent(COPIED_LABEL);
+
+			advance(COPIED_STATE_DURATION);
+			expect(screen.getByRole(TOOLTIP)).toHaveTextContent(LABEL);
+		});
+
+		it('is not drawn for the text variant, whose label is on show', async () => {
+			render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+					variant="text"
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			fireEvent.focus(button);
+			expect(screen.queryByRole(TOOLTIP)).not.toBeInTheDocument();
+
+			await press(button);
+			expect(screen.queryByRole(TOOLTIP)).not.toBeInTheDocument();
 		});
 	});
 

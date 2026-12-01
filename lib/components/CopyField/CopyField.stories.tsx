@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import React, { useState } from 'react';
 import {
 	expect,
 	fireEvent,
@@ -8,7 +9,14 @@ import {
 	within,
 } from 'storybook/test';
 
+import { Alert } from '../Alert/Alert';
+import { Box } from '../Box/Box';
 import { COPIED_STATE_DURATION } from '../CopyButton/CopyButton';
+import { Field } from '../Field/Field';
+import { Heading } from '../Heading/Heading';
+import { Stack } from '../Stack/Stack';
+import { Text } from '../Text/Text';
+import { TextInput } from '../TextInput/TextInput';
 
 import { CopyField } from './CopyField';
 
@@ -16,13 +24,23 @@ const GUIDE = `
 \`CopyField\` is a labelled, read-only value with a copy button — an API key, a
 share link, a reference number.
 
-- **A real input.** The value sits in a read-only \`input\` named by the label,
-  so it can be focused, selected and copied from the keyboard as well as with
-  the button.
+- **One control.** The label, and an optional \`description\`, are drawn by
+  \`Field\`, so they match the form controls around them. The copy button is
+  exactly as tall as the input and has a border of its own, so the two read
+  as a pair.
+- **Read, not typed.** The value sits in a read-only \`input\` named by the
+  label, so it can be focused, selected and copied from the keyboard as well
+  as with the button. The input is tinted, which sets it apart from a field
+  that can be typed in.
+- **Masked for secrets.** \`isMasked\` shows a fixed row of dots, so neither the
+  value nor its length is on show. The button still copies the real value.
 - **No built-in text.** \`label\`, \`copyLabel\` and \`copiedLabel\` arrive
-  translated. Make \`copyLabel\` say what is copied.
-- **One fixed height.** A value too long for the field truncates rather than
-  wraps, and confirming the copy moves nothing.
+  translated. Make \`copyLabel\` say what is copied: it names the button and
+  shows in its tooltip.
+- **One fixed height.** A value too long for the field ends in an ellipsis
+  rather than wrapping, and confirming the copy moves nothing.
+- **Confirmed three ways.** The button's icon becomes a green tick in a circle, its tooltip
+  shows \`copiedLabel\`, and the confirmation is announced.
 - **Failure is yours to surface.** A denied or unavailable clipboard calls
   \`onCopy(false)\`; raise a toast or an alert with your own message.
 `;
@@ -31,6 +49,9 @@ share link, a reference number.
 // name beside a random-looking string as a leaked key.
 const SAMPLE_VALUE = 'example-copy-value-1234';
 const API_KEY_LABEL = 'API key';
+const TOOLTIP = 'tooltip';
+const FAILED_MESSAGE =
+	'The key could not be copied. Allow clipboard access and try again.';
 
 /** Longer than the revert delay, so a `waitFor` outlasts the copied state. */
 const REVERT_TIMEOUT = COPIED_STATE_DURATION * 2;
@@ -81,7 +102,7 @@ const boxOf = (element: Element) => {
 };
 
 const meta = {
-	title: 'Components/CopyField',
+	title: 'Forms & Input Fields/Copy Field',
 	component: CopyField,
 	tags: ['new'],
 	parameters: {
@@ -98,12 +119,33 @@ const meta = {
 	},
 	argTypes: {
 		label: { control: 'text' },
+		description: { control: 'text' },
 	},
+	decorators: [
+		// A field is as wide as its column: here, a form's. The page's
+		// direction is set outside the column, so the column itself moves.
+		(Story, { parameters }) => (
+			<div dir={parameters.direction}>
+				<Box maxWidth="small">
+					<Story />
+				</Box>
+			</div>
+		),
+	],
 } satisfies Meta<typeof CopyField>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+/** Room for the tooltip, which opens over the button where it can. */
+const withRoomForTooltip: NonNullable<Story['decorators']> = [
+	(Story) => (
+		<Box paddingTop="6">
+			<Story />
+		</Box>
+	),
+];
 
 /**
  * Runs a play function against a stubbed clipboard. The stub lasts only as long
@@ -152,6 +194,10 @@ const holdRevertTimers = (count: number) => {
 	};
 };
 
+/**
+ * The required props only: a label, a value, and the two strings the copy
+ * button needs.
+ */
 export const Standard: Story = {
 	args: {
 		label: 'Share link',
@@ -169,39 +215,45 @@ export const Monospace: Story = {
 };
 
 /**
- * `isMasked` hides the value behind the browser's password masking. The copy
- * button still writes the real value, and there is no reveal control.
+ * A short line of help between the label and the field, drawn by `Field` and
+ * read with the input.
  */
-export const Masked: Story = {
-	args: { isMasked: true, isMonospace: true },
-	play: withClipboard(writeText, async ({ args, canvasElement }) => {
-		const canvas = within(canvasElement);
-		// A password input has no `textbox` role: reach it by its label.
-		const input = canvas.getAllByLabelText(API_KEY_LABEL)[0];
-		const status = canvas.getAllByRole('status')[0];
-
-		await expect(input).toHaveAttribute('type', 'password');
-		await expect(input).toHaveAttribute('readonly');
-
-		await userEvent.click(canvas.getAllByRole('button')[0]);
-		await waitFor(() => expect(status).not.toBeEmptyDOMElement());
-		await expect(writeText).toHaveBeenLastCalledWith(args.value);
-
-		// Back at rest before the snapshot.
-		await waitFor(() => expect(status).toBeEmptyDOMElement(), {
-			timeout: REVERT_TIMEOUT,
-		});
-	}),
+export const WithADescription: Story = {
+	args: {
+		label: 'Share link',
+		description: 'Anyone with this link can view the report.',
+		value: 'https://fleet.example.com/r/8f3b2c1d',
+		copyLabel: 'Copy share link',
+	},
 };
 
 /**
- * After a successful copy the button shows a tick and the confirmation is
- * announced. It reverts after two seconds; this story presses the button and
- * holds that first revert, so the state stays on show. Press the button again
- * to see it revert.
+ * `isMasked` shows a fixed row of dots in place of the value, so neither the
+ * value nor its length is on show. The copy button still writes the real
+ * value, and there is no reveal control.
+ */
+export const Masked: Story = {
+	args: { isMasked: true },
+	play: async ({ args, canvasElement }) => {
+		// A password input has no `textbox` role: reach it by its label.
+		const input = within(canvasElement).getAllByLabelText(API_KEY_LABEL)[0];
+
+		await expect(input).toHaveAttribute('type', 'password');
+		await expect(input).toHaveAttribute('readonly');
+		// The value itself is never put in the input.
+		await expect(input).not.toHaveValue(args.value);
+	},
+};
+
+/**
+ * After a successful copy the button shows a green tick in a circle, its tooltip shows
+ * `copiedLabel`, and the confirmation is announced. It reverts after two
+ * seconds; this story presses the button and holds that first revert, so the
+ * state stays on show. Press the button again to see it revert.
  */
 export const Copied: Story = {
 	args: { isMonospace: true },
+	decorators: withRoomForTooltip,
 	play: withClipboard(writeText, async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const buttons = canvas.getAllByRole('button');
@@ -227,11 +279,136 @@ export const Copied: Story = {
 };
 
 /**
- * German copy. In a phone-width column — the narrow Chromatic viewport — the
- * label wraps onto more lines and the value truncates inside the field, which
- * keeps its height.
+ * Keyboard focus on the copy button: the focus ring, and the tooltip that
+ * shows the button's name to someone who cannot hover. The input is the tab
+ * stop before it.
  */
-export const LongCopyGerman: Story = {
+export const Focused: Story = {
+	decorators: withRoomForTooltip,
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const button = canvas.getAllByRole('button')[0];
+
+		await userEvent.tab();
+		await expect(canvas.getAllByRole('textbox')[0]).toHaveFocus();
+		await userEvent.tab();
+		await expect(button).toHaveFocus();
+
+		const tooltips = await within(
+			canvasElement.ownerDocument.body,
+		).findAllByRole(TOOLTIP);
+		await expect(tooltips[0]).toHaveTextContent(args.copyLabel);
+	},
+};
+
+/**
+ * When the clipboard refuses the write, the field stays as it was and calls
+ * `onCopy(false)`. The message is the caller's to show: here the story raises
+ * an `Alert` of its own under the field. On this page the write succeeds, so
+ * there is nothing to see unless the browser blocks the clipboard.
+ */
+export const ReportingAFailedCopy: Story = {
+	render: function FailedCopy(args) {
+		const [hasFailed, setHasFailed] = useState(false);
+
+		return (
+			<Stack space="3">
+				<CopyField
+					{...args}
+					onCopy={(ok) => {
+						setHasFailed(!ok);
+						args.onCopy?.(ok);
+					}}
+				/>
+				{hasFailed ? (
+					<Alert inline intent="danger">
+						{FAILED_MESSAGE}
+					</Alert>
+				) : null}
+			</Stack>
+		);
+	},
+	play: withClipboard(writeText, async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		writeText.mockRejectedValueOnce(denied());
+		// fireEvent, so the snapshot draws no focus ring and no tooltip.
+		fireEvent.click(canvas.getAllByRole('button')[0]);
+
+		await waitFor(() => expect(args.onCopy).toHaveBeenCalledWith(false));
+		await expect(canvas.getAllByRole('status')[0]).toBeEmptyDOMElement();
+
+		const messages = await canvas.findAllByText(FAILED_MESSAGE);
+		await expect(messages[0]).toBeVisible();
+	}),
+};
+
+/**
+ * Where it is met: a settings panel, among ordinary form controls. The label,
+ * the input and its height are those of the editable field above it, and each
+ * copy button names what it copies.
+ */
+export const InASettingsPanel: Story = {
+	render: (args) => (
+		<Box
+			backgroundColor="default"
+			borderColor="default"
+			borderRadius="md"
+			borderStyle="solid"
+			borderWidth="1"
+			maxWidth="small"
+			padding="5"
+		>
+			<Stack space="5">
+				<Stack space="1">
+					<Heading as="h2" size="4">
+						API access
+					</Heading>
+					<Text as="p" color="secondary" size="3">
+						Use these details to connect your booking system.
+					</Text>
+				</Stack>
+				<Field htmlFor="integration-name" label="Integration name">
+					<TextInput
+						id="integration-name"
+						name="integrationName"
+						notch={false}
+						placeholder=""
+						value="Workshop bookings"
+						onChange={() => {}}
+					/>
+				</Field>
+				<CopyField
+					{...args}
+					copyLabel="Copy account ID"
+					isMonospace
+					label="Account ID"
+					value="acct-204-881-0031"
+				/>
+				<CopyField
+					{...args}
+					copyLabel="Copy API key"
+					description="Keep it secret. Anyone who has it can make bookings."
+					isMasked
+					label="API key"
+				/>
+				<CopyField
+					{...args}
+					copyLabel="Copy webhook address"
+					label="Webhook address"
+					value="https://fleet.example.com/hooks/bookings/2026/workshop-bookings"
+				/>
+			</Stack>
+		</Box>
+	),
+};
+
+/**
+ * German copy. In a phone-width column — the narrow Chromatic viewport — the
+ * label wraps onto more lines and the value ends in an ellipsis inside the
+ * field, which keeps its height.
+ */
+export const LongCopyInGerman: Story = {
 	args: {
 		label: 'Öffentlicher Freigabelink für den monatlichen Fuhrparkauslastungsbericht',
 		value: 'https://fleet.example.com/de/berichte/2026-11/fuhrparkauslastung?freigabe=8f3b2c1d9e7a4f60',
@@ -242,9 +419,9 @@ export const LongCopyGerman: Story = {
 
 /**
  * Japanese copy. In a phone-width column the label wraps without spaces to
- * break on, and the value truncates inside the field.
+ * break on, and the value ends in an ellipsis inside the field.
  */
-export const LongCopyJapanese: Story = {
+export const LongCopyInJapanese: Story = {
 	args: {
 		label: '月次車両稼働率レポートを社外の関係者と共有するための公開リンク',
 		value: 'https://fleet.example.com/ja/reports/2026-11/utilisation?share=8f3b2c1d9e7a4f60',
@@ -254,14 +431,29 @@ export const LongCopyJapanese: Story = {
 };
 
 /**
+ * Arabic, set right to left. The label starts from the right and the button
+ * sits on the left. The value sets its own direction: a web address still
+ * reads left to right, with its start in view and the ellipsis at its end.
+ */
+export const RightToLeft: Story = {
+	args: {
+		label: 'رابط المشاركة',
+		value: 'https://fleet.example.com/reports/2026-11/utilisation?share=8f3b2c1d9e7a4f60',
+		copyLabel: 'نسخ رابط المشاركة',
+		copiedLabel: 'تم النسخ',
+	},
+	parameters: { direction: 'rtl' },
+};
+
+/**
  * A regression guard, not a usage example. It records the box of the field,
  * its input and its button at rest, copies, and asserts all three are unchanged
  * while the confirmation is on show and again once the button has reverted.
  */
 export const ZeroLayoutShift: Story = {
-	...LongCopyGerman,
+	...LongCopyInGerman,
 	tags: ['!autodocs', 'skip-themes'],
-	// Looks the same as `LongCopyGerman`, and the play function copies and
+	// Looks the same as `LongCopyInGerman`, and the play function copies and
 	// reverts, so a snapshot would add nothing stable.
 	parameters: { chromatic: { disableSnapshot: true } },
 	play: withClipboard(writeText, async ({ args, canvasElement, step }) => {
@@ -368,6 +560,26 @@ export const InteractionTest: Story = {
 			await waitFor(() => expect(status).toBeEmptyDOMElement(), {
 				timeout: REVERT_TIMEOUT,
 			});
+		});
+	}),
+};
+
+/** A regression guard: a masked field copies its real value, not its dots. */
+export const MaskedCopyTest: Story = {
+	args: { isMasked: true },
+	tags: ['!autodocs', 'skip-themes'],
+	// A test, not a look: it looks the same as `Masked`.
+	parameters: { chromatic: { disableSnapshot: true } },
+	play: withClipboard(writeText, async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const status = canvas.getAllByRole('status')[0];
+
+		fireEvent.click(canvas.getAllByRole('button')[0]);
+		await waitFor(() => expect(status).not.toBeEmptyDOMElement());
+		await expect(writeText).toHaveBeenLastCalledWith(args.value);
+
+		await waitFor(() => expect(status).toBeEmptyDOMElement(), {
+			timeout: REVERT_TIMEOUT,
 		});
 	}),
 };
