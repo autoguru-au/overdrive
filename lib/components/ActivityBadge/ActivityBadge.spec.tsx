@@ -30,6 +30,15 @@ describe('<ActivityBadge />', () => {
 		);
 	});
 
+	it('should draw nothing, not a bare dot, when the label is empty', () => {
+		const { container } = render(
+			<ActivityBadge detail="2 minutes ago" label="" status="active" />,
+		);
+
+		expect(badgeIn(container)).not.toBeInTheDocument();
+		expect(screen.queryByText('2 minutes ago')).not.toBeInTheDocument();
+	});
+
 	it('should render the detail after the label', () => {
 		render(
 			<ActivityBadge

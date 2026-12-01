@@ -16,7 +16,7 @@ export type ActivityBadgeStatus = NonNullable<
 /**
  * Label content the type can tell is there: any node except `null`,
  * `undefined` and booleans, which React renders as nothing. An empty string
- * or an empty fragment passes the type and still draws nothing.
+ * passes the type; the badge then draws nothing at all.
  */
 export type ActivityBadgeLabel = Exclude<ReactNode, boolean | null | undefined>;
 
@@ -52,9 +52,9 @@ const draws = (node: ReactNode) =>
  * active, pending or inactive, with the status in words beside it.
  *
  * The dot is never the only signal. The type requires a visible `label`, which
- * is the badge's only name, and the dot beside it is decorative. The type cannot see copy that draws
- * nothing, such as an empty string, which still leaves a bare dot, so make
- * sure the copy is there.
+ * is the badge's only name, and the dot beside it is decorative. The type
+ * cannot see copy that draws nothing, such as an empty string: then the badge
+ * draws nothing at all, never a bare dot, so make sure the copy is there.
  *
  * All copy comes from the caller. The dot holds a fixed box and the text one
  * line, so changing the status moves nothing around the badge.
@@ -77,29 +77,25 @@ export const ActivityBadge: FunctionComponent<ActivityBadgeProps> = ({
 		...dataAttrs({ status }),
 	});
 
+	// A dot with no words beside it would carry the status by colour alone
+	// and have no name, so without a label nothing is drawn at all.
+	if (!hasLabel) return null;
+
 	return (
 		<Component {...componentProps}>
 			<span aria-hidden className={styles.indicator}>
 				<span className={styles.dot({ status })} />
 			</span>
-			{hasLabel || hasDetail ? (
-				<span className={styles.content}>
-					{hasLabel ? (
-						<Text className={styles.text} color="primary" size="3">
-							{label}
-						</Text>
-					) : null}
-					{hasDetail ? (
-						<Text
-							className={styles.text}
-							color="secondary"
-							size="3"
-						>
-							{detail}
-						</Text>
-					) : null}
-				</span>
-			) : null}
+			<span className={styles.content}>
+				<Text className={styles.text} color="primary" size="3">
+					{label}
+				</Text>
+				{hasDetail ? (
+					<Text className={styles.text} color="secondary" size="2">
+						{detail}
+					</Text>
+				) : null}
+			</span>
 		</Component>
 	);
 };

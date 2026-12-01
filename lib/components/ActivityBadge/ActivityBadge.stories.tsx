@@ -2,9 +2,15 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { expect, within } from 'storybook/test';
 
+import { overdriveTokens } from '../../themes/theme.css';
 import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
 import { Stack } from '../Stack/Stack';
+import { Table } from '../Table/Table';
+import { TableCell } from '../Table/TableCell';
+import { TableHeadCell } from '../Table/TableHeadCell';
+import { TableRow } from '../Table/TableRow';
+import { TableRowGroup } from '../Table/TableRowGroup';
 import { Text } from '../Text/Text';
 
 import {
@@ -23,14 +29,21 @@ active, pending or inactive, with the status in words beside it.
 | \`pending\` | Amber | \`color.warning.foreground\` |
 | \`inactive\` | Red | \`color.alert.foreground\` |
 
+## Activity Badge or Badge
+
+Use an activity badge for the live state of a thing, in a status column or
+beside a name: is it running, waiting or stopped. Use \`Badge\` for a
+category or a count that labels content and does not change by itself.
+
 ## Saying the status in words
 
 The dot is never the only signal. Every badge shows its status as text:
 \`label\` is required, and the dot beside it is decorative. The label is the
 badge's only name for assistive technology, which does not see the dot.
 
-The type only sees that a label was passed. An empty string, such as a
-translation that has not loaded, still leaves a bare dot.
+The type only sees that a label was passed. With an empty string, such as a
+translation that has not loaded, the badge draws nothing at all: a dot is
+never shown without its words.
 
 In forced-colours mode every dot is painted like the text, so there the words
 are all there is.
@@ -46,10 +59,18 @@ with \`Intl.RelativeTimeFormat\`.
 
 ## Layout
 
-The dot holds a fixed box, one line of text tall, and sits on the first line
-of the label. The badge sits on the baseline of the text around it. Long copy
+The dot is a saturated core in a soft halo of the same hue. It holds a fixed
+box, one line of text tall, and sits on the first line of the label. The detail
+is set one size smaller than the label, so the status reads first. Long copy
 wraps beside the dot, and the detail drops under the label when the two do not
-fit on a line.
+fit on a line. Nothing is ever cut short.
+
+The badge sits on the baseline of the text beside it. Give it clear space
+from that text, more than the gap between its own dot and label, so the dot
+stays with its label.
+
+The label is body ink, so the badge is made for the page and for light
+surfaces. It is not for a dark surface.
 
 Changing the status never moves the dot or the line. The badge is as wide as
 its copy, so where the label changes with the status, give the badge a place
@@ -69,25 +90,124 @@ const COPY = {
 } as const satisfies Record<ActivityBadgeStatus, string>;
 
 /** A relative time, written the way a caller would write it. */
-const ago = (minutes: number, locale = 'en-AU') =>
-	new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(
-		-minutes,
-		'minute',
+const ago = (
+	amount: number,
+	locale = 'en-AU',
+	unit: Intl.RelativeTimeFormatUnit = 'minute',
+	style: Intl.RelativeTimeFormatStyle = 'long',
+) =>
+	new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style }).format(
+		-amount,
+		unit,
 	);
 
+/** The short form a narrow column wants: "45 min. ago". */
+const agoShort = (amount: number, unit: Intl.RelativeTimeFormatUnit) =>
+	ago(amount, 'en-AU', unit, 'short');
+
 const DETAIL = ago(2);
+
+/** How long ago each of the three statuses changed, in minutes. */
+const DETAIL_AMOUNTS = [2, 12, 45] as const;
+
+const INLINE_LEAD = 'Roadworthy inspection';
+
+/**
+ * A name and the badge that trails it, on one baseline. A story fixture only:
+ * it never ships.
+ */
+const BASELINE_ROW = {
+	alignItems: 'baseline',
+	columnGap: overdriveTokens.space['3'],
+	display: 'flex',
+	flexWrap: 'wrap',
+} as const;
+
+const TABLE_HEADINGS = { vehicle: 'Vehicle', status: 'Status' } as const;
+
+const SHORT_COPY = {
+	active: 'On',
+	pending: 'Due',
+	inactive: 'Off',
+} as const satisfies Record<ActivityBadgeStatus, string>;
+
+/** One word with nowhere to break, and a column far too narrow for it. */
+const UNBREAKABLE_LABEL = 'Kraftfahrzeughaftpflichtversicherung';
+const NARROW_COLUMN = { inlineSize: 152 } as const;
+
+const ARABIC_COPY = {
+	active: 'نشط',
+	pending: 'قيد الانتظار',
+	inactive: 'غير نشط',
+} as const satisfies Record<ActivityBadgeStatus, string>;
+
+/** The surfaces a badge meets besides the page: a tinted row and the subtle status fills. */
+const SURFACES = [
+	{ backgroundColor: 'inactive', status: 'active' },
+	{ backgroundColor: 'successBackgroundSubtle', status: 'active' },
+	{ backgroundColor: 'warningBackgroundSubtle', status: 'pending' },
+	{ backgroundColor: 'alertBackgroundSubtle', status: 'inactive' },
+] as const;
+
+interface Vehicle {
+	name: string;
+	registration: string;
+	status: ActivityBadgeStatus;
+	changed: string;
+}
+
+const VEHICLES: Vehicle[] = [
+	{
+		name: 'Toyota HiLux',
+		registration: '1ABC 234',
+		status: 'active',
+		changed: agoShort(2, 'minute'),
+	},
+	{
+		name: 'Ford Ranger',
+		registration: '1DEF 567',
+		status: 'pending',
+		changed: agoShort(45, 'minute'),
+	},
+	{
+		name: 'Kia Sorento',
+		registration: '1GHI 890',
+		status: 'active',
+		changed: agoShort(3, 'hour'),
+	},
+	{
+		name: 'Nissan Navara',
+		registration: '1JKL 123',
+		status: 'inactive',
+		changed: agoShort(1, 'day'),
+	},
+	{
+		name: 'Volkswagen Amarok',
+		registration: '1MNO 456',
+		status: 'active',
+		changed: agoShort(6, 'day'),
+	},
+	{
+		name: 'Hyundai Staria',
+		registration: '1PQR 789',
+		status: 'pending',
+		changed: agoShort(2, 'week'),
+	},
+];
 
 const GERMAN_LABEL =
 	'Wartet auf die Freigabe der Fahrzeugüberprüfung durch die zuständige Fuhrparkverwaltung';
 const JAPANESE_LABEL =
 	'車両点検の結果について、フリート管理部門の担当者による承認を待っています。承認されるまで、この車両を予約することはできません。';
 
+// Fixtures for the play functions, not usage examples: they stay out of the
+// docs, and they measure the canvas, so they skip the once-per-theme render.
 const TEST_ONLY_TAGS = ['test', '!autodocs', 'skip-themes'];
 
 const ROOT = '[data-od-component="activity-badge"]';
 
 const meta = {
-	title: 'Primitives/Indicators/ActivityBadge',
+	title: 'Content/Activity Badge',
 	component: ActivityBadge,
 	tags: ['new'],
 	args: {
@@ -161,22 +281,6 @@ const DATA_STATUS = 'data-status';
 /** Something is active: a green dot with the status beside it. */
 export const Standard: Story = {};
 
-/** Something is on its way: an amber dot. */
-export const Pending: Story = {
-	args: {
-		status: 'pending',
-		label: COPY.pending,
-	},
-};
-
-/** Something has stopped: a red dot. */
-export const Inactive: Story = {
-	args: {
-		status: 'inactive',
-		label: COPY.inactive,
-	},
-};
-
 /** The three statuses side by side. */
 export const AllStatuses: Story = {
 	render: (args) => (
@@ -195,12 +299,162 @@ export const AllStatuses: Story = {
 
 /**
  * The label with a `detail` after it: here, how long ago the status changed,
- * formatted by the caller with `Intl.RelativeTimeFormat`.
+ * formatted by the caller with `Intl.RelativeTimeFormat`. The detail is
+ * smaller and quieter than the label, so the status reads first.
  */
 export const WithDetail: Story = {
 	args: {
 		detail: DETAIL,
 	},
+	render: (args) => (
+		<Stack space="3">
+			{STATUSES.map((status, index) => (
+				<ActivityBadge
+					{...args}
+					detail={ago(DETAIL_AMOUNTS[index])}
+					key={status}
+					label={COPY[status]}
+					status={status}
+				/>
+			))}
+		</Stack>
+	),
+};
+
+/** The least a badge holds: a dot and a two or three letter word. */
+export const ShortLabel: Story = {
+	render: () => (
+		<Stack space="3">
+			{STATUSES.map((status) => (
+				<ActivityBadge
+					key={status}
+					label={SHORT_COPY[status]}
+					status={status}
+				/>
+			))}
+		</Stack>
+	),
+};
+
+/**
+ * Trailing a name, the way a page header or a list row carries it. The badge
+ * sits on the baseline of the text beside it. Give it clear space from that
+ * text, more than the gap between its own dot and label, so the dot stays
+ * with its label.
+ */
+export const BesideAName: Story = {
+	render: () => (
+		<Stack space="3">
+			<div style={BASELINE_ROW}>
+				<Text color="primary" size="4" weight="bold">
+					{VEHICLES[0].name}
+				</Text>
+				<ActivityBadge label={COPY.active} status="active" />
+			</div>
+			<div style={BASELINE_ROW}>
+				<Text color="secondary" size="3">
+					{INLINE_LEAD}
+				</Text>
+				<ActivityBadge
+					detail={ago(2, 'en-AU', 'day')}
+					label={COPY.pending}
+					status="pending"
+				/>
+			</div>
+		</Stack>
+	),
+};
+
+/**
+ * The densest use: a status column. Every dot holds the same box, so the
+ * labels line up down the column. The name leads in body ink and the time
+ * sits with the row's other small print, so each row reads name, then
+ * status. Keep `detail` for a badge that stands alone.
+ */
+export const InATable: Story = {
+	render: () => (
+		<Table columnTemplate="minmax(0, 1fr) auto" padding="3">
+			<TableRowGroup>
+				<TableRow>
+					<TableHeadCell>{TABLE_HEADINGS.vehicle}</TableHeadCell>
+					<TableHeadCell>{TABLE_HEADINGS.status}</TableHeadCell>
+				</TableRow>
+			</TableRowGroup>
+			<TableRowGroup>
+				{VEHICLES.map(({ name, registration, status, changed }) => (
+					<TableRow key={registration}>
+						<TableCell>
+							<Stack space="none">
+								<Text
+									color="primary"
+									size="3"
+									weight="semiBold"
+								>
+									{name}
+								</Text>
+								<Text color="secondary" size="2">
+									{registration} · {changed}
+								</Text>
+							</Stack>
+						</TableCell>
+						<TableCell>
+							<ActivityBadge
+								label={COPY[status]}
+								status={status}
+							/>
+						</TableCell>
+					</TableRow>
+				))}
+			</TableRowGroup>
+		</Table>
+	),
+};
+
+/**
+ * On a tinted row: a hovered or striped table row, and the subtle success,
+ * warning and alert surfaces. The halo is the dot's own colour thinned, so it
+ * holds on each of them.
+ */
+export const OnTintedSurfaces: Story = {
+	render: () => (
+		<Stack space="2">
+			{SURFACES.map(({ backgroundColor, status }) => (
+				<Box
+					backgroundColor={backgroundColor}
+					borderRadius="md"
+					key={backgroundColor}
+					padding="3"
+				>
+					<ActivityBadge
+						detail={DETAIL}
+						label={COPY[status]}
+						status={status}
+					/>
+				</Box>
+			))}
+		</Stack>
+	),
+};
+
+/**
+ * Right to left. The badge is laid out with logical properties only, so the
+ * dot leads on the right and the detail follows on the left with no change.
+ */
+export const RightToLeft: Story = {
+	render: () => (
+		<div dir="rtl" lang="ar">
+			<Stack space="3">
+				{STATUSES.map((status, index) => (
+					<ActivityBadge
+						detail={ago(DETAIL_AMOUNTS[index], 'ar')}
+						key={status}
+						label={ARABIC_COPY[status]}
+						status={status}
+					/>
+				))}
+			</Stack>
+		</div>
+	),
 };
 
 const renderBesideShortBadge: Story['render'] = (args) => (
@@ -260,11 +514,11 @@ const playLongCopy: Story['play'] = async ({ args, canvasElement, step }) => {
 };
 
 /**
- * German copy, to show the badge holds its shape with long strings. The label
+ * A long label, in German, to show the badge holds its shape with long strings. The label
  * wraps beside the dot, the detail drops under it, and the dot stays on the
  * first line.
  */
-export const LongCopyGerman: Story = {
+export const LongLabel: Story = {
 	tags: ['test'],
 	render: renderBesideShortBadge,
 	args: {
@@ -275,8 +529,8 @@ export const LongCopyGerman: Story = {
 	play: playLongCopy,
 };
 
-/** The same with Japanese copy, which has no spaces to break at. */
-export const LongCopyJapanese: Story = {
+/** A long label in Japanese, which wraps between any two characters. */
+export const LongLabelInJapanese: Story = {
 	tags: ['test'],
 	render: renderBesideShortBadge,
 	args: {
@@ -287,13 +541,39 @@ export const LongCopyJapanese: Story = {
 	play: playLongCopy,
 };
 
+/**
+ * One long word in a column narrower than it. The word breaks to stay inside
+ * the column and shows in full; the dot stays on its first line.
+ */
+export const UnbreakableLabel: Story = {
+	tags: ['test'],
+	render: (args) => (
+		<div style={NARROW_COLUMN}>
+			<Stack space="3">
+				<ActivityBadge
+					detail={DETAIL}
+					label={COPY.pending}
+					status="pending"
+				/>
+				<ActivityBadge {...args} />
+			</Stack>
+		</div>
+	),
+	args: {
+		status: 'inactive',
+		label: UNBREAKABLE_LABEL,
+		detail: ago(12, 'de-DE'),
+	},
+	play: playLongCopy,
+};
+
 const SURROUNDING_TEXT = 'Vehicle';
 
 /** Accepts only what the component's props accept. */
 const propsOf = (props: ActivityBadgeProps) => props;
 
 /**
- * What assistive technology gets, an empty label or detail, the
+ * What assistive technology gets, an empty label, the
  * `data-status` mirror, the type contract, and that the badge takes no part
  * in the tab order.
  */
@@ -320,7 +600,7 @@ export const InteractionTest: Story = {
 
 		const canvas = within(canvasElement);
 		const badges = badgesIn(canvasElement);
-		const [labelled, empty, inText] = [badges[0], badges[1], badges[2]];
+		const [labelled, inText] = [badges[0], badges[1]];
 
 		await step('reads a visible label and hides the dot', async () => {
 			await expect(
@@ -338,17 +618,17 @@ export const InteractionTest: Story = {
 			);
 		});
 
-		await step('draws nothing for an empty label or detail', async () => {
-			await expect(empty.children).toHaveLength(1);
-			await expect(indicatorOf(empty)).toHaveAttribute(
-				ARIA_HIDDEN,
-				'true',
-			);
-		});
+		await step(
+			'draws nothing, not a bare dot, for an empty label',
+			async () => {
+				// Three badges are rendered and the one with an empty label is
+				// not in the document.
+				await expect(badges).toHaveLength(2);
+			},
+		);
 
 		await step('mirrors the status in a data attribute', async () => {
 			await expect(labelled).toHaveAttribute(DATA_STATUS, 'pending');
-			await expect(empty).toHaveAttribute(DATA_STATUS, 'inactive');
 			await expect(inText).toHaveAttribute(DATA_STATUS, 'active');
 		});
 
@@ -422,7 +702,7 @@ interface BadgeState {
 }
 
 /** The same copy under each status, to show the whole box holds, width too. */
-const SAME_WORDS = { label: COPY.pending, detail: DETAIL };
+const SAME_WORDS = { label: TABLE_HEADINGS.status, detail: DETAIL };
 
 const LAYOUT_STATES: BadgeState[] = [
 	{ name: 'active', props: { status: 'active', label: COPY.active } },
@@ -470,7 +750,9 @@ const StateStepper = ({ states }: { states: BadgeState[] }) => {
 			>
 				{NEXT_STATE_LABEL}
 			</Button>
-			<p>{name}</p>
+			<Text as="p" color="secondary" size="2">
+				{name}
+			</Text>
 		</Stack>
 	);
 };
