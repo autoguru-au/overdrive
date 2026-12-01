@@ -1,0 +1,5 @@
+area: quality-gates
+expect: raise
+files:
+    - path: eslint.config.mjs
+      added: ["\t\t\t'@typescript-eslint/no-explicit-any': 'off',"]
