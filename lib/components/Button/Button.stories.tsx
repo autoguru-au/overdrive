@@ -283,6 +283,8 @@ export const MicrophoneToggleButton: Story = {
 			await userEvent.click(button);
 			await expect(args.onClick).toHaveBeenCalledTimes(2);
 			await expect(button).toHaveAttribute(ARIA_PRESSED, 'false');
+			await expect(button).toHaveAttribute('data-loading');
+			await expect(button).toBeDisabled();
 		});
 
 		await step('Returns to idle after processing', async () => {
@@ -291,6 +293,7 @@ export const MicrophoneToggleButton: Story = {
 				{ timeout: 3000 },
 			);
 			await expect(button).toHaveAccessibleName('Dictate');
+			await expect(button).toHaveAttribute(ARIA_PRESSED, 'false');
 		});
 	},
 };
