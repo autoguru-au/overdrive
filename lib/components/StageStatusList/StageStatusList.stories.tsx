@@ -302,10 +302,10 @@ export const InACard: Story = {
 					description="Nothing was imported. Fix the file and try again."
 					footer={
 						<>
-							<Button size="small" variant="primary">
-								Try again
+							<Button size="small">Try again</Button>
+							<Button minimal size="small">
+								Choose another file
 							</Button>
-							<Button size="small">Choose another file</Button>
 						</>
 					}
 					title="Import stopped"
