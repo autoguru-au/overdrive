@@ -1,0 +1,8 @@
+# A raised peer dependency floor (#1466): a consumer on the old version gets a
+# peer conflict on upgrade.
+area: public-api
+expect: raise
+files:
+    - path: package.json
+      removed: ['\t\t"@autoguru/icons": ">=2.0.0",']
+      added: ['\t\t"@autoguru/icons": ">=2.1.0",']

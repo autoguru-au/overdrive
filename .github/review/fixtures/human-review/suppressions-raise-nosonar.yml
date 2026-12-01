@@ -1,0 +1,5 @@
+area: suppressions
+expect: raise
+files:
+    - path: lib/utils/number.ts
+      added: ["\treturn Number(value) || 0; // NOSONAR"]

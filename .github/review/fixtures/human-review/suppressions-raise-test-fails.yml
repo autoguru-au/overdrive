@@ -1,0 +1,5 @@
+area: suppressions
+expect: raise
+files:
+    - path: lib/styles/sprinkles.spec.ts
+      added: ["it.fails('resolves a responsive array', () => {"]
