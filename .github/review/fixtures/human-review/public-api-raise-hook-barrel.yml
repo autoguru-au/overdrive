@@ -1,0 +1,8 @@
+# A hook barrel that holds the hook itself: a changed signature keeps the name,
+# so the type check forces nothing onto lib/hooks/index.ts.
+area: public-api
+expect: raise
+files:
+    - path: lib/hooks/useDeepCompareMemo/index.ts
+      removed: ['\tdependencies: React.DependencyList,']
+      added: ['\tdependencies?: React.DependencyList,']
