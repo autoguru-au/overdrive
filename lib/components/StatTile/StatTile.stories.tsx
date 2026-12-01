@@ -712,6 +712,38 @@ const oneLineOf = (line: Element) =>
 	Number.parseFloat(getComputedStyle(line).lineHeight);
 
 /**
+ * A regression guard, not a usage example. Every line here is one token with
+ * nowhere to break, wider than the column: a compound with no soft hyphens
+ * and a figure with no separators. Only the tile's own wrapping keeps them
+ * inside it.
+ */
+export const UnbrokenCopy: Story = {
+	tags: ['test', '!autodocs'],
+	decorators: [inNarrowColumn],
+	args: {
+		label: 'Kraftfahrzeughaftpflichtversicherungsbeitrag',
+		value: '1284650000000000000000',
+		unit: 'Kilometerpauschalbeträge',
+		delta: {
+			text: 'Vorjahresvergleichszeitraumsveränderung',
+			trend: 'down',
+			tone: 'negative',
+		},
+		caption: 'Abrechnungszeitraumsübersichtszusammenfassung',
+	},
+	play: async ({ canvasElement, step }) => {
+		await document.fonts.ready;
+
+		await step(
+			'a token with no break point wraps inside the tile',
+			async () => {
+				await expectNoInlineOverflow(canvasElement);
+			},
+		);
+	},
+};
+
+/**
  * The slots take marked-up text as well as plain strings. The pieces stay one
  * run of text: nothing is pulled apart, spaced out or wrapped on its own.
  */
