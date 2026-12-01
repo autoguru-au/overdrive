@@ -83,8 +83,7 @@ export const SideNavRow = ({
 }: SideNavRowProps) => {
 	// The icon-only rail never draws a label, cut short or otherwise: a row
 	// with no icon shows the start of its label in the icon's place.
-	const isLabelHidden = useSideNavType() === 'iconOnly';
-	const isIconOnly = isLabelHidden;
+	const isIconOnly = useSideNavType() === 'iconOnly';
 	const isShown = useSideNavShown();
 	const isNested = useSideNavNested();
 
@@ -98,6 +97,9 @@ export const SideNavRow = ({
 		isOpen: isTooltipOpen,
 	});
 
+	// Three callbacks are memoised because effects depend on them; the
+	// handlers below are plain functions.
+	//
 	// Ends the pause after a pointer leave. `closeTimer` doubles as this
 	// row's identity in `lingering`.
 	const stopTimer = useCallback(() => {
@@ -114,9 +116,9 @@ export const SideNavRow = ({
 			labelEl !== null && labelEl.scrollWidth > labelEl.clientWidth;
 		setIsTooltipOpen(
 			(isHovered.current || isFocused.current) &&
-				(isLabelHidden || isTruncated),
+				(isIconOnly || isTruncated),
 		);
-	}, [isLabelHidden]);
+	}, [isIconOnly]);
 
 	// Escape and activating the row both put the tooltip away until the
 	// pointer or focus next arrives.
@@ -127,45 +129,41 @@ export const SideNavRow = ({
 		setIsTooltipOpen(false);
 	}, [stopTimer]);
 
-	const endHover = useCallback(() => {
+	const endHover = () => {
 		stopTimer();
 		isHovered.current = false;
 		syncTooltip();
-	}, [stopTimer, syncTooltip]);
+	};
 
-	const handleMouseEnter = useCallback(() => {
+	const handleMouseEnter = () => {
 		stopTimer();
 		lingering?.close();
 		isHovered.current = true;
 		syncTooltip();
-	}, [stopTimer, syncTooltip]);
+	};
 
 	// Leaving with the pointer ends the hover after a pause, long enough to
 	// carry the pointer across the gap onto the tooltip, which then stays.
-	const handleMouseLeave = useCallback(() => {
+	const handleMouseLeave = () => {
 		stopTimer();
 		closeTimer.current = setTimeout(endHover, POINTER_GRACE_MS);
 		lingering = { owner: closeTimer, close: endHover };
-	}, [endHover, stopTimer]);
+	};
 
-	const handleFocus = useCallback(() => {
+	const handleFocus = () => {
 		isFocused.current = true;
 		syncTooltip();
-	}, [syncTooltip]);
+	};
 
-	const handleBlur = useCallback(() => {
+	const handleBlur = () => {
 		isFocused.current = false;
 		syncTooltip();
-	}, [syncTooltip]);
+	};
 
-	const onRowClick = rowProps?.onClick;
-	const handleClick = useCallback(
-		(event: MouseEvent<HTMLElement>) => {
-			dismissTooltip();
-			onRowClick?.(event);
-		},
-		[dismissTooltip, onRowClick],
-	);
+	const handleClick = (event: MouseEvent<HTMLElement>) => {
+		dismissTooltip();
+		rowProps?.onClick?.(event);
+	};
 
 	// A switch of layout changes whether the label needs a tooltip at all.
 	useEffect(syncTooltip, [isIconOnly, syncTooltip]);
@@ -217,7 +215,7 @@ export const SideNavRow = ({
 						<Icon icon={icon} size="100%" className={styles.icon} />
 					</span>
 				) : null}
-				{isLabelHidden && !icon ? (
+				{isIconOnly && !icon ? (
 					<span aria-hidden className={styles.iconBox}>
 						<Text
 							as="span"
@@ -230,7 +228,7 @@ export const SideNavRow = ({
 						</Text>
 					</span>
 				) : null}
-				{isLabelHidden ? (
+				{isIconOnly ? (
 					<VisuallyHidden as="span">{label}</VisuallyHidden>
 				) : (
 					<Text

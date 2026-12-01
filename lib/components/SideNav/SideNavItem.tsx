@@ -13,8 +13,8 @@ export interface SideNavItemProps extends TestIdProp {
 	label: string;
 	/**
 	 * Leading icon. Give every item an icon if the rail can be shown as
-	 * `iconOnly`: without one the item shows the first character of its label
-	 * there.
+	 * `iconOnly`: without one the item shows the first two characters of its
+	 * label there.
 	 */
 	icon?: IconType;
 	/**

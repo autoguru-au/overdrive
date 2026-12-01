@@ -1,5 +1,5 @@
 import { CaretRightIcon, type IconType } from '@autoguru/icons';
-import React, { type ReactNode, useCallback, useId, useState } from 'react';
+import React, { type ReactNode, useId, useState } from 'react';
 
 import type { TestIdProp } from '../../types';
 import { dataAttrs } from '../../utils/dataAttrs';
@@ -75,10 +75,10 @@ export const SideNavSection = ({
 	const isOpen =
 		!collapsible || (isControlled ? controlledOpen : internalOpen);
 
-	const toggle = useCallback(() => {
+	const toggle = () => {
 		if (!isControlled) setInternalOpen(!isOpen);
 		onOpenChange?.(!isOpen);
-	}, [isControlled, isOpen, onOpenChange]);
+	};
 
 	const { Component: Section, componentProps: sectionProps } = useBox({
 		as: 'li',
