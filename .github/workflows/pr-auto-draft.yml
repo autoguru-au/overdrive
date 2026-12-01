@@ -17,6 +17,9 @@ concurrency:
     group: auto-draft-${{ github.event.pull_request.number }}
     cancel-in-progress: true
 
+permissions:
+    contents: read
+
 jobs:
     convert-to-draft:
         if: |
@@ -24,9 +27,10 @@ jobs:
             github.event.pull_request.head.repo.full_name == github.repository &&
             !contains(github.event.sender.login, '[bot]')
         runs-on: ubuntu-latest
+        # The draft conversion uses AUTO_COMMIT_TOKEN. The workflow token is
+        # used only by the sticky comment, which needs pull-requests: write.
         permissions:
             pull-requests: write
-            issues: write
         steps:
             - name: Convert PR to draft
               id: convert

@@ -1,0 +1,8 @@
+# A root barrel raises on any change, an added export as well (#1481): the kit
+# cannot tell an added line from a removed one, and the root barrels are where
+# the type check forces a removal or a rename to show.
+area: public-api
+expect: raise
+files:
+    - path: lib/components/index.ts
+      added: ["export * from './Popover';"]
