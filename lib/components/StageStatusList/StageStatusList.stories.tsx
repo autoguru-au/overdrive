@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
-import { expect, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 
 import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
+import { Heading } from '../Heading/Heading';
 import { Stack } from '../Stack/Stack';
 import { Text } from '../Text/Text';
+import { TextLink } from '../TextLink/TextLink';
 
 import {
 	StageStatusItem,
@@ -19,20 +21,32 @@ const GUIDE = `
 progress, waiting or failed — the steps of a job the user is waiting on, such
 as an import. Each stage is a \`StageStatusItem\`.
 
+Use it for a job that runs on its own. For a person's place in a flow they step
+through themselves, use \`StepProgress\`.
+
 > ⚠️ **It is presentational.** The caller owns the job, each stage's status and
 > every word on screen. Nothing in it needs translating, and nothing in it
 > runs the job.
 
-**It stays put.** Every stage has a fixed icon box, and the four status icons
-share it. One line is always reserved for \`detail\`, so a short detail that
+**It reads as a sequence.** A rail joins each stage to the next and fills as
+stages complete. The stage under way carries the strongest marker, and a stage
+still waiting is set quieter than the rest, so the eye lands on where the job
+is up to.
+
+**It stays put.** Every stage has a fixed marker box, and the four status
+markers share it. One line is always reserved for \`detail\`, so a short detail that
 arrives with a change of status moves nothing. A label or a detail too long for
 one line wraps rather than being cut, so nothing is lost in a long translation;
 a detail that wraps does make its stage taller, so keep it short where the list
 must not move.
 
+**After a failure.** The stages after a failed one stay \`waiting\`: the list
+does not know whether the job goes on. Say what happens next in the copy
+around it.
+
 **Copy.** Pass \`statusLabel\` for every stage. It is not drawn: it is the
-status in words for assistive technology, so meaning never rests on the icon's
-colour or shape. Format numbers in \`detail\` before passing them in, for
+status in words for assistive technology, so meaning never rests on the
+marker's colour or shape. Format numbers in \`detail\` before passing them in, for
 example with \`Intl.NumberFormat\`.
 
 **Assistive technology.** The list is an ordered list named by \`aria-label\`,
@@ -45,8 +59,12 @@ its props in place: a stage added later is announced as new. Do not put text
 that ticks, such as a running count, in \`detail\`: every change to it is
 announced.
 
-**In progress.** The in-progress stage shows Overdrive's \`ProgressSpinner\`,
-as it is drawn everywhere else.
+**Markers.** The stage under way and a failed stage are solid, so they are read
+first: the in-progress stage shows Overdrive's \`ProgressSpinner\` on a dark
+disc, a failed one a cross. A finished stage is a green ring with a tick and a
+waiting one a hollow grey ring. The list is drawn for light surfaces. A marker that replaces another fades and
+scales in, and the rail grows down from a stage as it completes. Both are
+skipped under reduced motion.
 `;
 
 /** Numbers are formatted by the caller. The component never builds one. */
@@ -116,14 +134,14 @@ const FOCUSABLE =
  * text as label, status, then detail.
  */
 const partsOf = (item: Element) => ({
-	iconBox: item.children[0],
+	markerBox: item.children[0],
 	label: item.children[1],
 	status: item.children[2],
 	detail: item.children[3],
 });
 
 const meta = {
-	title: 'Components/StageStatusList',
+	title: 'Primitives/Indicators/Stage Status List',
 	component: StageStatusList,
 	subcomponents: { StageStatusItem },
 	tags: ['new'],
@@ -213,6 +231,108 @@ export const Failed: Story = {
 };
 
 /**
+ * The four statuses in one list: a finished stage, a failed one the job
+ * carried on past, the stage under way and one still to come.
+ */
+export const AllStatuses: Story = {
+	args: {
+		children: renderStages([
+			{ status: 'complete', label: COPY.upload, detail: COPY.uploaded },
+			{ status: 'error', label: COPY.read, detail: COPY.unreadable },
+			{ status: 'inProgress', label: COPY.match, detail: COPY.matching },
+			{ status: 'waiting', label: COPY.build },
+		]),
+	},
+};
+
+/** Story-only: a bordered card with a heading, a line of text and a footer. */
+const Card = ({
+	title,
+	description,
+	footer,
+	children,
+}: {
+	title: string;
+	description: string;
+	footer: React.ReactNode;
+	children: React.ReactNode;
+}) => (
+	<Box
+		backgroundColor="default"
+		borderColor="default"
+		borderRadius="md"
+		borderStyle="solid"
+		borderWidth="1"
+		padding="5"
+	>
+		<Stack space="5">
+			<Stack space="1">
+				<Heading as="h2" size="4">
+					{title}
+				</Heading>
+				<Text as="p" color="secondary" size="3">
+					{description}
+				</Text>
+			</Stack>
+			{children}
+			<Box display="flex" flexWrap="wrap" gap="2">
+				{footer}
+			</Box>
+		</Stack>
+	</Box>
+);
+
+/**
+ * Where it is met: the card a user watches while a job runs, and the same
+ * card once a stage has failed. The card owns the heading and the actions;
+ * the list only reports.
+ */
+export const InACard: Story = {
+	render: (args) => (
+		<Box maxWidth="small">
+			<Stack space="4">
+				<Card
+					description="You can leave this page. We will email you when it is done."
+					footer={<Button size="small">Cancel import</Button>}
+					title="Importing your fleet"
+				>
+					<StageStatusList {...args} />
+				</Card>
+				<Card
+					description="Nothing was imported. Fix the file and try again."
+					footer={
+						<>
+							<Button size="small" variant="primary">
+								Try again
+							</Button>
+							<Button size="small">Choose another file</Button>
+						</>
+					}
+					title="Import stopped"
+				>
+					<StageStatusList aria-label={args['aria-label']}>
+						{renderStages([
+							{
+								status: 'complete',
+								label: COPY.upload,
+								detail: COPY.uploaded,
+							},
+							{
+								status: 'error',
+								label: COPY.read,
+								detail: COPY.unreadable,
+							},
+							{ status: 'waiting', label: COPY.match },
+							{ status: 'waiting', label: COPY.build },
+						])}
+					</StageStatusList>
+				</Card>
+			</Stack>
+		</Box>
+	),
+};
+
+/**
  * Without any `detail` the line under each label is still reserved, so the
  * list is the same size as one whose stages all carry a detail.
  */
@@ -220,23 +340,101 @@ export const WithoutDetail: Story = {
 	args: {
 		children: renderStages([
 			{ status: 'complete', label: COPY.upload },
-			{ status: 'inProgress', label: COPY.read },
-			{ status: 'waiting', label: COPY.match },
-			{ status: 'error', label: COPY.build },
+			{ status: 'error', label: COPY.read },
+			{ status: 'inProgress', label: COPY.match },
+			{ status: 'waiting', label: COPY.build },
 		]),
 	},
 };
 
-/** The four statuses side by side, each with a detail. */
-export const AllStatuses: Story = {
+/**
+ * The least it needs: one stage with a status, a label and the status in
+ * words. A single stage has no rail.
+ */
+export const RequiredPropsOnly: Story = {
+	args: {
+		children: (
+			<StageStatusItem
+				label={COPY.upload}
+				status="inProgress"
+				statusLabel={COPY.status.inProgress}
+			/>
+		),
+	},
+};
+
+/**
+ * A long job at its densest: ten stages, a failure the job carried on past
+ * with a link in its detail, two stages running at once, and a file name with
+ * nowhere to break. The rail keeps the order readable, and the solid markers
+ * are still the first thing seen.
+ */
+export const ManyStages: Story = {
 	args: {
 		children: renderStages([
-			{ status: 'complete', label: COPY.upload, detail: COPY.uploaded },
-			{ status: 'inProgress', label: COPY.read, detail: COPY.found },
-			{ status: 'waiting', label: COPY.match, detail: COPY.matching },
-			{ status: 'error', label: COPY.build, detail: COPY.unreadable },
+			{
+				status: 'complete',
+				label: COPY.upload,
+				detail: 'fleet-vehicles-export-2026-11-30-final-reviewed-by-operations.csv',
+			},
+			{
+				status: 'complete',
+				label: 'Checking the file format',
+				detail: 'CSV, 14 columns',
+			},
+			{ status: 'complete', label: COPY.read, detail: COPY.found },
+			{
+				status: 'error',
+				label: 'Matching registrations',
+				detail: (
+					<>
+						{count(42)} registrations were not recognised.{' '}
+						<TextLink
+							href="#rows"
+							size="3"
+							variant="secondary"
+							weight="normal"
+						>
+							Download the rows
+						</TextLink>
+					</>
+				),
+			},
+			{
+				status: 'inProgress',
+				label: COPY.match,
+				detail: COPY.matching,
+			},
+			{
+				status: 'inProgress',
+				label: 'Assigning drivers',
+				detail: 'From your driver list',
+			},
+			{ status: 'waiting', label: 'Setting cost centres' },
+			{ status: 'waiting', label: 'Applying fleet policies' },
+			{ status: 'waiting', label: COPY.build },
+			{
+				status: 'waiting',
+				label: 'Sending your summary',
+				detail: 'To the fleet manager',
+			},
 		]),
 	},
+};
+
+/**
+ * On a tinted surface. The waiting ring is hollow, so the surface shows
+ * through it, and the other markers carry their own fill. The list is drawn
+ * for light surfaces.
+ */
+export const OnATintedSurface: Story = {
+	decorators: [
+		(Story) => (
+			<Box backgroundColor="emphasisInactive" padding="5">
+				<Story />
+			</Box>
+		),
+	],
 };
 
 const GERMAN_STATUS: StatusLabels = {
@@ -331,9 +529,9 @@ const playLongCopy: Story['play'] = async ({ canvasElement, step }) => {
 		await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
 	});
 
-	await step('keeps every icon box the same size and place', async () => {
+	await step('keeps every marker box the same size and place', async () => {
 		const boxes = items.map((item) =>
-			partsOf(item).iconBox.getBoundingClientRect(),
+			partsOf(item).markerBox.getBoundingClientRect(),
 		);
 
 		for (const box of boxes) {
@@ -347,10 +545,10 @@ const playLongCopy: Story['play'] = async ({ canvasElement, step }) => {
 /**
  * German copy, to show the list holds its shape with long strings. Labels and
  * details wrap onto more lines, a compound too long for the column breaks
- * inside the word, and the icon column keeps its width, so nothing is cut and
+ * inside the word, and the marker column keeps its width, so nothing is cut and
  * nothing spills out of the list.
  */
-export const LongCopyGerman: Story = {
+export const LongCopyInGerman: Story = {
 	decorators: [(story) => <Box maxWidth="small">{story()}</Box>],
 	args: {
 		'aria-label': 'Importfortschritt',
@@ -360,13 +558,58 @@ export const LongCopyGerman: Story = {
 };
 
 /** The same with Japanese copy, which has no spaces to break at. */
-export const LongCopyJapanese: Story = {
+export const LongCopyInJapanese: Story = {
 	decorators: [(story) => <Box maxWidth="small">{story()}</Box>],
 	args: {
 		'aria-label': 'インポートの進行状況',
 		children: renderStages(JAPANESE_STAGES, JAPANESE_STATUS),
 	},
 	play: playLongCopy,
+};
+
+const ARABIC_STATUS: StatusLabels = {
+	complete: 'مكتمل',
+	inProgress: 'قيد التنفيذ',
+	waiting: 'في الانتظار',
+	error: 'فشل',
+};
+
+/**
+ * Arabic, set right to left. The list mirrors: the markers and the rail lead
+ * from the right and the text follows them.
+ */
+export const RightToLeft: Story = {
+	decorators: [
+		(Story) => (
+			<div dir="rtl">
+				<Story />
+			</div>
+		),
+	],
+	args: {
+		'aria-label': 'تقدّم الاستيراد',
+		children: renderStages(
+			[
+				{
+					status: 'complete',
+					label: 'رفع الملف',
+					detail: COPY.uploaded,
+				},
+				{
+					status: 'complete',
+					label: 'قراءة المركبات',
+					detail: `تم العثور على ${count(1240, 'ar-EG')} مركبة`,
+				},
+				{
+					status: 'inProgress',
+					label: 'مطابقة سجل الصيانة',
+					detail: 'قد يستغرق ذلك دقيقة',
+				},
+				{ status: 'waiting', label: 'إنشاء الأسطول' },
+			],
+			ARABIC_STATUS,
+		),
+	},
 };
 
 interface Snapshot {
@@ -376,6 +619,14 @@ interface Snapshot {
 }
 
 const NEXT_STATE_LABEL = 'Next state';
+
+/** The rail's fill as the browser reports it: full length, and none. */
+const RAIL_FILLED = 'matrix(1, 0, 0, 1, 0, 0)';
+const RAIL_EMPTY = 'matrix(1, 0, 0, 0, 0, 0)';
+
+const inkOf = (item: Element) => getComputedStyle(partsOf(item).label).color;
+const railOf = (item: Element) => getComputedStyle(item, '::before');
+const fillOf = (item: Element) => getComputedStyle(item, '::after');
 
 /** Draws one list and a button that steps it through `snapshots` in turn. */
 const ListStepper = ({
@@ -480,14 +731,12 @@ export const InteractionTest: Story = {
 			);
 		});
 
-		await step('hides the icons from assistive technology', async () => {
+		await step('hides the markers from assistive technology', async () => {
 			for (const item of items) {
-				const { iconBox } = partsOf(item);
+				const { markerBox } = partsOf(item);
 
-				await expect(iconBox).toHaveAttribute('aria-hidden', 'true');
-				await expect(
-					iconBox.querySelector(`${ICON}, ${SPINNER}`),
-				).not.toBeNull();
+				await expect(markerBox).toHaveAttribute('aria-hidden', 'true');
+				await expect(markerBox.firstElementChild).not.toBeNull();
 				await expect(within(item).queryAllByRole('img')).toHaveLength(
 					0,
 				);
@@ -511,10 +760,34 @@ export const InteractionTest: Story = {
 				await expect(second.querySelector(SPINNER)).not.toBeNull();
 				await expect(second.querySelector(ICON)).toBeNull();
 
-				for (const item of [first, third, fourth]) {
+				// A tick and a cross are icons; the waiting ring is drawn.
+				for (const item of [first, fourth]) {
 					await expect(item.querySelector(SPINNER)).toBeNull();
 					await expect(item.querySelector(ICON)).not.toBeNull();
 				}
+				await expect(third.querySelector(SPINNER)).toBeNull();
+				await expect(third.querySelector(ICON)).toBeNull();
+			},
+		);
+
+		await step('sets a waiting stage quieter than the rest', async () => {
+			await expect(inkOf(third)).not.toBe(inkOf(first));
+			await expect(inkOf(second)).toBe(inkOf(first));
+			await expect(inkOf(fourth)).toBe(inkOf(first));
+		});
+
+		await step(
+			'joins each stage to the next, and fills the rail below a complete one',
+			async () => {
+				for (const item of [first, second, third]) {
+					await expect(railOf(item).display).not.toBe('none');
+				}
+				await expect(railOf(fourth).display).toBe('none');
+				await expect(fillOf(fourth).display).toBe('none');
+
+				await expect(fillOf(first).transform).toBe(RAIL_FILLED);
+				await expect(fillOf(second).transform).toBe(RAIL_EMPTY);
+				await expect(fillOf(third).transform).toBe(RAIL_EMPTY);
 			},
 		);
 
@@ -535,6 +808,12 @@ export const InteractionTest: Story = {
 				within(second).getAllByText(COPY.found)[0],
 			).toBeVisible();
 			await expect(within(list).getAllByRole('listitem')[1]).toBe(second);
+			// The rail below it fills, at once or over its transition.
+			await waitFor(() =>
+				expect(getComputedStyle(second, '::after').transform).toBe(
+					RAIL_FILLED,
+				),
+			);
 		});
 	},
 };
@@ -668,7 +947,7 @@ const boxOf = (element: Element): Rect => {
  * list's box, steps it through every state in turn — each status in each
  * stage, a detail arriving, changing and going, a failure and its retry — and
  * asserts the box is the same after each. It also checks the pieces inside:
- * no stage moves, and neither does any icon box, label or detail line.
+ * no stage moves, and neither does any marker box, label or detail line.
  *
  * It runs under `bun run test:a11y` (`--project=storybook`, real Chromium).
  * jsdom has neither layout nor stylesheets, so no unit test can reach this.
@@ -690,11 +969,11 @@ export const ZeroLayoutShift: Story = {
 			return [
 				list,
 				...items,
-				// The icon box, the label and the detail line of every stage.
+				// The marker box, the label and the detail line of every stage.
 				...items.flatMap((item) => {
-					const { iconBox, label, detail } = partsOf(item);
+					const { markerBox, label, detail } = partsOf(item);
 
-					return [iconBox, label, detail];
+					return [markerBox, label, detail];
 				}),
 			];
 		};
@@ -771,7 +1050,7 @@ const ANNOUNCEMENT_SNAPSHOTS: Snapshot[] = [
  * changes to text that assistive technology can see. The list and its stages
  * are the same elements from the start — a live region added along with its
  * news is not announced. A change of status alters one piece of exposed text,
- * the status in words, in the stage that changed and in no other; the icon
+ * the status in words, in the stage that changed and in no other; the marker
  * swap is hidden, so it adds nothing. A status that arrives with a detail
  * alters two pieces of text, both inside the one atomic stage.
  *

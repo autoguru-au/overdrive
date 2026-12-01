@@ -3,6 +3,8 @@ import React, { type FunctionComponent, type ReactNode } from 'react';
 import type { TestIdProp } from '../../types';
 import { useBox } from '../Box/useBox/useBox';
 
+import * as styles from './StageStatusList.css';
+
 export interface StageStatusListProps extends TestIdProp {
 	/**
 	 * The list's accessible name, for example the translated equivalent of
@@ -25,9 +27,12 @@ export interface StageStatusListProps extends TestIdProp {
  * The list is presentational. The caller owns the job, each stage's status
  * and every word, so nothing here needs translating.
  *
- * It is built to stay put. Every stage has a fixed icon box, the four status
- * icons share that one box, and a line is reserved for the detail, so the list
- * does not move as its stages progress.
+ * It reads as a sequence. A rail joins each stage to the next and fills as
+ * stages complete, and a stage still waiting is quieter than the rest.
+ *
+ * It is built to stay put. Every stage has a fixed marker box, the four status
+ * markers share that one box, and a line is reserved for the detail, so the
+ * list does not move as its stages progress.
  *
  * For assistive technology it is an ordered list named by `aria-label`, and a
  * polite live region. Each stage is atomic, so that a change to it is meant
@@ -44,9 +49,7 @@ export const StageStatusList: FunctionComponent<StageStatusListProps> = ({
 		as: 'ol',
 		'aria-label': ariaLabel,
 		'aria-live': 'polite',
-		display: 'flex',
-		flexDirection: 'column',
-		gap: '3',
+		className: styles.list,
 		odComponent: 'stage-status-list',
 		// The reset takes the markers off every list, and Safari then stops
 		// reporting it as one. The explicit role keeps the list a list.

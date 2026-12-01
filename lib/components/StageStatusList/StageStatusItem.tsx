@@ -1,10 +1,5 @@
-import {
-	CheckCircleIcon,
-	ClockIcon,
-	type IconType,
-	WarningIcon,
-} from '@autoguru/icons';
-import React, { type FunctionComponent, type ReactNode } from 'react';
+import { CheckIcon, type IconType, XIcon } from '@autoguru/icons';
+import React, { type FunctionComponent, type ReactNode, useState } from 'react';
 
 import type { TestIdProp } from '../../types';
 import { dataAttrs } from '../../utils/dataAttrs';
@@ -18,14 +13,15 @@ import * as styles from './StageStatusList.css';
 
 /** Where a stage is up to. */
 export type StageStatus = NonNullable<
-	styles.StyledStageStatusIconProps['status']
+	styles.StyledStageStatusMarkerProps['status']
 >;
 
 export interface StageStatusItemProps extends TestIdProp {
 	/**
-	 * Where the stage is up to. It picks the icon: a tick for `complete`,
-	 * Overdrive's `ProgressSpinner` for `inProgress`, a clock for `waiting`
-	 * and a warning for `error`.
+	 * Where the stage is up to. It picks the marker: a tinted tick for
+	 * `complete`, Overdrive's `ProgressSpinner` on a solid disc for
+	 * `inProgress`, a hollow ring for `waiting` and a solid cross for
+	 * `error`. A stage still `waiting` is set in the secondary text colour.
 	 */
 	status: StageStatus;
 	/**
@@ -48,24 +44,25 @@ export interface StageStatusItemProps extends TestIdProp {
 	/**
 	 * The status in words, for example the translated equivalent of
 	 * "Complete" or "In progress". It is not drawn: it is the text assistive
-	 * technology reads in place of the icon, and what is announced, after the
+	 * technology reads in place of the marker, and what is announced, after the
 	 * label, when the status changes.
 	 */
 	statusLabel: string;
 }
 
-const STATUS_ICON: Record<Exclude<StageStatus, 'inProgress'>, IconType> = {
-	complete: CheckCircleIcon,
-	waiting: ClockIcon,
-	error: WarningIcon,
+/** The glyph inside a filled marker. The other two markers hold no icon. */
+const STATUS_ICON: Partial<Record<StageStatus, IconType>> = {
+	complete: CheckIcon,
+	error: XIcon,
 };
 
 /**
- * One stage in a `StageStatusList`: its status icon, its name and an optional
- * line of detail.
+ * One stage in a `StageStatusList`: its status marker, its name and an
+ * optional line of detail. A rail joins it to the stage after it, and fills
+ * once the stage is complete.
  *
- * The icon is decorative. The status reaches assistive technology as
- * `statusLabel`, in words, so meaning never rests on the icon's colour or
+ * The marker is decorative. The status reaches assistive technology as
+ * `statusLabel`, in words, so meaning never rests on the marker's colour or
  * shape alone.
  *
  * The stage is atomic for assistive technology, so that a change to any of
@@ -79,6 +76,14 @@ export const StageStatusItem: FunctionComponent<StageStatusItemProps> = ({
 	statusLabel,
 	testId,
 }) => {
+	// The markers a list is first drawn with are simply there. Only a marker
+	// that replaces another arrives.
+	const [firstStatus] = useState(status);
+	const [hasChanged, setHasChanged] = useState(false);
+	if (!hasChanged && status !== firstStatus) setHasChanged(true);
+
+	const icon = STATUS_ICON[status];
+
 	const { Component: Item, componentProps: itemProps } = useBox({
 		as: 'li',
 		'aria-atomic': true,
@@ -90,19 +95,32 @@ export const StageStatusItem: FunctionComponent<StageStatusItemProps> = ({
 
 	return (
 		<Item {...itemProps}>
-			<div aria-hidden className={styles.iconBox({ status })}>
-				{status === 'inProgress' ? (
-					<ProgressSpinner colour="default" />
-				) : (
-					<Icon icon={STATUS_ICON[status]} size="medium" />
-				)}
+			<div aria-hidden className={styles.markerBox}>
+				<span
+					className={styles.marker({ entering: hasChanged, status })}
+					key={status}
+				>
+					{status === 'inProgress' ? (
+						<ProgressSpinner colour="light" />
+					) : null}
+					{icon ? (
+						<Icon
+							className={
+								status === 'complete' ? styles.tick : undefined
+							}
+							icon={icon}
+							size="small"
+						/>
+					) : null}
+				</span>
 			</div>
 			<Text
 				breakWord
 				className={styles.label}
-				color="primary"
+				color={status === 'waiting' ? 'secondary' : 'primary'}
 				display="block"
 				size="4"
+				weight="medium"
 			>
 				{label}
 			</Text>
