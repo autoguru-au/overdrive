@@ -39,7 +39,13 @@ describe('<ActivityBadge />', () => {
 			/>,
 		);
 
-		expect(screen.getByText('2 minutes ago')).toBeInTheDocument();
+		const label = screen.getByText('Active');
+		const detail = screen.getByText('2 minutes ago');
+
+		expect(
+			label.compareDocumentPosition(detail) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 	});
 
 	it.each(STATUSES)(
