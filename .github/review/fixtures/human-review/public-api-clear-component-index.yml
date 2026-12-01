@@ -1,0 +1,8 @@
+# A type added to an existing component's own barrel (#1472). An added export
+# breaks no consumer, and a component's own index.ts is not an area path: a
+# removal from it raises through the root barrel the type check forces it onto.
+area: public-api
+expect: clear
+files:
+    - path: lib/components/StepProgress/index.ts
+      added: ['\tStepProgressCompletedIndicator,']

@@ -1,0 +1,7 @@
+# A renamed component: the root components barrel loses the old name.
+area: public-api
+expect: raise
+files:
+    - path: lib/components/index.ts
+      removed: ["export { StickyBox } from './StickyBox';"]
+      added: ["export { StickyContainer } from './StickyContainer';"]

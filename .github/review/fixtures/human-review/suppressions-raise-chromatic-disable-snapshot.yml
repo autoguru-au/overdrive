@@ -1,5 +1,0 @@
-area: suppressions
-expect: raise
-files:
-    - path: lib/components/Positioner/Positioner.stories.tsx
-      added: ["\t\tchromatic: { disableSnapshot: true },"]

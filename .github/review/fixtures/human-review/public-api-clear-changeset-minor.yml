@@ -1,0 +1,11 @@
+# A minor or patch changeset declares no breaking change.
+area: public-api
+expect: clear
+files:
+    - path: .changeset/avatar.md
+      status: added
+      added:
+          - '---'
+          - "'@autoguru/overdrive': minor"
+          - '---'
+          - 'Adds Avatar.'
