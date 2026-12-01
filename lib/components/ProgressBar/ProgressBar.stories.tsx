@@ -126,7 +126,7 @@ interface InteractionArgs {
 	invoicesLabel: string;
 	/** The `aria-label` of the bar given -1, which clamps to 0%. */
 	queuedLabel: string;
-	/** The `aria-label` of the bar given `NaN`, which counts as 0%. */
+	/** The `aria-label` of the bar given `NaN`, which has no `aria-valuenow`. */
 	unknownLabel: string;
 }
 
@@ -189,11 +189,11 @@ export const InteractionTest: StoryObj<InteractionArgs> = {
 			await expect(bar).toHaveAttribute('aria-valuenow', '0');
 		});
 
-		await step('NaN counts as 0', async () => {
+		await step('NaN is indeterminate', async () => {
 			const bar = canvas.getAllByRole(PROGRESSBAR, {
 				name: args.unknownLabel,
 			})[0];
-			await expect(bar).toHaveAttribute('aria-valuenow', '0');
+			await expect(bar).not.toHaveAttribute('aria-valuenow');
 		});
 	},
 };

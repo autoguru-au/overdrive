@@ -15,7 +15,11 @@ describe('<ProgressBar />', () => {
 	});
 
 	it('has no role or value attributes without a label', () => {
-		const bar = render(<ProgressBar value={0.5} />).container.firstChild;
+		const { getByTestId, queryByRole } = render(
+			<ProgressBar value={0.5} testId="bar" />,
+		);
+		const bar = getByTestId('bar');
+		expect(queryByRole('progressbar')).toBeNull();
 		expect(bar).not.toHaveAttribute('role');
 		expect(bar).not.toHaveAttribute('aria-valuenow');
 	});
@@ -42,10 +46,10 @@ describe('<ProgressBar />', () => {
 		).toHaveAttribute('aria-valuenow', '100');
 	});
 
-	it('reports NaN as 0', () => {
+	it('reports NaN as indeterminate, with no aria-valuenow', () => {
 		const { getByRole } = render(
 			<ProgressBar value={Number.NaN} aria-label="Size unknown" />,
 		);
-		expect(getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+		expect(getByRole('progressbar')).not.toHaveAttribute('aria-valuenow');
 	});
 });

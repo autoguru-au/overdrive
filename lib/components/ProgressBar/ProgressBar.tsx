@@ -50,9 +50,13 @@ const backgroundColorMap: Record<
 	neutral: 'gray500',
 };
 
-/** The value as a whole percent from 0 to 100, for `aria-valuenow`. `NaN` counts as 0. */
-const toPercent = (value: number): number =>
-	Number.isNaN(value) ? 0 : Math.round(clamp(value, 0, 1) * 100);
+/**
+ * The value as a whole percent from 0 to 100, for `aria-valuenow`. `NaN` has
+ * no known value, so it gives `undefined`, which leaves `aria-valuenow` off
+ * and makes the bar indeterminate.
+ */
+const toPercent = (value: number): number | undefined =>
+	Number.isNaN(value) ? undefined : Math.round(clamp(value, 0, 1) * 100);
 
 export const ProgressBar: FunctionComponent<ProgressBarProps> = ({
 	value = 0,
