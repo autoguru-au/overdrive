@@ -24,8 +24,8 @@ list of places to go or things to do, where the whole row is the target.
   hears a short name first rather than the whole card run together.
 - The card holds no other interactive content. \`media\` and \`trailing\` are
   for icons, images, badges and text — never a link, button or input.
-- Every state occupies the same box: hover, focus, pressed and disabled change
-  colour and shadow only, and the media slot is a fixed square.
+- Every state occupies the same box: hover, focus and disabled change colour,
+  outline and cursor only, and the media slot is a fixed square.
 - The component carries no copy of its own. Everything a user reads is passed
   in, already translated.
 `;
@@ -307,7 +307,7 @@ export const Disabled: Story = {
 			await expect(link).not.toHaveFocus();
 		});
 
-		await step('does not answer to hover or press', async () => {
+		await step('does not answer to hover', async () => {
 			const card = cardsIn(canvasElement)[0];
 			const look = () => {
 				const { backgroundColor, borderTopColor } =
@@ -318,16 +318,9 @@ export const Disabled: Story = {
 			const disabled = look();
 
 			card.dataset.hover = '';
-			card.dataset.pressed = '';
 			await expect(look()).toEqual(disabled);
-			// The shadow fades in, so its opacity alone would still read as
-			// hidden a moment after it began to show; a fade under way would
-			// be listed here.
-			await expect(card.getAnimations({ subtree: true })).toHaveLength(0);
-			await expect(getComputedStyle(card, '::after').opacity).toBe('0');
 
 			delete card.dataset.hover;
-			delete card.dataset.pressed;
 		});
 	},
 };
@@ -378,57 +371,24 @@ export const DisabledButton: Story = {
 /**
  * The hover state, held open. `:hover` cannot be set from an arg, so the
  * story sets `data-hover` — the attribute the shared `selectors.hover`
- * pattern already matches. The border darkens and a shadow fades in.
+ * pattern already matches. The background tints and the border darkens, as
+ * on an interactive `FilterChip`.
  */
 export const Hover: Story = {
 	tags: ['!autodocs'],
 	args: { media: WithMedia.args?.media },
 	play: async ({ canvasElement, step }) => {
 		const cards = cardsIn(canvasElement);
-		const resting = getComputedStyle(cards[0]).borderTopColor;
+		const { backgroundColor, borderTopColor } = getComputedStyle(cards[0]);
 
 		for (const card of cards) card.dataset.hover = '';
 
-		await step('darkens the border and shows the shadow', async () => {
-			await expect(getComputedStyle(cards[0]).borderTopColor).not.toBe(
-				resting,
-			);
-			await waitFor(() =>
-				expect(getComputedStyle(cards[0], '::after').opacity).toBe('1'),
-			);
-		});
-	},
-};
-
-/**
- * The pressed state, held open with `data-pressed`. The shadow drops away and
- * the background tints, so a press reads differently from a hover.
- */
-export const Pressed: Story = {
-	tags: ['!autodocs'],
-	args: { media: WithMedia.args?.media },
-	play: async ({ canvasElement, step }) => {
-		const cards = cardsIn(canvasElement);
-		const resting = getComputedStyle(cards[0]).backgroundColor;
-
-		// Hover first, and wait for its shadow: pressing from rest would
-		// find the shadow already absent and prove nothing.
-		for (const card of cards) card.dataset.hover = '';
-
-		await step('starts from a hovered card with its shadow', async () => {
-			await waitFor(() =>
-				expect(getComputedStyle(cards[0], '::after').opacity).toBe('1'),
-			);
-		});
-
-		for (const card of cards) card.dataset.pressed = '';
-
-		await step('tints the background and drops the shadow', async () => {
+		await step('tints the background and darkens the border', async () => {
 			await expect(getComputedStyle(cards[0]).backgroundColor).not.toBe(
-				resting,
+				backgroundColor,
 			);
-			await waitFor(() =>
-				expect(getComputedStyle(cards[0], '::after').opacity).toBe('0'),
+			await expect(getComputedStyle(cards[0]).borderTopColor).not.toBe(
+				borderTopColor,
 			);
 		});
 	},
@@ -812,7 +772,7 @@ const ZeroLayoutShiftHarness = (args: ActionCardProps) => {
 
 /**
  * A regression guard for zero layout shift. The first card is driven through
- * rest, hover, pressed, focus and disabled and must occupy the same box in
+ * rest, hover, focus and disabled and must occupy the same box in
  * each; the cards under it — heading only, no chevron, a button that is
  * disabled along with the first — must match its size, so a row of mixed cards
  * keeps one height.
@@ -842,12 +802,6 @@ export const ZeroLayoutShift: Story = {
 			await userEvent.hover(card());
 			card().dataset.hover = '';
 			await expect(boxOf(card())).toEqual(resting);
-		});
-
-		await step('pressed keeps the box', async () => {
-			card().dataset.pressed = '';
-			await expect(boxOf(card())).toEqual(resting);
-			delete card().dataset.pressed;
 			delete card().dataset.hover;
 			await userEvent.unhover(card());
 		});

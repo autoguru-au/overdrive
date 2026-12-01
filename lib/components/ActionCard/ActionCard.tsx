@@ -161,6 +161,14 @@ const renderThrough = (
 	);
 };
 
+/**
+ * The colour of the description and trailing slot. Supporting copy is
+ * secondary text; on a disabled card it inherits the card's disabled colour,
+ * and with it the forced-colours `GrayText`.
+ */
+const supportingColorOf = (isDisabled: boolean) =>
+	isDisabled ? 'unset' : 'secondary';
+
 const defaultTrailing = <Icon icon={CaretRightIcon} size="medium" />;
 
 /**
@@ -206,6 +214,8 @@ export const ActionCard: FunctionComponent<ActionCardProps> = ({
 	const hasDescription = hasContent(description);
 	const hasDefaultTrailing = trailing === undefined;
 	const hasTrailing = hasDefaultTrailing || hasContent(trailing);
+
+	const supportingColor = supportingColorOf(isDisabled);
 
 	// The default chevron is decorative, so only caller-supplied trailing
 	// content joins the description.
@@ -255,8 +265,7 @@ export const ActionCard: FunctionComponent<ActionCardProps> = ({
 				{hasDescription ? (
 					<Text
 						id={descriptionId}
-						className={styles.description}
-						color="unset"
+						color={supportingColor}
 						display="block"
 						size="p2"
 					>
@@ -271,7 +280,7 @@ export const ActionCard: FunctionComponent<ActionCardProps> = ({
 						styles.trailing,
 						hasDefaultTrailing && styles.chevron,
 					]}
-					color="unset"
+					color={supportingColor}
 					size="p2"
 				>
 					{hasDefaultTrailing ? defaultTrailing : trailing}
