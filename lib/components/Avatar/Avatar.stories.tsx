@@ -224,7 +224,8 @@ export const Types: Story = {
 };
 
 /**
- * `small`, `medium` and `large`. The initials and the icon step up with the frame.
+ * `small`, `medium` and `large`. The initials step up with the frame, and the
+ * icon takes the theme's icon sizes (medium and large share one).
  */
 export const Sizes: Story = {
 	args: { src: PORTRAIT },
@@ -283,7 +284,7 @@ export const Sizes: Story = {
 			}
 		});
 
-		await step('steps the icon up with the frame', async () => {
+		await step('gives the icon the theme size for the frame', async () => {
 			for (const { avatar, size } of inRow(2)) {
 				await expect(sizeOf(avatar.querySelector('svg')!)).toEqual(
 					square(ICON_SIZE[size]),
