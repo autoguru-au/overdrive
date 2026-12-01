@@ -162,8 +162,13 @@ export const WithoutDescription: Story = {
  * zone is not focusable: it is a group, not a control.
  */
 export const Focus: Story = {
-	play: async () => {
+	play: async ({ canvasElement }) => {
 		await userEvent.tab();
+		await expect(
+			within(canvasElement).getAllByRole('button', {
+				name: BROWSE_LABEL,
+			})[0],
+		).toHaveFocus();
 	},
 };
 
@@ -316,6 +321,7 @@ const StatefulZone = ({
  */
 export const ZeroLayoutShift: Story = {
 	tags: ['test', '!autodocs', 'skip-themes'],
+	// a measurement: every state it passes through has its own snapshot story
 	parameters: { chromatic: { disableSnapshot: true } },
 	args: { accept: [CSV_TYPE], errorMessage: ERROR_MESSAGE },
 	render: (args) => <StatefulZone {...args} />,
@@ -411,6 +417,7 @@ export const ZeroLayoutShift: Story = {
  */
 export const InteractionTest: Story = {
 	tags: ['test', '!autodocs', 'skip-themes'],
+	// drives behaviour only and draws nothing the Standard story does not
 	parameters: { chromatic: { disableSnapshot: true } },
 	args: { onFiles: fn() },
 	play: async ({ args, canvasElement, step }) => {
@@ -454,9 +461,11 @@ export const InteractionTest: Story = {
 			const csv = csvFile();
 			fireEvent.change(input, { target: { files: [pdfFile(), csv] } });
 
-			await waitFor(() =>
-				expect(args.onFiles).toHaveBeenLastCalledWith([csv]),
-			);
+			await waitFor(() => expect(args.onFiles).toHaveBeenCalledTimes(1));
+			// `toEqual` treats any two files as equal, so match by name
+			await expect(args.onFiles).toHaveBeenLastCalledWith([
+				expect.objectContaining({ name: csv.name }),
+			]);
 		});
 
 		await step('dropped files are filtered the same way', async () => {
@@ -467,9 +476,10 @@ export const InteractionTest: Story = {
 			);
 
 			fireFileDrag(zone, 'drop', pdfFile(), csv);
-			await waitFor(() =>
-				expect(args.onFiles).toHaveBeenLastCalledWith([csv]),
-			);
+			await waitFor(() => expect(args.onFiles).toHaveBeenCalledTimes(2));
+			await expect(args.onFiles).toHaveBeenLastCalledWith([
+				expect.objectContaining({ name: csv.name }),
+			]);
 			await expect(zone).not.toHaveAttribute(DRAG_STATE);
 		});
 
@@ -477,9 +487,8 @@ export const InteractionTest: Story = {
 			fireFileDrag(zone, 'dragenter', pdfFile());
 			fireFileDrag(zone, 'drop', pdfFile());
 
-			await waitFor(() =>
-				expect(args.onFiles).toHaveBeenLastCalledWith([]),
-			);
+			await waitFor(() => expect(args.onFiles).toHaveBeenCalledTimes(3));
+			await expect(args.onFiles).toHaveBeenLastCalledWith([]);
 		});
 	},
 };

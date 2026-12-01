@@ -23,6 +23,13 @@ const LIVE_REGION = '[aria-live="polite"]';
 
 const file = (name: string, type = '') => new File(['x'], name, { type });
 
+/**
+ * Matchers for the given files by name. `toEqual` treats any two `File`s
+ * as equal, so comparing the files themselves checks only how many there are.
+ */
+const named = (...files: File[]) =>
+	files.map(({ name }) => expect.objectContaining({ name }));
+
 const csv = file('fleet.csv', 'text/csv');
 const upperCaseCsv = file('FLEET.CSV');
 const png = file('photo.png', 'image/png');
@@ -151,7 +158,9 @@ describe('<FileDropZone />', () => {
 
 			pick(upperCaseCsv, png, pdf, text);
 
-			expect(onFiles).toHaveBeenLastCalledWith([upperCaseCsv, png, pdf]);
+			expect(onFiles).toHaveBeenLastCalledWith(
+				named(upperCaseCsv, png, pdf),
+			);
 		});
 
 		it('reports an empty array when no picked file is accepted', () => {
@@ -167,7 +176,7 @@ describe('<FileDropZone />', () => {
 
 			pick(csv, text);
 
-			expect(onFiles).toHaveBeenLastCalledWith([csv, text]);
+			expect(onFiles).toHaveBeenLastCalledWith(named(csv, text));
 		});
 
 		it('applies the same filter to dropped files', async () => {
@@ -178,7 +187,7 @@ describe('<FileDropZone />', () => {
 
 			drop(fileDrag(pdf, csv));
 			await waitFor(() =>
-				expect(onFiles).toHaveBeenLastCalledWith([csv]),
+				expect(onFiles).toHaveBeenLastCalledWith(named(csv)),
 			);
 
 			drop(fileDrag(pdf));
@@ -212,27 +221,27 @@ describe('<FileDropZone />', () => {
 			const single = setup({ accept: ['.csv', TEXT_TYPE] });
 			expect(single.input).not.toHaveAttribute('multiple');
 			single.pick(pdf, text, csv);
-			expect(single.onFiles).toHaveBeenLastCalledWith([text]);
+			expect(single.onFiles).toHaveBeenLastCalledWith(named(text));
 			single.unmount();
 
 			const many = setup({ accept: ['.csv', TEXT_TYPE], multiple: true });
 			expect(many.input).toHaveAttribute('multiple');
 			many.pick(pdf, text, csv);
-			expect(many.onFiles).toHaveBeenLastCalledWith([text, csv]);
+			expect(many.onFiles).toHaveBeenLastCalledWith(named(text, csv));
 		});
 
 		it('does the same for dropped files', async () => {
 			const single = setup({ accept: ['.csv', TEXT_TYPE] });
 			single.drop(fileDrag(pdf, text, csv));
 			await waitFor(() =>
-				expect(single.onFiles).toHaveBeenLastCalledWith([text]),
+				expect(single.onFiles).toHaveBeenLastCalledWith(named(text)),
 			);
 			single.unmount();
 
 			const many = setup({ accept: ['.csv', TEXT_TYPE], multiple: true });
 			many.drop(fileDrag(pdf, text, csv));
 			await waitFor(() =>
-				expect(many.onFiles).toHaveBeenLastCalledWith([text, csv]),
+				expect(many.onFiles).toHaveBeenLastCalledWith(named(text, csv)),
 			);
 		});
 	});
@@ -272,7 +281,7 @@ describe('<FileDropZone />', () => {
 			drop(fileDrag(csv));
 			expect(zone).not.toHaveAttribute(DRAG_STATE);
 			await waitFor(() =>
-				expect(onFiles).toHaveBeenLastCalledWith([csv]),
+				expect(onFiles).toHaveBeenLastCalledWith(named(csv)),
 			);
 		});
 
@@ -297,7 +306,7 @@ describe('<FileDropZone />', () => {
 
 			drop(fileDrag(csv));
 			await waitFor(() =>
-				expect(onFiles).toHaveBeenLastCalledWith([csv]),
+				expect(onFiles).toHaveBeenLastCalledWith(named(csv)),
 			);
 		});
 
