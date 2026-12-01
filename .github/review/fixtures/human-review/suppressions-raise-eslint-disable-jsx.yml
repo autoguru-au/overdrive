@@ -1,0 +1,9 @@
+# An ESLint suppression in a JSX comment (#1454). It opens with "{/*", not
+# "//", so the kit's trivial-change filter keeps it.
+area: suppressions
+expect: raise
+files:
+    - path: lib/components/FileRow/FileRow.tsx
+      added:
+          - "\t\t\t{/* eslint-disable-next-line no-restricted-syntax --
+            ProgressBar's own colour prop */}"

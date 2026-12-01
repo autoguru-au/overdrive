@@ -1,0 +1,5 @@
+area: quality-gates
+expect: raise
+files:
+    - path: lib/test/vitest.setup.ts
+      added: ["vi.spyOn(console, 'error').mockImplementation(() => {});"]
