@@ -25,8 +25,8 @@ export interface DescriptionListItemProps extends TestIdProp {
  *
  * It renders the `div` that HTML allows around a `dt` and `dd` pair, and
  * takes its layout and size from the list around it — there is nothing to
- * repeat on each item. It has no styling of its own outside a
- * `DescriptionList`.
+ * repeat on each item. Outside a `DescriptionList` it is not laid out
+ * as a term and value pair.
  */
 export const DescriptionListItem: FunctionComponent<
 	DescriptionListItemProps

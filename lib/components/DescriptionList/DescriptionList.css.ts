@@ -48,6 +48,7 @@ const STACKED_GAP = vars.space['1'];
  * number: steps 12 and 10 for `standard`, 12 and 7 for `small`.
  */
 const TERM_WIDTH = {
+	// 160px and 128px, from the Fleet Foundry plan (N8); DS-2026 sets no width.
 	standard: `calc(${vars.space['12']} + ${vars.space['10']})`,
 	small: `calc(${vars.space['12']} + ${vars.space['7']})`,
 } as const;
