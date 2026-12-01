@@ -379,6 +379,18 @@ export const TruncatedPlainCrumb: Story = {
 			);
 		});
 
+		// Checked at rest: widening another crumb can squeeze this one until
+		// it truncates, and then it rightly becomes a tab stop.
+		await step(
+			'keeps an untruncated crumb out of the tab order',
+			async () => {
+				await expect(isTruncated(current)).toBe(false);
+				await expect(current).not.toHaveAttribute('tabindex');
+				await expect(current.tabIndex).toBe(-1);
+				await expect(current).toHaveAttribute('aria-current', 'page');
+			},
+		);
+
 		await step('widens the plain crumb when it takes focus', async () => {
 			const widthAtRest = reports.clientWidth;
 
@@ -393,22 +405,16 @@ export const TruncatedPlainCrumb: Story = {
 			await expect(reports).toHaveAttribute('tabindex', '0');
 		});
 
-		await step(
-			'leaves an untruncated crumb out of the tab order',
-			async () => {
-				await expect(isTruncated(current)).toBe(false);
-				await expect(current).not.toHaveAttribute('tabindex');
-				await expect(current).toHaveAttribute('aria-current', 'page');
-
-				await userEvent.tab();
-				await expect(current).not.toHaveFocus();
-			},
-		);
-
 		await step('returns to rest when focus leaves', async () => {
+			reports.blur();
+
 			await expect(reports).not.toHaveFocus();
 			await waitFor(() => expect(isTruncated(reports)).toBe(true));
 			await expect(reports).toHaveAttribute('tabindex', '0');
+			await waitFor(() =>
+				expect(current).not.toHaveAttribute('tabindex'),
+			);
+			await expect(isTruncated(current)).toBe(false);
 		});
 	},
 };

@@ -11,11 +11,11 @@ import React, {
 	useState,
 } from 'react';
 
-import { focusOutlineStyle } from '../../styles/focusOutline.css';
 import type { TestIdProp } from '../../types';
 import { dataAttrs } from '../../utils/dataAttrs';
 import { useBox } from '../Box/useBox/useBox';
 import { FlexInline } from '../Flex/FlexInline';
+import { focusRing } from '../TextLink/TextLink.css';
 
 import * as styles from './Breadcrumbs.css';
 import type { StyledBreadcrumbsProps } from './Breadcrumbs.css';
@@ -224,10 +224,7 @@ export const BreadcrumbItem: FunctionComponent<BreadcrumbItemProps> = ({
 			: {
 					as: 'span',
 					'aria-current': current ? 'page' : undefined,
-					className: [
-						styles.crumb({ kind: 'text' }),
-						focusOutlineStyle,
-					],
+					className: [styles.crumb({ kind: 'text' }), focusRing],
 					// A tab stop only while there is more to read, which
 					// focusing reveals by widening the crumb.
 					tabIndex: isTruncated ? 0 : undefined,
