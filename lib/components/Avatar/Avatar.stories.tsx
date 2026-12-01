@@ -815,6 +815,7 @@ const ImageSwitcher = ({
  */
 export const ZeroLayoutShift: StoryObj<ZeroLayoutShiftArgs> = {
 	tags: ['!autodocs', 'skip-themes'],
+	// a measurement: the states it passes through have their own snapshot stories
 	parameters: { chromatic: { disableSnapshot: true } },
 	args: {
 		src: UNSEEN_PORTRAIT,
