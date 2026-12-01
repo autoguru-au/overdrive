@@ -130,8 +130,10 @@ export const content = style({
 });
 
 /**
- * The trailing slot keeps its natural width up to a third of the card, then
+ * The trailing slot keeps its natural width up to a quarter of the card, then
  * wraps, so a long status cannot squeeze the copy out or spill past the edge.
+ * A quarter, not a third: with media beside the copy at 320px, a third left
+ * the copy narrower than the slot.
  * Content that cannot wrap is clipped at that width instead.
  */
 export const trailing = style({
@@ -140,7 +142,7 @@ export const trailing = style({
 			alignItems: 'center',
 			display: 'flex',
 			flexShrink: 0,
-			maxInlineSize: 'calc(100% / 3)',
+			maxInlineSize: 'calc(100% / 4)',
 			overflow: 'hidden',
 			overflowWrap: 'anywhere',
 			textAlign: 'end',

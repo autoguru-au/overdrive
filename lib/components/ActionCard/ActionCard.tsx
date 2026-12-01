@@ -43,7 +43,7 @@ interface ActionCardCommonProps extends TestIdProp {
 	 * Content shown after the copy, such as a count or a short status. Leave
 	 * it unset for the default chevron, which flips in right-to-left layouts;
 	 * pass `null` for nothing. Bare text is set in the description's size. It
-	 * takes at most a third of the card's width and wraps past that; content
+	 * takes at most a quarter of the card's width and wraps past that; content
 	 * that cannot wrap is clipped. Anything passed here is added to the card's
 	 * description for assistive technology, so do not make it the only place
 	 * something essential is said. Must not contain a link, button or other

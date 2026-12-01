@@ -495,7 +495,7 @@ export const LongCopyJapanese: Story = {
 
 /**
  * `trailing` is meant for something short. When it is not, it stops at a
- * third of the card and wraps, so the copy keeps the larger share.
+ * quarter of the card and wraps, so the copy keeps the larger share.
  */
 export const LongTrailing: Story = {
 	globals: NARROW_VIEWPORT,
