@@ -8,15 +8,20 @@ import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
 
-// Every dimension is derived from the space ladder so both rail widths stay
-// tokens and re-scale with the theme. DS-2026 draws no dedicated rail tokens.
-/** Expanded rail: 96 + 96 + 64 + 8 = 264. */
-const RAIL_EXPANDED = `calc(${vars.space['12']} * 2 + ${vars.space['10']} + ${vars.space['2']})`;
-/** Icon-only rail: 8 + 12 + 24 + 12 + 8 = 64. */
-const RAIL_COLLAPSED = vars.space['10'];
-/** Row: 24 of content + 16 of block padding either side = 56. */
-const ROW_BLOCK_SIZE = `calc(${vars.space['6']} + ${vars.space['4']} * 2)`;
-const ICON_SIZE = vars.space['6']; // 24
+// Only theme values, and only combined for what the content needs. The
+// expanded rail has no width of its own: it fills the column the shell gives
+// it. The icon-only rail is exactly one icon and its row padding wide.
+const ICON_SIZE = vars.icon.size.medium;
+const ROW_PADDING_INLINE = vars.space['2'];
+const ICON_PADDING_INLINE = vars.space['3'];
+const ROW_PADDING_BLOCK = vars.space['4'];
+/** Icon-only rail: the icon, its own padding and the row's, either side. */
+const RAIL_COLLAPSED = `calc(${ICON_SIZE} + (${ICON_PADDING_INLINE} + ${ROW_PADDING_INLINE}) * 2)`;
+/**
+ * Every row reserves one line of its label and its block padding, so a row
+ * keeps its height when the icon-only rail hides the label.
+ */
+const ROW_MIN_BLOCK_SIZE = `calc(${vars.typography.size.p1.lineHeight} + ${ROW_PADDING_BLOCK} * 2)`;
 const TRANSITION_DURATION = '0.2s';
 
 export const rail = recipe({
@@ -52,7 +57,7 @@ export const rail = recipe({
 			},
 			textIcon: {
 				'@layer': {
-					[cssLayerComponent]: { inlineSize: RAIL_EXPANDED },
+					[cssLayerComponent]: { inlineSize: '100%' },
 				},
 			},
 		},
@@ -63,9 +68,9 @@ export const rail = recipe({
 export type RailVariants = NonNullable<RecipeVariants<typeof rail>>;
 
 /**
- * The list is never narrower than the rail's token width, so a classic
+ * In the icon-only rail the list is never narrower than the rail, so a classic
  * scrollbar, when the rail overflows, sits over the rows' end padding instead
- * of narrowing every row.
+ * of squeezing the icons. The expanded rows fill whatever the rail leaves.
  */
 export const list = recipe({
 	variants: {
@@ -75,11 +80,7 @@ export const list = recipe({
 					[cssLayerComponent]: { minInlineSize: RAIL_COLLAPSED },
 				},
 			},
-			textIcon: {
-				'@layer': {
-					[cssLayerComponent]: { minInlineSize: RAIL_EXPANDED },
-				},
-			},
+			textIcon: {},
 		},
 	},
 	defaultVariants: { type: 'textIcon' },
@@ -110,10 +111,10 @@ export const row = recipe({
 				fontFamily: vars.typography.fontFamily,
 				inlineSize: '100%',
 				margin: 0,
-				minBlockSize: ROW_BLOCK_SIZE,
+				minBlockSize: ROW_MIN_BLOCK_SIZE,
 				outline: 'none',
-				paddingBlock: 0,
-				paddingInline: vars.space['2'],
+				paddingBlock: ROW_PADDING_BLOCK,
+				paddingInline: ROW_PADDING_INLINE,
 				position: 'relative',
 				textAlign: 'start',
 				textDecoration: 'none',
@@ -195,7 +196,7 @@ export const iconBox = style({
 		[cssLayerComponent]: {
 			display: 'flex',
 			flexShrink: 0,
-			paddingInline: vars.space['3'],
+			paddingInline: ICON_PADDING_INLINE,
 		},
 	},
 });

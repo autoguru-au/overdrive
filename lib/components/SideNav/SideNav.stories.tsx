@@ -24,11 +24,13 @@ const GUIDE = `
 from \`SideNavItem\` (one destination) and \`SideNavSection\` (a labelled,
 collapsible group of items).
 
-**Two fixed widths.** \`type="textIcon"\` draws icons with labels; \`type="iconOnly"\`
-draws icons alone. Both widths come from tokens, so the shell can reserve the
-column and nothing moves. Place it in a flex or grid shell, which stretches it
-to full height. The rail stores nothing: read the preference (a cookie,
-say) on the server and pass \`type\`, so the first paint is already the right width.
+**The shell owns the width.** \`type="textIcon"\` draws icons with labels and fills
+the column it is placed in: give it a grid track or a wrapper of the width you
+want. \`type="iconOnly"\` draws icons alone and is exactly one icon and its padding
+wide, so let the column follow it. Place it in a flex or grid shell, which
+stretches it to full height. The rail stores nothing: read the preference (a
+cookie, say) on the server and pass \`type\`, so the first paint is already the
+right width.
 
 **Give every item an icon** if the rail can be shown icon-only. The label is
 always the accessible name; in the icon-only rail it is also shown in a tooltip
@@ -120,12 +122,32 @@ const Entry = ({ entry, onItemClick }: EntryProps) => {
 };
 
 /**
- * A stand-in for the application shell: a row whose height comes from its
- * content column, with the rail stretched beside it.
+ * Story-only: the column the stand-in shell gives the expanded rail, a quarter
+ * of the canvas. SideNav carries no width of its own for that layout; the
+ * icon-only rail sizes its column itself.
  */
-const Shell = ({ nav, children }: { nav: ReactNode; children?: ReactNode }) => (
+const columnStyle = (type: SideNavProps['type']) =>
+	type === 'iconOnly' ? undefined : { inlineSize: '25%' };
+
+/**
+ * A stand-in for the application shell: a row whose height comes from its
+ * content column, with the rail stretched beside it in a column of its own.
+ */
+const Shell = ({
+	nav,
+	type,
+	children,
+}: {
+	nav: ReactNode;
+	type?: SideNavProps['type'];
+	children?: ReactNode;
+}) => (
 	<Box display="flex">
-		{nav}
+		{nav ? (
+			<Box display="flex" flexShrink="0" style={columnStyle(type)}>
+				{nav}
+			</Box>
+		) : null}
 		<Box flexGrow="1" backgroundColor="emphasisLight" paddingY="12">
 			<Box paddingY="12">
 				<Box paddingY="12">{children}</Box>
@@ -189,6 +211,7 @@ const meta = {
 	},
 	render: ({ entries, onItemClick, ...args }) => (
 		<Shell
+			type={args.type}
 			nav={
 				<SideNav {...args}>
 					<Entries entries={entries} onItemClick={onItemClick} />
@@ -218,14 +241,16 @@ const firstRail = (canvasElement: HTMLElement, name: string) =>
 	within(canvasElement).getAllByRole('navigation', { name })[0];
 
 /**
- * Icons with labels, 264 pixels wide. Items sit directly in the rail or inside a
- * section; the current page is tinted and carries a bar on its leading edge.
+ * Icons with labels, filling the column the shell gives the rail. Items sit
+ * directly in the rail or inside a section; the current page is tinted and
+ * carries a bar on its leading edge.
  */
 export const Standard: Story = {};
 
 /**
- * Icons alone, 64 pixels wide. Each label is still the item's accessible name and
- * appears in a tooltip on hover and on keyboard focus; Escape dismisses it.
+ * Icons alone, one icon and its padding wide. Each label is still the item's
+ * accessible name and appears in a tooltip on hover and on keyboard focus;
+ * Escape dismisses it.
  * Section carets are not drawn, but headers still toggle and still report
  * `aria-expanded`.
  */
@@ -592,14 +617,19 @@ const boxOf = (element: Element) => {
 const rowBoxesOf = (railElement: HTMLElement) =>
 	Array.from(railElement.querySelectorAll('a, button'), (row) => boxOf(row));
 
-const WIDTH_TEXT_ICON = 264;
-const WIDTH_ICON_ONLY = 64;
+/** The width of the column the shell gives a rail. */
+const columnWidthOf = (railElement: HTMLElement) =>
+	boxOf(railElement.parentElement!)[2];
+
+/** The icon-only rail in the base theme: a 20 icon, 12 + 8 padding either side. */
+const WIDTH_ICON_ONLY = 60;
 
 /**
  * Zero layout shift, as a test. Hovering, focusing, opening tooltips and
- * toggling sections never move the rail or any row in it, and the rail is
- * exactly one of its two token widths. Switching `type` changes inline sizes
- * only: every row keeps its block position and size.
+ * toggling sections never move the rail or any row in it. The expanded rail
+ * fills its column and the icon-only rail keeps its own width. Switching
+ * `type` changes inline sizes only: every row keeps its block position and
+ * size.
  */
 export const ZeroLayoutShift: StoryObj<StoryArgs & { toggleLabel: string }> = {
 	tags: ['!autodocs', 'skip-themes'],
@@ -614,6 +644,7 @@ export const ZeroLayoutShift: StoryObj<StoryArgs & { toggleLabel: string }> = {
 		const [current, setCurrent] = useState(type);
 		return (
 			<Shell
+				type={current}
 				nav={
 					<SideNav {...args} type={current}>
 						<Entries entries={entries} onItemClick={onItemClick} />
@@ -695,14 +726,16 @@ export const ZeroLayoutShift: StoryObj<StoryArgs & { toggleLabel: string }> = {
 			rowBoxesOf(railElement).map(([, y, , height]) => [y, height]);
 
 		await step(
-			'the expanded rail is its token width and nothing in it moves',
+			'the expanded rail fills its column and nothing in it moves',
 			async () => {
-				await expect(boxOf(railElement)[2]).toBe(WIDTH_TEXT_ICON);
+				await expect(boxOf(railElement)[2]).toBe(
+					columnWidthOf(railElement),
+				);
 				await driveStates();
 			},
 		);
 
-		const [x, y, , height] = boxOf(railElement);
+		const [x, y, width, height] = boxOf(railElement);
 		const expandedBlockBoxes = blockBoxes();
 
 		await step(
@@ -739,12 +772,7 @@ export const ZeroLayoutShift: StoryObj<StoryArgs & { toggleLabel: string }> = {
 		await step('switching back restores the expanded width', async () => {
 			await userEvent.click(toggle);
 			await waitFor(() =>
-				expect(boxOf(railElement)).toEqual([
-					x,
-					y,
-					WIDTH_TEXT_ICON,
-					height,
-				]),
+				expect(boxOf(railElement)).toEqual([x, y, width, height]),
 			);
 			await expect(blockBoxes()).toEqual(expandedBlockBoxes);
 		});
@@ -753,8 +781,8 @@ export const ZeroLayoutShift: StoryObj<StoryArgs & { toggleLabel: string }> = {
 
 /**
  * More items than the shell is tall. The shell has a definite height here, so
- * the rail scrolls. A scrollbar that takes up room never narrows the rows, and
- * focus brings a row into view without moving the rail sideways.
+ * the rail scrolls. The rows fill the rail beside any scrollbar, and focus
+ * brings a row into view without moving the rail sideways.
  */
 export const Overflowing: Story = {
 	tags: ['!autodocs', 'skip-themes'],
@@ -776,7 +804,12 @@ export const Overflowing: Story = {
 	},
 	render: ({ entries, onItemClick, ...args }) => (
 		<Box position="relative">
-			<Box position="absolute" display="flex" height="full">
+			<Box
+				position="absolute"
+				display="flex"
+				height="full"
+				style={columnStyle(args.type)}
+			>
 				<SideNav {...args}>
 					<Entries entries={entries} onItemClick={onItemClick} />
 				</SideNav>
@@ -788,17 +821,15 @@ export const Overflowing: Story = {
 		const railElement = firstRail(canvasElement, args['aria-label']!);
 		const rail = within(railElement);
 
-		await step(
-			'the rail scrolls and every row keeps the rail width',
-			async () => {
-				await expect(railElement.scrollHeight).toBeGreaterThan(
-					railElement.clientHeight,
-				);
-				for (const box of rowBoxesOf(railElement)) {
-					await expect(box[2]).toBe(WIDTH_TEXT_ICON);
-				}
-			},
-		);
+		await step('the rail scrolls and every row fills it', async () => {
+			await expect(railElement.scrollHeight).toBeGreaterThan(
+				railElement.clientHeight,
+			);
+			await expect(railElement.scrollWidth).toBe(railElement.clientWidth);
+			for (const box of rowBoxesOf(railElement)) {
+				await expect(box[2]).toBe(railElement.clientWidth);
+			}
+		});
 
 		await step(
 			'focus scrolls a row into view, never sideways',
@@ -866,7 +897,9 @@ export const LongCopy: Story = {
 		})[0];
 
 		await step('long labels do not widen the rail or wrap', async () => {
-			await expect(boxOf(railElement)[2]).toBe(WIDTH_TEXT_ICON);
+			await expect(boxOf(railElement)[2]).toBe(
+				columnWidthOf(railElement),
+			);
 			await expect(railElement.scrollWidth).toBe(railElement.clientWidth);
 			await expect(boxOf(long)[3]).toBe(boxOf(short)[3]);
 		});

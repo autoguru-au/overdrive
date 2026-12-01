@@ -9,9 +9,10 @@ import { SideNavContext, type SideNavType } from './SideNavContext';
 
 export interface SideNavProps extends TestIdProp {
 	/**
-	 * Layout of the rail: icons with labels, or icons alone. Both widths are
-	 * fixed. Set it from a stored preference on the server so the first paint
-	 * is already the right width; SideNav stores nothing itself.
+	 * Layout of the rail: icons with labels, or icons alone. The expanded rail
+	 * fills the column its shell gives it; the icon-only rail is one icon and
+	 * its padding wide. Set it from a stored preference on the server so the
+	 * first paint is already the right width; SideNav stores nothing itself.
 	 * @default 'textIcon'
 	 */
 	type?: SideNavType;
@@ -34,6 +35,10 @@ export interface SideNavProps extends TestIdProp {
  * Place it in a flex or grid shell: the shell's track stretches the rail to
  * full height. Give that shell a definite height, the viewport's say, and the
  * rail scrolls when its items outgrow it.
+ *
+ * The shell also owns the width. The expanded (`textIcon`) rail fills the
+ * inline size of the column it is placed in, a grid track or a wrapper the
+ * shell sizes. The icon-only rail sizes itself, so let the column follow it.
  *
  * The rail is a `nav` landmark holding a list. Items stay in the Tab order and
  * are activated natively; no arrow-key handling is added.
