@@ -45,7 +45,9 @@ export interface StatTileProps extends TestIdProp {
 	/**
 	 * The figure, already formatted for the user's locale, for example with
 	 * `Intl.NumberFormat`. It asks the font for tabular figures, so digits
-	 * share one width wherever the font has them.
+	 * share one width wherever the font has them. The default theme's font,
+	 * Averta, has none, so for now its digits stay proportional and a figure
+	 * that changes in place can change width.
 	 *
 	 * While the figure loads, pass a placeholder here, with a text
 	 * alternative of its own: the tile has no other way to say that a figure
@@ -71,7 +73,7 @@ export interface StatTileProps extends TestIdProp {
 	/**
 	 * How the figure changed: a trend arrow and a line of text. One line is
 	 * reserved for it whether or not it is passed. Nothing is drawn, arrow
-	 * included, while `text` is empty.
+	 * included, while `text` is `null`, `undefined`, a boolean or `''`.
 	 */
 	delta?: StatTileDelta;
 	/**

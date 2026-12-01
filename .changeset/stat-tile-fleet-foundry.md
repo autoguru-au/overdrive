@@ -6,7 +6,8 @@ Add `StatTile`, a tile for one figure with its name: a count, a total, an
 average.
 
 - `label` and `value` are required. `value` arrives already formatted for the
-  user's locale and asks the font for tabular figures. Every word arrives
+  user's locale and asks the font for tabular figures. The default theme's font,
+  Averta, has none, so its digits stay proportional for now. Every word arrives
   through props, so the component holds no copy to translate.
 - `unit` sits after the value, a space apart, in smaller type.
 - `delta` shows how the figure changed: `trend` (`up`, `down` or `flat`) points
