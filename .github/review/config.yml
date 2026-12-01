@@ -176,11 +176,21 @@ human_review:
               packed, so a consumer can break on upgrade with every check here
               green.
           paths:
-              # The barrels the exports map in package.json points at.
+              # The sources of the barrels that the exports map in package.json
+              # names. Apart from ./package.json, the map points at the built
+              # files in dist/, not at lib/. Its wildcard subpaths (./themes/*,
+              # ./styles/*, ./utils/*, ./dist/* and the rest) reach every built
+              # module, so this list holds the entry points consumers import,
+              # not all the map reaches.
               - 'lib/index.ts'
               - 'lib/*/index.ts'
               - 'lib/*/*/index.ts'
               - 'lib/components/*/default.ts'
+              # The theme contract: the CSS variable names every theme fills and
+              # consumers' styles read. The ./themes barrel exports it as
+              # themeContractVars and overdriveTokens, and the root barrel as
+              # tokens.
+              - 'lib/themes/theme.css.ts'
               # The exports map, files, sideEffects, peerDependencies and the
               # build that fills dist/.
               - 'package.json'
