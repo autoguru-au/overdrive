@@ -18,6 +18,7 @@ export {
 	textStyles,
 	type TextStylesProps,
 	typography,
+	type TypographyFontProps,
 	type TypographyProps,
 } from './typography';
 export { type LegacyTextColours } from './typography.css';
