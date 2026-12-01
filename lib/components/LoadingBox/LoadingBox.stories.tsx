@@ -232,22 +232,20 @@ export const TextLine: Story = {
 		</Columns>
 	),
 	play: async ({ canvasElement, step }) => {
+		// The first copy: the visual run renders the story once per theme
 		const canvas = within(canvasElement);
-		const loading = canvas.getByTestId('loading');
-		const loaded = canvas.getByTestId('loaded');
+		const loading = canvas.getAllByTestId('loading')[0];
+		const loaded = canvas.getAllByTestId('loaded')[0];
+		const heading = within(loading).getAllByRole('heading')[0];
 
 		await step('Only the heading placeholder is labelled', async () => {
-			const regions = canvas.getAllByRole('status');
+			const regions = within(loading).getAllByRole('status');
 			await expect(regions).toHaveLength(1);
-			await expect(
-				within(loading).getByRole('heading'),
-			).toHaveTextContent('Loading service');
+			await expect(heading).toHaveTextContent('Loading service');
 		});
 
 		await step('Each placeholder renders inside its text', async () => {
-			await expect(
-				within(loading).getByRole('heading').querySelector(BOX),
-			).toBeVisible();
+			await expect(heading.querySelector(BOX)).toBeVisible();
 			await expect(
 				loading.querySelector('p')!.querySelector(BOX),
 			).toBeVisible();
@@ -256,9 +254,9 @@ export const TextLine: Story = {
 		await step(
 			'Is exactly as tall as one line of the loaded text',
 			async () => {
-				await expect(
-					heightOf(loading.querySelector(`h3 ${BOX}`)!),
-				).toBe(heightOf(within(loaded).getByRole('heading')));
+				await expect(heightOf(heading.querySelector(BOX)!)).toBe(
+					heightOf(within(loaded).getAllByRole('heading')[0]),
+				);
 				await expect(heightOf(loading.querySelector(`p ${BOX}`)!)).toBe(
 					heightOf(loaded.querySelector('p')!),
 				);
@@ -488,19 +486,20 @@ export const InAList: Story = {
 		</Stack>
 	),
 	play: async ({ canvasElement, step }) => {
+		// The first copy: the visual run renders the story once per theme
 		const canvas = within(canvasElement);
+		const loading = canvas.getAllByTestId('loading')[0];
+		const loaded = canvas.getAllByTestId('loaded')[0];
 
 		await step(
 			'The loading list is exactly as tall as the loaded list',
 			async () => {
-				await expect(heightOf(canvas.getByTestId('loading'))).toBe(
-					heightOf(canvas.getByTestId('loaded')),
-				);
+				await expect(heightOf(loading)).toBe(heightOf(loaded));
 			},
 		);
 
 		await step('One status region names the whole list', async () => {
-			const regions = canvas.getAllByRole('status');
+			const regions = within(loading).getAllByRole('status');
 			await expect(regions).toHaveLength(1);
 			await expect(regions[0]).toHaveTextContent('Loading services');
 		});
@@ -558,7 +557,7 @@ export const LineCountsAndTextSizes: Story = {
 			}
 		});
 
-		await step('Each stack is as tall as its lines of text', async () => {
+		await step('Lines stack with no gap between them', async () => {
 			for (const stack of [long, small]) {
 				await expect(Math.round(heightOf(stack))).toBe(
 					Math.round(
