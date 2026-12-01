@@ -74,7 +74,7 @@ export interface StepProgressProps extends TestIdProp {
 	 */
 	completedLabel?: string;
 	/**
-	 * Headings that split a vertical sequence into named groups, keyed by the
+	 * Labels that split a vertical sequence into named groups, keyed by the
 	 * 1-based number of the step each sits above: `{ 1: 'Account', 4: 'Fleet' }`
 	 * names steps 1 to 3 and steps 4 onward. The connector into a step that
 	 * starts a group is left out, so each group reads as its own run. Each

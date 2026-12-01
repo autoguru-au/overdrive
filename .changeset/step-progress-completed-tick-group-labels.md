@@ -11,7 +11,7 @@
 - `completedLabel` is the completed state in words for assistive technology. It
   is not drawn. Pass translated text with the tick; the component has no English
   default.
-- `groupLabels` puts a heading above the first step of each group in the
+- `groupLabels` puts a label above the first step of each group in the
   `vertical` layout, keyed by 1-based step number:
   `groupLabels={{ 1: 'Account', 4: 'Fleet' }}`. The connector into a step that
   starts a group is left out.
