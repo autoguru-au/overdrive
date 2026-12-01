@@ -670,7 +670,7 @@ const boxOf = (element: Element): Rect => {
  * asserts the box is the same after each. It also checks the pieces inside:
  * no stage moves, and neither does any icon box, label or detail line.
  *
- * It runs under `yarn test:a11y` (`--project=storybook`, real Chromium).
+ * It runs under `bun run test:a11y` (`--project=storybook`, real Chromium).
  * jsdom has neither layout nor stylesheets, so no unit test can reach this.
  */
 export const ZeroLayoutShift: Story = {
