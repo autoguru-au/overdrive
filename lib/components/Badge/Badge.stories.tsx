@@ -182,15 +182,15 @@ const VEHICLES = [
 		name: 'Toyota HiAce LWB',
 		detail: 'Van · Brisbane depot',
 		plate: 'XQR482',
-		status: 'In service',
-		colour: 'green',
+		status: 'On the road',
+		colour: 'neutral',
 	},
 	{
 		name: 'Ford Ranger XLT',
 		detail: 'Ute · Gold Coast depot',
 		plate: '1FT9KQ',
-		status: 'Service due',
-		colour: 'yellow',
+		status: 'In workshop',
+		colour: 'blue',
 	},
 	{
 		name: 'Isuzu NPR 45-155',
@@ -203,8 +203,8 @@ const VEHICLES = [
 		name: 'Mercedes-Benz Sprinter 419 CDI LWB High Roof',
 		detail: 'Refrigerated van · Sunshine Coast depot',
 		plate: '883ZTW',
-		status: 'In service',
-		colour: 'green',
+		status: 'On the road',
+		colour: 'neutral',
 	},
 ] as const satisfies ReadonlyArray<{
 	name: string;
@@ -363,6 +363,7 @@ const staysOnOneLine: Story['play'] = async ({ args, canvasElement, step }) => {
 	// A font arriving mid-test would change the widths compared below.
 	await document.fonts.ready;
 
+	// Both badges are found by the whole label, so it is whole in the document.
 	const [free, narrow] = within(canvasElement).getAllByText(args.label);
 
 	await step('a long label stays on one line', async () => {
@@ -385,10 +386,6 @@ const staysOnOneLine: Story['play'] = async ({ args, canvasElement, step }) => {
 			);
 		},
 	);
-
-	await step('the whole label stays in the document', async () => {
-		await expect(narrow).toHaveTextContent(args.label);
-	});
 };
 
 /**

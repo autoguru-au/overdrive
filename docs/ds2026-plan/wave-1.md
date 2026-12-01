@@ -1,96 +1,37 @@
 # Wave 1 — Complete the token foundation (execution plan)
 
-> **Parent plan:**
-> [`../../design-system-2026-migration-plan.md`](../../design-system-2026-migration-plan.md)
-> — this file **expands** the Wave 1 section (W1-P0 → W1-P3). It never overrides
-> the master; where the two diverge, the master wins and the divergence is
-> logged in [§ Deviations & open items](#deviations--open-items). **Repo:**
-> `/Users/timamehro/grit/github.com/autoguru/overdrive` · **Branch of record for
-> this planning doc:** `feature/AG-19959-overdrive-colour` (executors branch off
-> `main` per each package). **Audience:** an orchestrator running Sonnet-class
-> Builder/Reviewer/Verify agents with **only** the repo + this file + the master
-> plan. Everything an executor needs is inlined here. **Figma file key (single
-> allowed access, W1-P3 only):** `ZkQlQcJkF7NTnZomVrPRN5` ("AutoGuru Design
-> System 2026").
+> **Parent plan:** [`../../design-system-2026-migration-plan.md`](../../design-system-2026-migration-plan.md) — this file **expands** the Wave 1 section (W1-P0 → W1-P3). It never overrides the master; where the two diverge, the master wins and the divergence is logged in [§ Deviations & open items](#deviations--open-items).
+> **Repo:** `/Users/timamehro/grit/github.com/autoguru/overdrive` · **Branch of record for this planning doc:** `feature/AG-19959-overdrive-colour` (executors branch off `main` per each package).
+> **Audience:** an orchestrator running Sonnet-class Builder/Reviewer/Verify agents with **only** the repo + this file + the master plan. Everything an executor needs is inlined here.
+> **Figma file key (single allowed access, W1-P3 only):** `ZkQlQcJkF7NTnZomVrPRN5` ("AutoGuru Design System 2026").
 
 ---
 
 ## Wave overview
 
-Wave 1 completes the semantic `color.*` token layer and the
-radius/shadow/spacing/motion foundation. **Everything is additive** (Golden
-Rule, master §0): new contract keys, new token values, never a change to an
-existing key's value/name and never a component/API change. The one sanctioned
-exception (Track C `color.*` revalue) is **not** exercised in Wave 1 — see the
-W1-P2 note.
+Wave 1 completes the semantic `color.*` token layer and the radius/shadow/spacing/motion foundation. **Everything is additive** (Golden Rule, master §0): new contract keys, new token values, never a change to an existing key's value/name and never a component/API change. The one sanctioned exception (Track C `color.*` revalue) is **not** exercised in Wave 1 — see the W1-P2 note.
 
-**Independence guarantee:** W1-P1, W1-P2, and W1-P3 are each cut on their own
-branch, PR, changeset, and npm **minor** release, and each is independently
-postable to `/Users/timamehro/grit/github.com/autoguru/mfe` via
-`bun run overdrive:local`/a real version bump the moment it publishes — P2's and
-P3's "Depends on: W1-P1" is a _merge-order_ dependency only (their contract
-edits land inside the `color:`/`border.radius`/`elevation`/`space` blocks W1-P1
-already widened, so their branch must be cut **after** W1-P1 merges to `main` to
-avoid a contract-shape conflict), **never** a release-coupling: nothing requires
-P1, P2, and P3 to publish together, and each is safe to release, adopt, or roll
-back on its own (see the reinforced note in "Shared changeset / release" below).
-W1-P0 ships no package — it is analysis-only and produces zero npm releases.
+**Independence guarantee:** W1-P1, W1-P2, and W1-P3 are each cut on their own branch, PR, changeset, and npm **minor** release, and each is independently postable to `/Users/timamehro/grit/github.com/autoguru/mfe` via `bun run overdrive:local`/a real version bump the moment it publishes — P2's and P3's "Depends on: W1-P1" is a *merge-order* dependency only (their contract edits land inside the `color:`/`border.radius`/`elevation`/`space` blocks W1-P1 already widened, so their branch must be cut **after** W1-P1 merges to `main` to avoid a contract-shape conflict), **never** a release-coupling: nothing requires P1, P2, and P3 to publish together, and each is safe to release, adopt, or roll back on its own (see the reinforced note in "Shared changeset / release" below). W1-P0 ships no package — it is analysis-only and produces zero npm releases.
 
-| Pkg       | Title                                                                                | Files touched                                          | Depends on   | Release |
-| --------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------ | ------------ | ------- |
-| **W1-P0** | Legacy-usage inventory (analysis only)                                               | none (writes §9.1 of master)                           | W0-P1, W0-P2 | none    |
-| **W1-P1** | Semantic colour namespaces (foreground/background/border/info/success/warning/alert) | `theme.css.ts`, `base/tokens.ts`                       | W1-P0        | minor   |
-| **W1-P2** | Button-scoped semantic colour tokens (`color.button.*`)                              | `theme.css.ts`, `base/tokens.ts`                       | W1-P1        | minor   |
-| **W1-P3** | Radius aliases + 20px radius, `z1`–`z4` shadows, missing spacing steps, motion/focus | `theme.css.ts`, `base/tokens.ts`, `flat_red/tokens.ts` | W1-P1        | minor   |
+| Pkg | Title | Files touched | Depends on | Release |
+|---|---|---|---|---|
+| **W1-P0** | Legacy-usage inventory (analysis only) | none (writes §9.1 of master) | W0-P1, W0-P2 | none |
+| **W1-P1** | Semantic colour namespaces (foreground/background/border/info/success/warning/alert) | `theme.css.ts`, `base/tokens.ts` | W1-P0 | minor |
+| **W1-P2** | Button-scoped semantic colour tokens (`color.button.*`) | `theme.css.ts`, `base/tokens.ts` | W1-P1 | minor |
+| **W1-P3** | Radius aliases + 20px radius, `z1`–`z4` shadows, missing spacing steps, motion/focus | `theme.css.ts`, `base/tokens.ts`, `flat_red/tokens.ts` | W1-P1 | minor |
 
 ### Architecture facts every Wave-1 executor must know (verified in-repo 2026-07-07)
 
-1. **`THEME_CONTRACT` is a plain object literal**
-   (`lib/themes/theme.css.ts:78-351`) fed to `createGlobalThemeContract`. Adding
-   a key adds a CSS-var name to the public contract and **auto-widens**
-   `overdriveTokens` (alias `themeContractVars`, public export `tokens`). No
-   manual type edit is needed for the var names.
-2. **`ThemeTokens = TokensFromContract<typeof overdriveTokens>`**
-   (`theme.css.ts:365`, helper `helpers.ts:26-32`). `TokensFromContract` maps
-   **every** contract leaf to a **required** value. ⇒ Adding a contract leaf
-   makes that value **required** in `ThemeTokens`, so **`base/tokens.ts` MUST
-   assign it** (it is `satisfies ThemeTokens`, `base/tokens.ts:283`) or `tsc`
-   fails.
-3. **`flat_red` and `neutral` inherit via
-   `deepmerge(baseTokens, { …overrides… }) satisfies ThemeTokens`**
-   (`flat_red/tokens.ts:68`, `neutral/tokens.ts:69`). Any key you add to
-   `base/tokens.ts` **flows into both themes automatically** through the merge
-   and satisfies the widened `ThemeTokens` **without editing those files**. You
-   edit `flat_red`/`neutral` **only** where that theme must _diverge_ from base
-   (e.g. `flat_red` zeroes shadows/small radii). This is what "mirror
-   flat_red/neutral" means in the master — for most Wave-1 additions the mirror
-   is a no-op inherited through `deepmerge`.
-4. **`ColourMap` (`types.ts:7`) is `Record<string, ColourValue | string>`** and
-   is used only for the raw ramps (`color.gamut.*` / legacy `colours.gamut`).
-   The new
-   `color.foreground/background/border/info/success/warning/alert/button.*`
-   namespaces live under `color:` in the contract and are **not** part of
-   `ColourMap` — so **`ColourMap`'s shape does not change** (satisfies R10). Do
-   not touch `ColourMap`, `buildColourGamut`, `FlattenedColours`, or
-   `breakpoints`.
-5. **Sprinkles bindings are auto-derived** from tokens
-   (`lib/styles/sprinkles.css.ts`): `borderRadius: tokens.border.radius`,
-   `boxShadow: tokens.elevation`, `paddingX/marginX/gap/width/height` from
-   `tokens.space`. New radius/elevation/space keys therefore become valid
-   sprinkle prop values **automatically and additively** with no sprinkles edit.
-   Conversely the new `color.*` namespaces are **not** bound to any sprinkle in
-   Wave 1 — binding `color`/`backgroundColor`/`border*Color` onto them is
-   **Track C / C-P1**, explicitly **out of scope** here.
-6. **Post-W0-P1 the base grey/green/blue/yellow/red ramps already equal the
-   DS-2026 Figma values** (`base/colours.ts` = the §3.1 hex). So every
-   grey-derived semantic token has `V_2026 == V_legacy` — assigning the Figma
-   hex to base is zero-drift.
+1. **`THEME_CONTRACT` is a plain object literal** (`lib/themes/theme.css.ts:78-351`) fed to `createGlobalThemeContract`. Adding a key adds a CSS-var name to the public contract and **auto-widens** `overdriveTokens` (alias `themeContractVars`, public export `tokens`). No manual type edit is needed for the var names.
+2. **`ThemeTokens = TokensFromContract<typeof overdriveTokens>`** (`theme.css.ts:365`, helper `helpers.ts:26-32`). `TokensFromContract` maps **every** contract leaf to a **required** value. ⇒ Adding a contract leaf makes that value **required** in `ThemeTokens`, so **`base/tokens.ts` MUST assign it** (it is `satisfies ThemeTokens`, `base/tokens.ts:283`) or `tsc` fails.
+3. **`flat_red` and `neutral` inherit via `deepmerge(baseTokens, { …overrides… }) satisfies ThemeTokens`** (`flat_red/tokens.ts:68`, `neutral/tokens.ts:69`). Any key you add to `base/tokens.ts` **flows into both themes automatically** through the merge and satisfies the widened `ThemeTokens` **without editing those files**. You edit `flat_red`/`neutral` **only** where that theme must *diverge* from base (e.g. `flat_red` zeroes shadows/small radii). This is what "mirror flat_red/neutral" means in the master — for most Wave-1 additions the mirror is a no-op inherited through `deepmerge`.
+4. **`ColourMap` (`types.ts:7`) is `Record<string, ColourValue | string>`** and is used only for the raw ramps (`color.gamut.*` / legacy `colours.gamut`). The new `color.foreground/background/border/info/success/warning/alert/button.*` namespaces live under `color:` in the contract and are **not** part of `ColourMap` — so **`ColourMap`'s shape does not change** (satisfies R10). Do not touch `ColourMap`, `buildColourGamut`, `FlattenedColours`, or `breakpoints`.
+5. **Sprinkles bindings are auto-derived** from tokens (`lib/styles/sprinkles.css.ts`): `borderRadius: tokens.border.radius`, `boxShadow: tokens.elevation`, `paddingX/marginX/gap/width/height` from `tokens.space`. New radius/elevation/space keys therefore become valid sprinkle prop values **automatically and additively** with no sprinkles edit. Conversely the new `color.*` namespaces are **not** bound to any sprinkle in Wave 1 — binding `color`/`backgroundColor`/`border*Color` onto them is **Track C / C-P1**, explicitly **out of scope** here.
+6. **Post-W0-P1 the base grey/green/blue/yellow/red ramps already equal the DS-2026 Figma values** (`base/colours.ts` = the §3.1 hex). So every grey-derived semantic token has `V_2026 == V_legacy` — assigning the Figma hex to base is zero-drift.
 
 ### Base value source of truth (used across W1-P1/P2/P3)
 
-`base/tokens.ts` imports `{ colourMap }` from `./colours` (`base/colours.ts`).
-Verified `colourMap` hex (use references, not raw literals, to keep a single
-source of truth):
+`base/tokens.ts` imports `{ colourMap }` from `./colours` (`base/colours.ts`). Verified `colourMap` hex (use references, not raw literals, to keep a single source of truth):
 
 ```
 gray  900 #212338  800 #34384c  700 #484c5f  600 #5c6172  500 #6c7283  400 #8f95a1  300 #d4d9dd  200 #eef0f2  100 #fafbfc
@@ -111,41 +52,19 @@ bun run test:a11y         # storybook a11y project — MUST pass
 # Never start a dev server before running tests — assume it is already running; ask the human if not.
 ```
 
-**Snapshot-churn (`__hash`) procedure** — a token edit renumbers Vanilla-Extract
-class hashes and churns many snapshots that are _style-identical_:
-
+**Snapshot-churn (`__hash`) procedure** — a token edit renumbers Vanilla-Extract class hashes and churns many snapshots that are *style-identical*:
 ```bash
 git diff -- '**/__snapshots__/**' | sed -E 's/__[a-z0-9]{6,7}[0-9]?//g' > /tmp/stripped.diff
 # stripped.diff empty of meaningful +/- lines  ⇒ hash-only churn ⇒ safe to `bun run test run themes -u`, note "hash-only churn" in PR.
 # stripped.diff shows real declaration changes ⇒ genuine visual change ⇒ for additive Wave-1 work this must be EMPTY on base theme; investigate.
 ```
-
-Only run `bun run test run themes -u` **after** the Reviewer confirms the churn
-is hash-only. Never blanket-`-u`. Never `autoAcceptChanges` off `main`.
+Only run `bun run test run themes -u` **after** the Reviewer confirms the churn is hash-only. Never blanket-`-u`. Never `autoAcceptChanges` off `main`.
 
 ### Shared changeset / release (master Appendix A)
 
-Each shipping package (W1-P1/P2/P3): `bun run changeset` → select
-`@autoguru/overdrive` → **minor** → paste that package's summary → commit
-`.changeset/<slug>.md` with the code → PR to `main` (CI: `bun run lint`,
-`bun run test --run --coverage`, `visual_test`/Chromatic all green, base-theme
-zero-diff) → merge → merge the auto-opened **Version Packages** PR →
-`publish.yml` publishes to npm. A minor moves `4.59.0`→`4.60.0` (further Wave-1
-minors accumulate). **Rollback:** revert the feature PR on `main` before the
-Version Packages PR is merged; if already published, ship a follow-up minor that
-removes the added keys (safe — they have no MFE consumer at Wave 1) rather than
-a version yank.
+Each shipping package (W1-P1/P2/P3): `bun run changeset` → select `@autoguru/overdrive` → **minor** → paste that package's summary → commit `.changeset/<slug>.md` with the code → PR to `main` (CI: `bun run lint`, `bun run test --run --coverage`, `visual_test`/Chromatic all green, base-theme zero-diff) → merge → merge the auto-opened **Version Packages** PR → `publish.yml` publishes to npm. A minor moves `4.59.0`→`4.60.0` (further Wave-1 minors accumulate). **Rollback:** revert the feature PR on `main` before the Version Packages PR is merged; if already published, ship a follow-up minor that removes the added keys (safe — they have no MFE consumer at Wave 1) rather than a version yank.
 
-**Independence discipline (do not batch):** merge each package's **Version
-Packages** PR and let `publish.yml` publish it **before** opening the next
-Wave-1 package's PR. Appendix A step 5 notes that multiple changesets merged to
-`main` before the Version Packages PR is merged collapse into a single minor —
-that collapsing behaviour must not be allowed to fire _across_ W1-P1/P2/P3, or
-Wave 1 silently becomes one batched release instead of three independently
-releasable ones. Sequence: publish P1 (`4.60.0`) → run the P1 Post-release MFE
-verification below → only then cut P2's branch → publish P2 (`4.61.0`) → verify
-→ cut P3 → publish P3 (`4.62.0`) → verify. Each publish is independently
-adoptable/rollback-able by the MFE monorepo without depending on the next.
+**Independence discipline (do not batch):** merge each package's **Version Packages** PR and let `publish.yml` publish it **before** opening the next Wave-1 package's PR. Appendix A step 5 notes that multiple changesets merged to `main` before the Version Packages PR is merged collapse into a single minor — that collapsing behaviour must not be allowed to fire *across* W1-P1/P2/P3, or Wave 1 silently becomes one batched release instead of three independently releasable ones. Sequence: publish P1 (`4.60.0`) → run the P1 Post-release MFE verification below → only then cut P2's branch → publish P2 (`4.61.0`) → verify → cut P3 → publish P3 (`4.62.0`) → verify. Each publish is independently adoptable/rollback-able by the MFE monorepo without depending on the next.
 
 ---
 
@@ -153,17 +72,11 @@ adoptable/rollback-able by the MFE monorepo without depending on the next.
 
 ### Work order
 
-**Objective:** produce the authoritative per-component legacy-colour inventory
-that Track C burns down, and commit it into **master §9.1**. Analysis only —
-**no code, no token, no snapshot changes.**
+**Objective:** produce the authoritative per-component legacy-colour inventory that Track C burns down, and commit it into **master §9.1**. Analysis only — **no code, no token, no snapshot changes.**
 
-**Files:** none in `lib/`. The single output is the populated table in
-`../../design-system-2026-migration-plan.md` §9.1 (Builder edits the master
-**for this row only** — the §9.1 table — this is the master's own instruction
-for W1-P0, not a plan change).
+**Files:** none in `lib/`. The single output is the populated table in `../../design-system-2026-migration-plan.md` §9.1 (Builder edits the master **for this row only** — the §9.1 table — this is the master's own instruction for W1-P0, not a plan change).
 
 **Exact grep commands (from master §4.C / W1-P0):**
-
 ```bash
 cd /Users/timamehro/grit/github.com/autoguru/overdrive
 
@@ -180,63 +93,32 @@ ls -1 lib/components
 ```
 
 **Classification rubric (assign exactly one per component dir):**
+- **`legacy-direct`** — matches grep (A): imports `vars.colours.*`/`tokens.colours.*`, `typography.colour`, or `sprinklesLegacyText` in the component's own `*.ts`/`*.tsx`/`*.css.ts`.
+- **`legacy-via-sprinkles`** — no (A) hit, but matches grep (B): uses the legacy sprinkle props (`colour=`/`backgroundColour=`/`border*Colour=`) which bind to `tokens.colours.*`. (Note: the *new* props `color=`/`backgroundColor=`/`border*Color=` are **not** legacy — do not flag them.)
+- **`clean`** — no (A) and no (B) hit; renders only via semantic `color.*`, layout sprinkles, or no colour at all.
+- Tie-break: a dir with **both** (A) and (B) is `legacy-direct` (the stronger coupling). Record the (A) direct-ref count regardless.
 
-- **`legacy-direct`** — matches grep (A): imports
-  `vars.colours.*`/`tokens.colours.*`, `typography.colour`, or
-  `sprinklesLegacyText` in the component's own `*.ts`/`*.tsx`/`*.css.ts`.
-- **`legacy-via-sprinkles`** — no (A) hit, but matches grep (B): uses the legacy
-  sprinkle props (`colour=`/`backgroundColour=`/`border*Colour=`) which bind to
-  `tokens.colours.*`. (Note: the _new_ props
-  `color=`/`backgroundColor=`/`border*Color=` are **not** legacy — do not flag
-  them.)
-- **`clean`** — no (A) and no (B) hit; renders only via semantic `color.*`,
-  layout sprinkles, or no colour at all.
-- Tie-break: a dir with **both** (A) and (B) is `legacy-direct` (the stronger
-  coupling). Record the (A) direct-ref count regardless.
+**Output format — replace the master §9.1 table body with one row per component dir:**
 
-**Output format — replace the master §9.1 table body with one row per component
-dir:**
+| Component | Uses legacy | Direct refs | Repoint pkg | Wave |
+|---|---|---|---|---|
+| `<dir>` | `legacy-direct` \| `legacy-via-sprinkles` \| `clean` | `<int from grep A>` | `<C-P… / paired W3 pkg / "C-P (standalone)" / "—" if clean>` | `<3a/3b/3c/4 / "—">` |
 
-| Component | Uses legacy                                          | Direct refs         | Repoint pkg                                                  | Wave                 |
-| --------- | ---------------------------------------------------- | ------------------- | ------------------------------------------------------------ | -------------------- |
-| `<dir>`   | `legacy-direct` \| `legacy-via-sprinkles` \| `clean` | `<int from grep A>` | `<C-P… / paired W3 pkg / "C-P (standalone)" / "—" if clean>` | `<3a/3b/3c/4 / "—">` |
+- Keep the master's already-seeded `legacy-direct` rows (they are the grep-(A) counts of record; re-verify each count and correct if drift). Fill the `~55 other dirs` line by classifying **every** remaining dir as `legacy-via-sprinkles` or `clean`.
+- **Repoint pkg / Wave** columns: reuse the master's existing assignments for seeded rows; for newly-classified rows assign `C-P (standalone)` + the wave of the component's paired W3 sub-wave if it has one, else `4`. Where a component has a Wave-3 restyle (master §W3a/3b/3c tables) the repoint folds into that package; otherwise it is standalone Track C.
 
-- Keep the master's already-seeded `legacy-direct` rows (they are the grep-(A)
-  counts of record; re-verify each count and correct if drift). Fill the
-  `~55 other dirs` line by classifying **every** remaining dir as
-  `legacy-via-sprinkles` or `clean`.
-- **Repoint pkg / Wave** columns: reuse the master's existing assignments for
-  seeded rows; for newly-classified rows assign `C-P (standalone)` + the wave of
-  the component's paired W3 sub-wave if it has one, else `4`. Where a component
-  has a Wave-3 restyle (master §W3a/3b/3c tables) the repoint folds into that
-  package; otherwise it is standalone Track C.
+**Seed counts to reconcile (master, 44 files, direct refs):** `private`=24, Tabs=12, ProgressSpinner=6, Pagination=5, Table=4, Switch=4, Slider=4, BulletText=4, TextLink=3, ScrollPane=3, Radio=3, CheckBox=3, Button=3, BulletList=3, AutoSuggest=3, Stepper=2, StarRating=2, OverdriveProvider=2, Meta=2, DataTable=2, Alert=2 (+`sprinklesLegacyText`), Text=1, Stack=1, Heading=1, EditableText=1, DropDown=1.
 
-**Seed counts to reconcile (master, 44 files, direct refs):** `private`=24,
-Tabs=12, ProgressSpinner=6, Pagination=5, Table=4, Switch=4, Slider=4,
-BulletText=4, TextLink=3, ScrollPane=3, Radio=3, CheckBox=3, Button=3,
-BulletList=3, AutoSuggest=3, Stepper=2, StarRating=2, OverdriveProvider=2,
-Meta=2, DataTable=2, Alert=2 (+`sprinklesLegacyText`), Text=1, Stack=1,
-Heading=1, EditableText=1, DropDown=1.
-
-**Done-criteria:** master §9.1 has one row for **every** dir in
-`lib/components`; every dir carries exactly one classification; the
-`legacy-direct` counts match a fresh run of grep (A); no `lib/` source file
-changed.
+**Done-criteria:** master §9.1 has one row for **every** dir in `lib/components`; every dir carries exactly one classification; the `legacy-direct` counts match a fresh run of grep (A); no `lib/` source file changed.
 
 ### DO-NOT list (with MFE-measured reasons)
-
-- **Do NOT edit any `lib/` source, token, contract, snapshot, or story.** This
-  is a read-only survey; any code diff is an automatic FAIL. (Reason: contract
-  is imported by 334 MFE files — no accidental churn.)
-- **Do NOT reclassify the new semantic props**
-  (`color=`/`backgroundColor=`/`border*Color=`) as legacy — only
-  `colour=`/`backgroundColour=`/`border*Colour=` are legacy.
+- **Do NOT edit any `lib/` source, token, contract, snapshot, or story.** This is a read-only survey; any code diff is an automatic FAIL. (Reason: contract is imported by 334 MFE files — no accidental churn.)
+- **Do NOT reclassify the new semantic props** (`color=`/`backgroundColor=`/`border*Color=`) as legacy — only `colour=`/`backgroundColour=`/`border*Colour=` are legacy.
 - **Do NOT run Chromatic / `-u`** — there is nothing visual to accept.
 
 ### Agent prompts
 
 **BUILDER (`sonnet`)**
-
 ```
 You are the Builder for W1-P0 — Legacy-usage inventory — in the Overdrive → DS-2026 migration.
 Repo: /Users/timamehro/grit/github.com/autoguru/overdrive. Do NOT create a code branch; this is analysis only. Do NOT edit any file under lib/. The ONLY file you may edit is design-system-2026-migration-plan.md, and ONLY its §9.1 table.
@@ -261,9 +143,7 @@ DONE: every dir classified; legacy-direct counts match a fresh grep (A); zero ch
 Report: total dirs, count per classification, any count that drifted from the master seed, and the full table.
 ```
 
-**REVIEWER (`opus` — spot-check, master §4.0.2 Reviewer template,
-package-specific)**
-
+**REVIEWER (`opus` — spot-check, master §4.0.2 Reviewer template, package-specific)**
 ```
 You are the adversarial Reviewer for W1-P0. Verify the inventory, do not rewrite it.
 1. `git status` / `git diff --stat` shows ZERO changes under lib/ (any lib/ diff = FAIL).
@@ -274,7 +154,6 @@ Report PASS/FAIL with the dirs you spot-checked and any correction.
 ```
 
 **VERIFY (`sonnet`)**
-
 ```
 You are the Verify agent for W1-P0. There is no code change, so run only:
   cd /Users/timamehro/grit/github.com/autoguru/overdrive && git diff --stat
@@ -282,25 +161,15 @@ Confirm no lib/ file changed. Re-run the two greps and report the total direct-r
 ```
 
 ### Gates & release
-
-- **Gates:** greps reproduce; no `lib/` diff. No `bun run lint`/Chromatic needed
-  (no code).
+- **Gates:** greps reproduce; no `lib/` diff. No `bun run lint`/Chromatic needed (no code).
 - **Changeset:** none (analysis; no API).
 - **Rollback:** revert the §9.1 edit if wrong.
 
 ### Post-release MFE verification
-
-**n/a.** W1-P0 publishes no package (analysis-only, zero code/token changes, no
-changeset) — there is nothing to build, link, bump, or verify in
-`/Users/timamehro/grit/github.com/autoguru/mfe`. Skip straight to W1-P1's
-checklist.
+**n/a.** W1-P0 publishes no package (analysis-only, zero code/token changes, no changeset) — there is nothing to build, link, bump, or verify in `/Users/timamehro/grit/github.com/autoguru/mfe`. Skip straight to W1-P1's checklist.
 
 ### OU mapping + dependencies
-
-- **OU:** OU-3 / OU-13. **Depends on:** W0-P1, W0-P2 landed (so the
-  ramp/typography state the inventory measures is final). **Blocks:** C-P1 and
-  every Track C repoint (sizes the burn-down); informs W1-P1/P2
-  net-new-vs-replacement.
+- **OU:** OU-3 / OU-13. **Depends on:** W0-P1, W0-P2 landed (so the ramp/typography state the inventory measures is final). **Blocks:** C-P1 and every Track C repoint (sizes the burn-down); informs W1-P1/P2 net-new-vs-replacement.
 
 ---
 
@@ -308,30 +177,15 @@ checklist.
 
 ### Work order
 
-**Objective:** add the §3.1 semantic namespaces as **new keys** under
-`THEME_CONTRACT.color.*` and assign their base values. All grey-derived tokens
-equal both the current rendered grey and the Figma value post-W0-P1 (zero
-drift); the chromatic namespaces (info/success/warning/alert) have **no existing
-consumer** (components still use `colours.intent.*`), so assigning the Figma hex
-is zero-Chromatic-diff at Wave 1.
+**Objective:** add the §3.1 semantic namespaces as **new keys** under `THEME_CONTRACT.color.*` and assign their base values. All grey-derived tokens equal both the current rendered grey and the Figma value post-W0-P1 (zero drift); the chromatic namespaces (info/success/warning/alert) have **no existing consumer** (components still use `colours.intent.*`), so assigning the Figma hex is zero-Chromatic-diff at Wave 1.
 
 **Files:**
+- `lib/themes/theme.css.ts` — add the contract block inside the existing `color: { … }` object (after `interactive: { … }`, before the closing `},` of `color`).
+- `lib/themes/base/tokens.ts` — add the matching value block inside the existing `color: { … }` object (after `interactive: { … }`).
+- `lib/themes/flat_red/tokens.ts`, `lib/themes/neutral/tokens.ts` — **NO edit** (they `deepmerge(baseTokens, …)`; the new `color.*` keys flow through automatically and satisfy the widened `ThemeTokens`). Diverge only if design later wants a themed override — not in this package.
+- `lib/themes/types.ts` — **NO edit** (`ColourMap` unchanged; `ThemeTokens` auto-widens from the contract).
 
-- `lib/themes/theme.css.ts` — add the contract block inside the existing
-  `color: { … }` object (after `interactive: { … }`, before the closing `},` of
-  `color`).
-- `lib/themes/base/tokens.ts` — add the matching value block inside the existing
-  `color: { … }` object (after `interactive: { … }`).
-- `lib/themes/flat_red/tokens.ts`, `lib/themes/neutral/tokens.ts` — **NO edit**
-  (they `deepmerge(baseTokens, …)`; the new `color.*` keys flow through
-  automatically and satisfy the widened `ThemeTokens`). Diverge only if design
-  later wants a themed override — not in this package.
-- `lib/themes/types.ts` — **NO edit** (`ColourMap` unchanged; `ThemeTokens`
-  auto-widens from the contract).
-
-**Contract addition — paste verbatim into `theme.css.ts` inside `color:`
-(matches master §W1-P1):**
-
+**Contract addition — paste verbatim into `theme.css.ts` inside `color:` (matches master §W1-P1):**
 ```ts
 foreground: {
     primary: 'color-foreground-primary',
@@ -376,10 +230,7 @@ alert: {
 },
 ```
 
-**Base value addition — paste verbatim into `base/tokens.ts` inside `color:`
-(uses `colourMap` refs; hex in comments is the §3.1 authoritative variable
-value):**
-
+**Base value addition — paste verbatim into `base/tokens.ts` inside `color:` (uses `colourMap` refs; hex in comments is the §3.1 authoritative variable value):**
 ```ts
 foreground: {
     primary: colourMap.gray['900'],               // #212338
@@ -425,49 +276,25 @@ alert: {
 ```
 
 **Steps:**
-
 1. Branch `feat/w1-p1-semantic-colour-namespaces` off `main`.
-2. Add the contract block to `theme.css.ts`; add the value block to
-   `base/tokens.ts`.
-3. `bun run lint` — expect clean; if `tsc` errors that a `color.*` key is
-   missing on some `ThemeTokens` object, that object is a hand-authored full
-   token literal (not a `deepmerge` of base) — STOP and report (it means a
-   theme/tenant path constructs `ThemeTokens` directly; see Deviations #2).
-4. `bun run test run themes` → apply the `__hash`-strip procedure; expect
-   hash-only churn.
+2. Add the contract block to `theme.css.ts`; add the value block to `base/tokens.ts`.
+3. `bun run lint` — expect clean; if `tsc` errors that a `color.*` key is missing on some `ThemeTokens` object, that object is a hand-authored full token literal (not a `deepmerge` of base) — STOP and report (it means a theme/tenant path constructs `ThemeTokens` directly; see Deviations #2).
+4. `bun run test run themes` → apply the `__hash`-strip procedure; expect hash-only churn.
 5. `bun run test:a11y`.
-6. Add changeset (minor) + summary below. Open PR; confirm Chromatic base-theme
-   zero-diff.
+6. Add changeset (minor) + summary below. Open PR; confirm Chromatic base-theme zero-diff.
 
-**Done-criteria:** contract + base carry all 27 new leaves; `bun run lint`
-clean; theme snapshots are hash-only churn (stripped diff empty); Chromatic
-base-theme zero-diff; `git diff lib/themes/theme.css.ts` and
-`git diff lib/themes/base/tokens.ts` show **only additions** (no edited/deleted
-existing lines); `flat_red`/`neutral`/`types.ts` unchanged.
+**Done-criteria:** contract + base carry all 27 new leaves; `bun run lint` clean; theme snapshots are hash-only churn (stripped diff empty); Chromatic base-theme zero-diff; `git diff lib/themes/theme.css.ts` and `git diff lib/themes/base/tokens.ts` show **only additions** (no edited/deleted existing lines); `flat_red`/`neutral`/`types.ts` unchanged.
 
 ### DO-NOT list (with MFE-measured reasons)
-
-- **Do NOT change or rename any existing `color.*`, `colours.*`, `space`,
-  `radius`, `elevation`, or `typography` key/value.** `themeContractVars` is
-  imported by **334 MFE files** (325 `vars` occurrences); legacy `colours.*` is
-  referenced **390×**, `vars.space[...]` **556× (silent-failure)**. Any edit to
-  an existing line is an automatic FAIL.
-- **Do NOT touch `lib/styles/sprinkles.css.ts`.** Binding the new namespaces to
-  `color`/`backgroundColor`/`border*Color` is **Track C / C-P1**. Wave 1 adds
-  contract+tokens only.
-- **Do NOT edit `flat_red/tokens.ts` or `neutral/tokens.ts`** — they inherit via
-  `deepmerge`. Editing them risks accidental divergence.
-- **Do NOT change `ColourMap`, `ThemeTokens` (by hand), `buildColourGamut`,
-  `FlattenedColours`, or `breakpoints`** — 4 MFE tenant theme packages import
-  these; shape changes break them at compile (R10).
-- **Do NOT source hex from Figma swatch labels.** Use the §3.1 variable values
-  (grey/green/yellow/red match the ramp; `info.background` is the literal
-  `#e1edfe`). `#e1edfe` is intentionally **not** blue-200 (`#bad4ff`).
+- **Do NOT change or rename any existing `color.*`, `colours.*`, `space`, `radius`, `elevation`, or `typography` key/value.** `themeContractVars` is imported by **334 MFE files** (325 `vars` occurrences); legacy `colours.*` is referenced **390×**, `vars.space[...]` **556× (silent-failure)**. Any edit to an existing line is an automatic FAIL.
+- **Do NOT touch `lib/styles/sprinkles.css.ts`.** Binding the new namespaces to `color`/`backgroundColor`/`border*Color` is **Track C / C-P1**. Wave 1 adds contract+tokens only.
+- **Do NOT edit `flat_red/tokens.ts` or `neutral/tokens.ts`** — they inherit via `deepmerge`. Editing them risks accidental divergence.
+- **Do NOT change `ColourMap`, `ThemeTokens` (by hand), `buildColourGamut`, `FlattenedColours`, or `breakpoints`** — 4 MFE tenant theme packages import these; shape changes break them at compile (R10).
+- **Do NOT source hex from Figma swatch labels.** Use the §3.1 variable values (grey/green/yellow/red match the ramp; `info.background` is the literal `#e1edfe`). `#e1edfe` is intentionally **not** blue-200 (`#bad4ff`).
 
 ### Agent prompts
 
 **BUILDER (`opus`)**
-
 ```
 You are the Builder for W1-P1 — Semantic colour namespaces — in the Overdrive → DS-2026 migration.
 Repo: /Users/timamehro/grit/github.com/autoguru/overdrive. Branch: create feat/w1-p1-semantic-colour-namespaces off main (touch no other branch).
@@ -505,7 +332,6 @@ DONE: lint clean; snapshot churn is hash-only; git diff of the two files shows O
 ```
 
 **REVIEWER (`opus`)**
-
 ```
 You are the adversarial Reviewer for W1-P1. Inspect branch feat/w1-p1-semantic-colour-namespaces. Produce PASS/FAIL with file:line evidence.
 1. `git diff lib/themes/theme.css.ts` and `git diff lib/themes/base/tokens.ts` must show ONLY added lines — no existing key's name/value edited or deleted. Any modified existing line = FAIL. No Track-C exception is permitted in this package (all keys are new).
@@ -518,7 +344,6 @@ FAIL if any of 1–5 is violated. Report specifics.
 ```
 
 **VERIFY (`sonnet`)**
-
 ```
 You are the Verify agent for W1-P1 on branch feat/w1-p1-semantic-colour-namespaces. Run and report objective results (do not fix):
   bun run lint
@@ -528,36 +353,16 @@ Interpret snapshot failures with the stripped-__hash procedure (plan §4.0.1): s
 ```
 
 ### Gates & release
-
-- **Gates:** full suite; churn = pure `__hash` renumber; Chromatic base-theme
-  zero-diff.
-- **Changeset:** minor — _"Add DS-2026 semantic colour tokens
-  (foreground/background/border/info/success/warning/alert) — additive."_
-- **Release/rollback:** master Appendix A; rollback = revert PR (keys have no
-  consumer, safe).
+- **Gates:** full suite; churn = pure `__hash` renumber; Chromatic base-theme zero-diff.
+- **Changeset:** minor — *"Add DS-2026 semantic colour tokens (foreground/background/border/info/success/warning/alert) — additive."*
+- **Release/rollback:** master Appendix A; rollback = revert PR (keys have no consumer, safe).
 
 ### Post-release MFE verification
+Repo: `/Users/timamehro/grit/github.com/autoguru/mfe` (single `bun.lock` pinning **all** 100 apps/201 packages to one overdrive version, manual bumps — master §0.1). This package is **additive tokens with zero consumers**, so "verification" = prove nothing existing shifted + prove the 27 new leaves are usable. Never start a dev server for the screen spot-check — assume one is already running; ask the human if not.
 
-Repo: `/Users/timamehro/grit/github.com/autoguru/mfe` (single `bun.lock` pinning
-**all** 100 apps/201 packages to one overdrive version, manual bumps — master
-§0.1). This package is **additive tokens with zero consumers**, so
-"verification" = prove nothing existing shifted + prove the 27 new leaves are
-usable. Never start a dev server for the screen spot-check — assume one is
-already running; ask the human if not.
-
-> **Two verified procedure corrections (2026-07-07, from the `cded6390`
-> pre-publish A/B — see track-c.md "Post-release MFE verification"):** (a)
-> `.scripts/copy-overdrive.js` runs `yarn build` only (Babel) and never
-> refreshes `.d.ts` — a meaningful type-level check requires `bun run typeEmit`
-> in overdrive first, then syncing the fresh `.d.ts` into the linked
-> `node_modules/@autoguru/overdrive`. (b) turbo's task cache is insensitive to
-> `node_modules` swaps regardless of `--affected`/non-`--affected` form — the
-> repo-wide type-check MUST add `--force` or it replays a stale cached log and
-> reports a **false PASS**. (c) mfe is bun-managed: `bun run overdrive:local`,
-> not `yarn`.
+> **Two verified procedure corrections (2026-07-07, from the `cded6390` pre-publish A/B — see track-c.md "Post-release MFE verification"):** (a) `.scripts/copy-overdrive.js` runs `yarn build` only (Babel) and never refreshes `.d.ts` — a meaningful type-level check requires `bun run typeEmit` in overdrive first, then syncing the fresh `.d.ts` into the linked `node_modules/@autoguru/overdrive`. (b) turbo's task cache is insensitive to `node_modules` swaps regardless of `--affected`/non-`--affected` form — the repo-wide type-check MUST add `--force` or it replays a stale cached log and reports a **false PASS**. (c) mfe is bun-managed: `bun run overdrive:local`, not `yarn`.
 
 **Pre-publish smoke (on the overdrive PR branch, before merge):**
-
 ```bash
 cd /Users/timamehro/grit/github.com/autoguru/overdrive && bun run build && bun run typeEmit
 cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
@@ -566,37 +371,19 @@ cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
 # copy-overdrive.js does NOT refresh .d.ts on its own — the `bun run typeEmit` above is required
 # for the type-check below to see the new token keys rather than a stale .d.ts.
 ```
-
-1. **Repo-wide type-check** — use the _non_-`--affected` form; a local-link copy
-   touches no git-tracked file, so turbo's affected-diff would silently skip all
-   334 consumer files. **`--force` is also required** — turbo's cache is
-   insensitive to `node_modules` swaps and will replay a stale cached log (false
-   PASS) without it:
+1. **Repo-wide type-check** — use the *non*-`--affected` form; a local-link copy touches no git-tracked file, so turbo's affected-diff would silently skip all 334 consumer files. **`--force` is also required** — turbo's cache is insensitive to `node_modules` swaps and will replay a stale cached log (false PASS) without it:
    ```bash
    cd /Users/timamehro/grit/github.com/autoguru/mfe
    ./node_modules/.bin/turbo run lint:mfe --concurrency=50% --force
    ```
-   Expect fully green. If it fails on a hand-authored `ThemeTokens` literal,
-   that's the Deviation #2 risk materialising — STOP and report file:line; do
-   not patch the mfe repo. Confirm the only offenders (if any) are merge calls,
-   never bare literals:
+   Expect fully green. If it fails on a hand-authored `ThemeTokens` literal, that's the Deviation #2 risk materialising — STOP and report file:line; do not patch the mfe repo. Confirm the only offenders (if any) are merge calls, never bare literals:
    ```bash
    grep -rn ": ThemeTokens" --include='*.ts' /Users/timamehro/grit/github.com/autoguru/mfe | grep -v node_modules
    # every hit must read `merge<ThemeTokens, Partial<ThemeTokens>>(base, partial)` — a bare
    # `: ThemeTokens = { ... }` object literal is the failure mode this grep exists to catch.
    ```
-2. **Zero visual shift** — spot-check 2–3 screens from apps that render
-   Table/Tabs/Button/Alert (the highest legacy-colour-touch components per the
-   W1-P0 seed counts — most likely to visibly regress if an _existing_ key were
-   accidentally touched) under the `overdrive:local` link. Expectation stated
-   plainly: **pixel-identical, zero diff, no exceptions** — the chromatic
-   namespaces (info/success/warning/alert) and the grey-derived namespaces
-   (foreground/background/border) have no consumer yet and the greys already
-   equal the rendered value (architecture fact #6), so any visible change at all
-   is a FAIL.
-3. **New-key usability probe** — create a throwaway pair of files in any
-   existing mfe package (e.g. `packages/generic-ui/_ds2026-probe/`):
-
+2. **Zero visual shift** — spot-check 2–3 screens from apps that render Table/Tabs/Button/Alert (the highest legacy-colour-touch components per the W1-P0 seed counts — most likely to visibly regress if an *existing* key were accidentally touched) under the `overdrive:local` link. Expectation stated plainly: **pixel-identical, zero diff, no exceptions** — the chromatic namespaces (info/success/warning/alert) and the grey-derived namespaces (foreground/background/border) have no consumer yet and the greys already equal the rendered value (architecture fact #6), so any visible change at all is a FAIL.
+3. **New-key usability probe** — create a throwaway pair of files in any existing mfe package (e.g. `packages/generic-ui/_ds2026-probe/`):
    ```ts
    // probe.css.ts
    import { style } from '@vanilla-extract/css';
@@ -604,7 +391,6 @@ cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
 
    export const probe = style({ color: vars.color.foreground.primary });
    ```
-
    ```ts
    // probe.test.ts
    import { describe, expect, it } from 'vitest';
@@ -616,33 +402,17 @@ cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
      });
    });
    ```
-
    ```bash
    cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run vitest run packages/generic-ui/_ds2026-probe
    ```
-
-   Both must pass **only after** `overdrive:local` has run — the `probe.css.ts`
-   build must fail with "Cannot read properties of undefined (reading
-   'foreground')" on the currently-pinned `4.59.0` (verified while writing this
-   checklist); if it passes _before_ linking, you are not actually exercising
-   the new build. Then delete the probe — nothing is committed to mfe:
-   `cd packages/generic-ui/_ds2026-probe && rm -f probe.css.ts probe.test.ts && cd .. && rmdir _ds2026-probe`
-   (if your sandbox blocks `rm -rf` on a non-cwd path, `cd` into the exact
-   directory first, as above).
-
-4. **Tenant-theme guard (R10)** — the 4 tenant theme packages must still compile
-   and their exact-value elevation tests must still pass (they
-   `merge`/`deepmerge` onto `base`, so the widened contract flows through them):
+   Both must pass **only after** `overdrive:local` has run — the `probe.css.ts` build must fail with "Cannot read properties of undefined (reading 'foreground')" on the currently-pinned `4.59.0` (verified while writing this checklist); if it passes *before* linking, you are not actually exercising the new build. Then delete the probe — nothing is committed to mfe: `cd packages/generic-ui/_ds2026-probe && rm -f probe.css.ts probe.test.ts && cd .. && rmdir _ds2026-probe` (if your sandbox blocks `rm -rf` on a non-cwd path, `cd` into the exact directory first, as above).
+4. **Tenant-theme guard (R10)** — the 4 tenant theme packages must still compile and their exact-value elevation tests must still pass (they `merge`/`deepmerge` onto `base`, so the widened contract flows through them):
    ```bash
    cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run vitest run packages/themes
    ```
-   Covers `smartFleetTheme`, `ampolTheme`, `fleetGuruTheme`
-   (`__tests__/tokens.test.ts` in each, asserting exact `elevation['1'..'5']`
-   values) and `dynamicGuruTheme` (no tokens file of its own — verified by the
-   repo-wide type-check in step 1).
+   Covers `smartFleetTheme`, `ampolTheme`, `fleetGuruTheme` (`__tests__/tokens.test.ts` in each, asserting exact `elevation['1'..'5']` values) and `dynamicGuruTheme` (no tokens file of its own — verified by the repo-wide type-check in step 1).
 
 **Post-publish (after the real npm publish, on a throwaway mfe branch):**
-
 ```bash
 cd /Users/timamehro/grit/github.com/autoguru/mfe
 git checkout -b throwaway/w1-p1-verify
@@ -651,83 +421,33 @@ grep -rl "\"@autoguru/overdrive\": \"$OLD\"" --include=package.json . | grep -v 
   | xargs sed -i '' "s/\"@autoguru\/overdrive\": \"$OLD\"/\"@autoguru\/overdrive\": \"$NEW\"/g"
 bun install   # rewrites the single bun.lock entry — this is the real "monorepo bumps" moment (master §0.1)
 ```
+Repeat checks 1–4 above verbatim against the real published version (skip the `bun run overdrive:local` step — the real package is now installed). Then discard: `git checkout main && git branch -D throwaway/w1-p1-verify` (never push the throwaway branch).
 
-Repeat checks 1–4 above verbatim against the real published version (skip the
-`bun run overdrive:local` step — the real package is now installed). Then
-discard: `git checkout main && git branch -D throwaway/w1-p1-verify` (never push
-the throwaway branch).
-
-**Rollback:** if any post-publish check fails, pin back — reverse the `sed`
-above (`$NEW` → `$OLD`), `bun install` to rewrite `bun.lock`, discard the
-throwaway branch. Matches this package's Gates & release rollback (revert the
-overdrive PR; no npm yank needed — the keys have no consumer).
+**Rollback:** if any post-publish check fails, pin back — reverse the `sed` above (`$NEW` → `$OLD`), `bun install` to rewrite `bun.lock`, discard the throwaway branch. Matches this package's Gates & release rollback (revert the overdrive PR; no npm yank needed — the keys have no consumer).
 
 ### OU mapping + dependencies
-
-- **OU:** OU-3 / OU-1. **Depends on:** W1-P0. **Blocks:** W1-P2, W1-P3, W3-P0,
-  C-P1, all Wave-2 components (they consume `vars.color.*`).
+- **OU:** OU-3 / OU-1. **Depends on:** W1-P0. **Blocks:** W1-P2, W1-P3, W3-P0, C-P1, all Wave-2 components (they consume `vars.color.*`).
 
 ---
 
 ## W1-P2 — Button-scoped semantic colour tokens (`color.button.*`)
 
-> **⚠ Landed and since superseded — do NOT act on the "omit"/"absent"
-> instructions below (verified AG-20713).** `lib/themes/base/tokens.ts` now
-> carries the full `color.button.{primary,critical}.{solid,outlined}`,
-> `color.button.secondary.*` and `color.button.disabled.*` sets **plus** a
-> `color.link.*` family
-> (`primary`/`secondary`/`hover`/`pressed`/`critical`/`criticalHover`/`criticalPressed`),
-> all matching Figma node `362:2275` hex-for-hex. §6-Q3 is no longer gating
-> them. Read literally, the objective and done-criteria below require those keys
-> to be _absent_ — following that now would **delete shipped, correct tokens**.
-> Note also that the token family for linked text is **`color.link.*`**, never
-> the `color.button.linkedText.*` name used below.
+> **⚠ Landed and since superseded — do NOT act on the "omit"/"absent" instructions below (verified AG-20713).** `lib/themes/base/tokens.ts` now carries the full `color.button.{primary,critical}.{solid,outlined}`, `color.button.secondary.*` and `color.button.disabled.*` sets **plus** a `color.link.*` family (`primary`/`secondary`/`hover`/`pressed`/`critical`/`criticalHover`/`criticalPressed`), all matching Figma node `362:2275` hex-for-hex. §6-Q3 is no longer gating them. Read literally, the objective and done-criteria below require those keys to be *absent* — following that now would **delete shipped, correct tokens**. Note also that the token family for linked text is **`color.link.*`**, never the `color.button.linkedText.*` name used below.
 >
-> What is still true: most of these tokens are **defined but unconsumed**. As of
-> AG-20713 only `color.button.primary.outlined.*` (Button's `outlined` prop) and
-> `color.link.*` (TextLink's `variant` prop) are read by a component;
-> `color.button.primary.solid.*`, `color.button.critical.*`,
-> `color.button.secondary.*` and `color.button.disabled.*` appear only as
-> swatches in `lib/stories/theme.stories.tsx`. Wiring those up is W3a-P1's job,
-> not a token task.
+> What is still true: most of these tokens are **defined but unconsumed**. As of AG-20713 only `color.button.primary.outlined.*` (Button's `outlined` prop) and `color.link.*` (TextLink's `variant` prop) are read by a component; `color.button.primary.solid.*`, `color.button.critical.*`, `color.button.secondary.*` and `color.button.disabled.*` appear only as swatches in `lib/stories/theme.stories.tsx`. Wiring those up is W3a-P1's job, not a token task.
 
 ### Work order
 
-**Objective:** add the confirmed §3.1 button tokens as **new keys** under
-`THEME_CONTRACT.color.button.*` and assign base values. **Exclude** the
-`Theme colours (WIP)/…` namespace (§6-Q3) and **omit** every
-`color.button.linkedText.*` key and every
-`secondary`/`ghost`/`critical.outlined` key whose value §3.1 does **not**
-confirm — leave them **absent** until §6-Q3 resolves (adding a key later is
-additive; shipping a guessed value is not).
+**Objective:** add the confirmed §3.1 button tokens as **new keys** under `THEME_CONTRACT.color.button.*` and assign base values. **Exclude** the `Theme colours (WIP)/…` namespace (§6-Q3) and **omit** every `color.button.linkedText.*` key and every `secondary`/`ghost`/`critical.outlined` key whose value §3.1 does **not** confirm — leave them **absent** until §6-Q3 resolves (adding a key later is additive; shipping a guessed value is not).
 
-**Base value decision (read this — it resolves a master internal
-inconsistency):** the master's §4.C value-split _rule_ says base = `V_2026`
-unless a component is repointed onto the token **in this package**; W1-P2
-repoints nothing (Button stays on legacy `colours.intent.*` until W3a-P1). The
-master's W1-P2 _parenthetical_ says "base = current Button colours". These
-conflict. **Decision for W1-P2: follow the §4.C rule text → base = the Figma
-value (`V_2026`) from §3.1.** Rationale: at Wave 1 `color.button.*` has **zero
-consumers** (Button is not repointed; no Wave-2 component uses it), so
-base=`V_2026` is guaranteed zero-Chromatic-diff and does not depend on the
-unresolved Button→Class mapping (§6-Q5) or on the `ds2026` theme (which does not
-exist until W3-P0). The value-preserving split is then applied **at W3a-P1**,
-where Button is actually repointed: that package sets `base[T]=V_legacy(Button)`
-under the Track-C exception (grep proving zero MFE usage of `color.button.*` —
-trivially true, brand-new keys — + Chromatic base zero-diff) and
-`ds2026[T]=V_2026`. Logged in Deviations #1.
+**Base value decision (read this — it resolves a master internal inconsistency):** the master's §4.C value-split *rule* says base = `V_2026` unless a component is repointed onto the token **in this package**; W1-P2 repoints nothing (Button stays on legacy `colours.intent.*` until W3a-P1). The master's W1-P2 *parenthetical* says "base = current Button colours". These conflict. **Decision for W1-P2: follow the §4.C rule text → base = the Figma value (`V_2026`) from §3.1.** Rationale: at Wave 1 `color.button.*` has **zero consumers** (Button is not repointed; no Wave-2 component uses it), so base=`V_2026` is guaranteed zero-Chromatic-diff and does not depend on the unresolved Button→Class mapping (§6-Q5) or on the `ds2026` theme (which does not exist until W3-P0). The value-preserving split is then applied **at W3a-P1**, where Button is actually repointed: that package sets `base[T]=V_legacy(Button)` under the Track-C exception (grep proving zero MFE usage of `color.button.*` — trivially true, brand-new keys — + Chromatic base zero-diff) and `ds2026[T]=V_2026`. Logged in Deviations #1.
 
 **Files:**
-
-- `lib/themes/theme.css.ts` — add a `button: { … }` block inside `color:` (after
-  the `alert:` block from W1-P1).
-- `lib/themes/base/tokens.ts` — add the matching `button: { … }` value block
-  inside `color:`.
-- `flat_red`/`neutral`/`types.ts`/`sprinkles.css.ts` — **NO edit** (inherit via
-  `deepmerge`; not sprinkle-bound in Wave 1).
+- `lib/themes/theme.css.ts` — add a `button: { … }` block inside `color:` (after the `alert:` block from W1-P1).
+- `lib/themes/base/tokens.ts` — add the matching `button: { … }` value block inside `color:`.
+- `flat_red`/`neutral`/`types.ts`/`sprinkles.css.ts` — **NO edit** (inherit via `deepmerge`; not sprinkle-bound in Wave 1).
 
 **Contract addition — paste into `theme.css.ts` inside `color:`:**
-
 ```ts
 button: {
     primary: {
@@ -750,9 +470,7 @@ button: {
 },
 ```
 
-**Base value addition — paste into `base/tokens.ts` inside `color:` (Figma hex
-per §3.1; `colourMap` refs where the value equals a ramp entry):**
-
+**Base value addition — paste into `base/tokens.ts` inside `color:` (Figma hex per §3.1; `colourMap` refs where the value equals a ramp entry):**
 ```ts
 button: {
     primary: {
@@ -775,34 +493,20 @@ button: {
 },
 ```
 
-**Steps:** as W1-P1 (branch `feat/w1-p2-button-colour-tokens`), adding the
-`button` blocks; lint; `bun run test run themes` (hash-strip); a11y; minor
-changeset; PR; Chromatic base zero-diff.
+**Steps:** as W1-P1 (branch `feat/w1-p2-button-colour-tokens`), adding the `button` blocks; lint; `bun run test run themes` (hash-strip); a11y; minor changeset; PR; Chromatic base zero-diff.
 
-**Done-criteria:** contract + base carry the 7 confirmed button leaves; no
-WIP/linkedText/secondary/ghost/critical-outlined keys present; lint clean;
-hash-only churn; Chromatic base zero-diff; `git diff` shows only additions;
-other theme files unchanged.
+**Done-criteria:** contract + base carry the 7 confirmed button leaves; no WIP/linkedText/secondary/ghost/critical-outlined keys present; lint clean; hash-only churn; Chromatic base zero-diff; `git diff` shows only additions; other theme files unchanged.
 
 ### DO-NOT list (with MFE-measured reasons)
-
-- **Do NOT ship WIP-namespace tokens** (`Theme colours (WIP)/…`) or any
-  unconfirmed `linkedText`/`secondary`/`ghost`/`critical.outlined` value
-  (§6-Q3). Absent keys are additive later; wrong values are not.
-- **Do NOT touch Button** (`lib/components/Button/*`) or its
-  `defaultVariants`/`variant`→`intent` mapping. Button is used in **576 JSX
-  sites** (`variant=` in **407 files**); it stays on legacy `intent` until
-  W3a-P1. Any Button change here = FAIL.
-- **Do NOT change any existing token key** (same 334-file / 390× / 556× reasons
-  as W1-P1).
+- **Do NOT ship WIP-namespace tokens** (`Theme colours (WIP)/…`) or any unconfirmed `linkedText`/`secondary`/`ghost`/`critical.outlined` value (§6-Q3). Absent keys are additive later; wrong values are not.
+- **Do NOT touch Button** (`lib/components/Button/*`) or its `defaultVariants`/`variant`→`intent` mapping. Button is used in **576 JSX sites** (`variant=` in **407 files**); it stays on legacy `intent` until W3a-P1. Any Button change here = FAIL.
+- **Do NOT change any existing token key** (same 334-file / 390× / 556× reasons as W1-P1).
 - **Do NOT edit `flat_red`/`neutral`/`sprinkles.css.ts`/`types.ts`.**
-- **Do NOT apply the §4.C value-split here** (no consumer to preserve) — base =
-  Figma value; the split lands at W3a-P1.
+- **Do NOT apply the §4.C value-split here** (no consumer to preserve) — base = Figma value; the split lands at W3a-P1.
 
 ### Agent prompts
 
 **BUILDER (`opus`)**
-
 ```
 You are the Builder for W1-P2 — Button-scoped semantic colour tokens — in the Overdrive → DS-2026 migration.
 Repo: /Users/timamehro/grit/github.com/autoguru/overdrive. Branch: create feat/w1-p2-button-colour-tokens off main.
@@ -829,7 +533,6 @@ DONE: 7 leaves present, no WIP/linkedText/secondary/ghost keys; lint clean; hash
 ```
 
 **REVIEWER (`opus`)**
-
 ```
 You are the adversarial Reviewer for W1-P2. Inspect branch feat/w1-p2-button-colour-tokens. PASS/FAIL with evidence.
 1. `git diff lib/themes/theme.css.ts` + `git diff lib/themes/base/tokens.ts` show ONLY additions (the button block). Any edit to an existing line = FAIL.
@@ -841,35 +544,19 @@ You are the adversarial Reviewer for W1-P2. Inspect branch feat/w1-p2-button-col
 FAIL if any of 1–5 violated. Report specifics.
 ```
 
-**VERIFY (`sonnet`)** — identical body to the W1-P1 Verify prompt, branch
-`feat/w1-p2-button-colour-tokens`, scope `themes`.
+**VERIFY (`sonnet`)** — identical body to the W1-P1 Verify prompt, branch `feat/w1-p2-button-colour-tokens`, scope `themes`.
 
 ### Gates & release
-
 - **Gates:** full suite; hash-only churn; Chromatic base zero-diff.
-- **Changeset:** minor — _"Add DS-2026 button colour tokens (additive)."_
+- **Changeset:** minor — *"Add DS-2026 button colour tokens (additive)."*
 - **Rollback:** revert PR (no consumer).
 
 ### Post-release MFE verification
+Repo: `/Users/timamehro/grit/github.com/autoguru/mfe` (single `bun.lock`, one pinned overdrive version, manual bumps — master §0.1). `color.button.*` is **additive tokens with zero consumers** (Button stays on legacy `colours.intent.*` until W3a-P1) — verification proves nothing shifted + the 7 new leaves are usable. Never start a dev server for the screen spot-check — assume one is already running; ask the human if not.
 
-Repo: `/Users/timamehro/grit/github.com/autoguru/mfe` (single `bun.lock`, one
-pinned overdrive version, manual bumps — master §0.1). `color.button.*` is
-**additive tokens with zero consumers** (Button stays on legacy
-`colours.intent.*` until W3a-P1) — verification proves nothing shifted + the 7
-new leaves are usable. Never start a dev server for the screen spot-check —
-assume one is already running; ask the human if not.
-
-> **Two verified procedure corrections (2026-07-07, from the `cded6390`
-> pre-publish A/B — see track-c.md "Post-release MFE verification"):** (a)
-> `.scripts/copy-overdrive.js` runs `yarn build` only and never refreshes
-> `.d.ts` — run `bun run typeEmit` in overdrive first and sync the fresh `.d.ts`
-> into the linked `node_modules/@autoguru/overdrive`. (b) turbo's cache is
-> insensitive to `node_modules` swaps — the type-check MUST add `--force` or it
-> can report a false PASS off a stale cached log. (c) mfe is bun-managed:
-> `bun run overdrive:local`, not `yarn`.
+> **Two verified procedure corrections (2026-07-07, from the `cded6390` pre-publish A/B — see track-c.md "Post-release MFE verification"):** (a) `.scripts/copy-overdrive.js` runs `yarn build` only and never refreshes `.d.ts` — run `bun run typeEmit` in overdrive first and sync the fresh `.d.ts` into the linked `node_modules/@autoguru/overdrive`. (b) turbo's cache is insensitive to `node_modules` swaps — the type-check MUST add `--force` or it can report a false PASS off a stale cached log. (c) mfe is bun-managed: `bun run overdrive:local`, not `yarn`.
 
 **Pre-publish smoke (on the overdrive PR branch, before merge):**
-
 ```bash
 cd /Users/timamehro/grit/github.com/autoguru/overdrive && bun run build && bun run typeEmit
 cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
@@ -877,40 +564,25 @@ cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
 # dist/ + package.json into mfe/node_modules/@autoguru/overdrive — no bun.lock edit.
 # Does NOT refresh .d.ts — the `bun run typeEmit` above is required first.
 ```
-
-1. **Repo-wide type-check** (non-`--affected` — a local-link copy is invisible
-   to turbo's git-diff-based affected filter — **and `--force`, or turbo's
-   node-modules-insensitive cache can report a false PASS**):
+1. **Repo-wide type-check** (non-`--affected` — a local-link copy is invisible to turbo's git-diff-based affected filter — **and `--force`, or turbo's node-modules-insensitive cache can report a false PASS**):
    ```bash
    cd /Users/timamehro/grit/github.com/autoguru/mfe
    ./node_modules/.bin/turbo run lint:mfe --concurrency=50% --force
    ```
-   Expect fully green — this widens the same `ThemeTokens` type W1-P1 widened,
-   so it carries the identical Deviation #2 risk. Confirm no hand-authored
-   offender:
+   Expect fully green — this widens the same `ThemeTokens` type W1-P1 widened, so it carries the identical Deviation #2 risk. Confirm no hand-authored offender:
    ```bash
    grep -rn ": ThemeTokens" --include='*.ts' /Users/timamehro/grit/github.com/autoguru/mfe | grep -v node_modules
    # every hit must read merge<ThemeTokens, Partial<ThemeTokens>>(base, partial) — never a bare literal.
    ```
-2. **Zero visual shift** — spot-check 2–3 screens with real `Button` usage (576
-   JSX sites / 407 files monorepo-wide — pick any) under the `overdrive:local`
-   link. Expectation stated plainly: **pixel-identical, zero diff** — Button is
-   not repointed onto these tokens in this package, so every button (and
-   everything else) must render byte-for-byte as before linking; any change at
-   all is a FAIL.
-3. **New-key usability probe** — throwaway pair in any existing mfe package
-   (e.g. `packages/generic-ui/_ds2026-probe/`):
-
+2. **Zero visual shift** — spot-check 2–3 screens with real `Button` usage (576 JSX sites / 407 files monorepo-wide — pick any) under the `overdrive:local` link. Expectation stated plainly: **pixel-identical, zero diff** — Button is not repointed onto these tokens in this package, so every button (and everything else) must render byte-for-byte as before linking; any change at all is a FAIL.
+3. **New-key usability probe** — throwaway pair in any existing mfe package (e.g. `packages/generic-ui/_ds2026-probe/`):
    ```ts
    // probe.css.ts
    import { style } from '@vanilla-extract/css';
    import { themeContractVars as vars } from '@autoguru/overdrive/themes/theme.css';
 
-   export const probe = style({
-     backgroundColor: vars.color.button.primary.solid.default,
-   });
+   export const probe = style({ backgroundColor: vars.color.button.primary.solid.default });
    ```
-
    ```ts
    // probe.test.ts
    import { describe, expect, it } from 'vitest';
@@ -918,33 +590,20 @@ cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
 
    describe('W1-P2 new-key probe', () => {
      it('type-checks and resolves to the documented hex', () => {
-       expect(baseTheme.tokens.color.button.primary.solid.default).toBe(
-         '#71edc2',
-       );
+       expect(baseTheme.tokens.color.button.primary.solid.default).toBe('#71edc2');
      });
    });
    ```
-
    ```bash
    cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run vitest run packages/generic-ui/_ds2026-probe
    ```
-
-   Both must pass only **after** `overdrive:local` runs (pre-link,
-   `vars.color.button` is `undefined` and the `.css.ts` build throws — that
-   failure-before/pass-after is itself the sanity check). Then delete — nothing
-   is committed to mfe:
-   `cd packages/generic-ui/_ds2026-probe && rm -f probe.css.ts probe.test.ts && cd .. && rmdir _ds2026-probe`.
-
-4. **Tenant-theme guard (R10)** — the button block flows through the same `base`
-   → `merge`/`deepmerge` chain as W1-P1's namespaces, so the 4 tenant packages
-   must still compile and keep their exact-value elevation assertions green even
-   though none of them consume `color.button.*` yet:
+   Both must pass only **after** `overdrive:local` runs (pre-link, `vars.color.button` is `undefined` and the `.css.ts` build throws — that failure-before/pass-after is itself the sanity check). Then delete — nothing is committed to mfe: `cd packages/generic-ui/_ds2026-probe && rm -f probe.css.ts probe.test.ts && cd .. && rmdir _ds2026-probe`.
+4. **Tenant-theme guard (R10)** — the button block flows through the same `base` → `merge`/`deepmerge` chain as W1-P1's namespaces, so the 4 tenant packages must still compile and keep their exact-value elevation assertions green even though none of them consume `color.button.*` yet:
    ```bash
    cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run vitest run packages/themes
    ```
 
 **Post-publish (after the real npm publish, on a throwaway mfe branch):**
-
 ```bash
 cd /Users/timamehro/grit/github.com/autoguru/mfe
 git checkout -b throwaway/w1-p2-verify
@@ -953,20 +612,12 @@ grep -rl "\"@autoguru/overdrive\": \"$OLD\"" --include=package.json . | grep -v 
   | xargs sed -i '' "s/\"@autoguru\/overdrive\": \"$OLD\"/\"@autoguru\/overdrive\": \"$NEW\"/g"
 bun install
 ```
+Repeat checks 1–4 above verbatim against the real published version. Then discard: `git checkout main && git branch -D throwaway/w1-p2-verify` (never push the throwaway branch).
 
-Repeat checks 1–4 above verbatim against the real published version. Then
-discard: `git checkout main && git branch -D throwaway/w1-p2-verify` (never push
-the throwaway branch).
-
-**Rollback:** pin back — reverse the `sed` above (`$NEW` → `$OLD`),
-`bun install` to rewrite `bun.lock`, discard the throwaway branch. Matches this
-package's Gates & release rollback (revert PR; no npm yank needed).
+**Rollback:** pin back — reverse the `sed` above (`$NEW` → `$OLD`), `bun install` to rewrite `bun.lock`, discard the throwaway branch. Matches this package's Gates & release rollback (revert PR; no npm yank needed).
 
 ### OU mapping + dependencies
-
-- **OU:** OU-8 / OU-34. **Depends on:** W1-P1. **Blocks:** W3a-P1 (Button
-  restyle consumes these + applies the §4.C split), FavouriteButton (W2-P9) if
-  it reuses button tokens.
+- **OU:** OU-8 / OU-34. **Depends on:** W1-P1. **Blocks:** W3a-P1 (Button restyle consumes these + applies the §4.C split), FavouriteButton (W2-P9) if it reuses button tokens.
 
 ---
 
@@ -975,59 +626,23 @@ package's Gates & release rollback (revert PR; no npm yank needed).
 ### Work order
 
 **Objective (all additive — never renumber/revalue an existing key):**
+- **Radius** — add `xsmall/small/medium/large/xlarge` to `border.radius` (contract + `base/tokens.ts`). `xlarge` (20px) is a genuinely new value; the rest are aliases of existing px. Keep `none/min/sm/md/lg/xl/2xl/1/pill/full` untouched (no `sm`/`1` dedupe — that is major cleanup; §6-Q2 label mismatch carried).
+- **Shadow** — add `z1/z2/z3/z4` to `elevation` alongside `1`–`5`. Offsets are in §3.1; **blur/spread/rgba must be fetched from Figma node `360:12800`** (see the Spec step below) and recorded before shipping. Legacy `1`–`5` untouched.
+- **Spacing** — add the missing Figma steps `2px, 40px, 64px, 80px` to `space` as **px-suffixed string keys** (`'2px' '40px' '64px' '80px'`), decided below (§6-Q7, pending). Existing `1`–`9`/`none` keep their exact value **and ordinal**.
+- **Motion / focus (OU-7)** — `animation.easing.*` already exists; `color.interactive.focusOutline` (blue-500) already exists. Figma metadata (nodes `360:12800/360:12801/360:12802`) exposes **no** motion duration or dedicated focus-ring variables. **Decision: add nothing; record the deferral** (see below). If the Spec step (which is already in Figma for the shadow fetch) surfaces duration/focus variables on node `360:12800`, add `animation.duration.*` as new keys and record their values here; otherwise note "no motion/focus variables found — deferred to a later package".
 
-- **Radius** — add `xsmall/small/medium/large/xlarge` to `border.radius`
-  (contract + `base/tokens.ts`). `xlarge` (20px) is a genuinely new value; the
-  rest are aliases of existing px. Keep `none/min/sm/md/lg/xl/2xl/1/pill/full`
-  untouched (no `sm`/`1` dedupe — that is major cleanup; §6-Q2 label mismatch
-  carried).
-- **Shadow** — add `z1/z2/z3/z4` to `elevation` alongside `1`–`5`. Offsets are
-  in §3.1; **blur/spread/rgba must be fetched from Figma node `360:12800`** (see
-  the Spec step below) and recorded before shipping. Legacy `1`–`5` untouched.
-- **Spacing** — add the missing Figma steps `2px, 40px, 64px, 80px` to `space`
-  as **px-suffixed string keys** (`'2px' '40px' '64px' '80px'`), decided below
-  (§6-Q7, pending). Existing `1`–`9`/`none` keep their exact value **and
-  ordinal**.
-- **Motion / focus (OU-7)** — `animation.easing.*` already exists;
-  `color.interactive.focusOutline` (blue-500) already exists. Figma metadata
-  (nodes `360:12800/360:12801/360:12802`) exposes **no** motion duration or
-  dedicated focus-ring variables. **Decision: add nothing; record the deferral**
-  (see below). If the Spec step (which is already in Figma for the shadow fetch)
-  surfaces duration/focus variables on node `360:12800`, add
-  `animation.duration.*` as new keys and record their values here; otherwise
-  note "no motion/focus variables found — deferred to a later package".
-
-**Spacing-key naming — recommendation (pending §6-Q7): px-suffixed string keys
-`'2px' | '40px' | '64px' | '80px'`.** Reasons:
-
-- The existing scale is **already non-ordinal** (`8`=48px, `9`=96px — no 64/80),
-  so appending `10/11/12/13` would make `10`=40px _smaller_ than `9`=96px and
-  `10`<`8` — an ordinal that lies. `'2px'` is also smaller than key `1` (4px),
-  so no ordinal slot fits it.
-- Px-suffixed keys are self-documenting (`padding="40px"` reads as exactly
-  40px), collide with nothing, and — because `sprinkles.css.ts` derives
-  padding/margin/gap/width/height straight from `tokens.space` — become valid
-  prop values automatically with no sprinkles edit.
-- Trade-off: `padding="2px"` _looks_ like a raw CSS value though it is a token;
-  acceptable and self-describing, and it keeps `1`–`9` frozen (the 556×
-  silent-failure surface is untouched). CSS-var names are then
-  `space-2px/space-40px/space-64px/space-80px`, distinct from `space-1…space-9`.
+**Spacing-key naming — recommendation (pending §6-Q7): px-suffixed string keys `'2px' | '40px' | '64px' | '80px'`.** Reasons:
+- The existing scale is **already non-ordinal** (`8`=48px, `9`=96px — no 64/80), so appending `10/11/12/13` would make `10`=40px *smaller* than `9`=96px and `10`<`8` — an ordinal that lies. `'2px'` is also smaller than key `1` (4px), so no ordinal slot fits it.
+- Px-suffixed keys are self-documenting (`padding="40px"` reads as exactly 40px), collide with nothing, and — because `sprinkles.css.ts` derives padding/margin/gap/width/height straight from `tokens.space` — become valid prop values automatically with no sprinkles edit.
+- Trade-off: `padding="2px"` *looks* like a raw CSS value though it is a token; acceptable and self-describing, and it keeps `1`–`9` frozen (the 556× silent-failure surface is untouched). CSS-var names are then `space-2px/space-40px/space-64px/space-80px`, distinct from `space-1…space-9`.
 
 **Files:**
-
 - `lib/themes/theme.css.ts` — add radius/elevation/space contract keys.
-- `lib/themes/base/tokens.ts` — add radius/elevation/space values (elevation
-  blur/spread/rgba filled from the Figma fetch).
-- `lib/themes/flat_red/tokens.ts` — **override for divergence only:** zero
-  `radius.xsmall`/`radius.small` (mirrors its existing `sm/md → 'none'`) and
-  zero `elevation.z1..z4` (mirrors its existing `1..5 → flatElevation`). See
-  block below.
-- `lib/themes/neutral/tokens.ts` — **NO edit** (its `space`/`radius`/`elevation`
-  blocks don't mention the new keys, so `deepmerge` keeps base's new keys;
-  neutral's shadows/radii already equal base).
+- `lib/themes/base/tokens.ts` — add radius/elevation/space values (elevation blur/spread/rgba filled from the Figma fetch).
+- `lib/themes/flat_red/tokens.ts` — **override for divergence only:** zero `radius.xsmall`/`radius.small` (mirrors its existing `sm/md → 'none'`) and zero `elevation.z1..z4` (mirrors its existing `1..5 → flatElevation`). See block below.
+- `lib/themes/neutral/tokens.ts` — **NO edit** (its `space`/`radius`/`elevation` blocks don't mention the new keys, so `deepmerge` keeps base's new keys; neutral's shadows/radii already equal base).
 
 **Contract additions — `theme.css.ts`:**
-
 ```ts
 // inside border.radius (after full):
 xsmall: 'border-radius-xsmall',
@@ -1050,7 +665,6 @@ z4: 'elevation-z4',
 ```
 
 **Base value additions — `base/tokens.ts`:**
-
 ```ts
 // inside border.radius:
 xsmall: '4px',
@@ -1073,9 +687,7 @@ z3: '0px 3px 14px 2px rgba(0,0,0,0.03), 0px 8px 10px 1px rgba(0,0,0,0.03), 0px 5
 z4: '0px 6px 30px 5px rgba(0,0,0,0.03), 0px 16px 24px 2px rgba(0,0,0,0.03), 0px 8px 10px -5px rgba(0,0,0,0.05)',
 ```
 
-**`flat_red/tokens.ts` divergence override (add to the existing `deepmerge`
-overrides object):**
-
+**`flat_red/tokens.ts` divergence override (add to the existing `deepmerge` overrides object):**
 ```ts
 border: {
     radius: {
@@ -1096,19 +708,11 @@ elevation: {
 
 ### W1-P3 Figma fetch (the ONE allowed Figma access in Wave 1) — Spec-agent step, runs BEFORE the Builder
 
-Only the shadow blur/spread/rgba for `z1`–`z4` are missing from all inlined
-data; they are **not** in the metadata dumps. A **Spec agent** (`sonnet`, WITH
-Figma MCP access) fetches them from node `360:12800` and records them into
-**both** this file's base-value block above **and** master §3.1's shadow table,
-then commits. The Builder never touches Figma.
+Only the shadow blur/spread/rgba for `z1`–`z4` are missing from all inlined data; they are **not** in the metadata dumps. A **Spec agent** (`sonnet`, WITH Figma MCP access) fetches them from node `360:12800` and records them into **both** this file's base-value block above **and** master §3.1's shadow table, then commits. The Builder never touches Figma.
 
-> Figma MCP tools are deferred in this environment — the Spec agent must first
-> `ToolSearch` with
-> `select:mcp__claude_ai_Figma__get_design_context,mcp__claude_ai_Figma__get_variable_defs,mcp__claude_ai_Figma__get_screenshot,mcp__claude_ai_Figma__get_metadata`
-> before calling them.
+> Figma MCP tools are deferred in this environment — the Spec agent must first `ToolSearch` with `select:mcp__claude_ai_Figma__get_design_context,mcp__claude_ai_Figma__get_variable_defs,mcp__claude_ai_Figma__get_screenshot,mcp__claude_ai_Figma__get_metadata` before calling them.
 
 **SPEC-AGENT PROMPT (copy-paste):**
-
 ```
 You are the Spec agent for W1-P3 (shadow fetch) in the Overdrive → DS-2026 migration. You have Figma MCP access to file ZkQlQcJkF7NTnZomVrPRN5 ("AutoGuru Design System 2026"). Target node: 360:12800 ("Borders & shadows"). Load the Figma tools first: ToolSearch select:mcp__claude_ai_Figma__get_design_context,mcp__claude_ai_Figma__get_variable_defs,mcp__claude_ai_Figma__get_screenshot,mcp__claude_ai_Figma__get_metadata.
 
@@ -1131,44 +735,21 @@ OUTPUT — do all three:
 Report the four strings, the y-offset cross-check result, and the motion/focus-variable finding. Write NO token code (that is the Builder).
 ```
 
-**Steps (Builder, after Spec):** branch `feat/w1-p3-radius-shadow-spacing`; add
-contract keys; add base values (paste the Spec agent's z1–z4 strings over the
-placeholders); add the `flat_red` divergence overrides; leave `neutral`
-untouched; lint; `bun run test run themes` (hash-strip); a11y; minor changeset;
-PR; Chromatic base zero-diff.
+**Steps (Builder, after Spec):** branch `feat/w1-p3-radius-shadow-spacing`; add contract keys; add base values (paste the Spec agent's z1–z4 strings over the placeholders); add the `flat_red` divergence overrides; leave `neutral` untouched; lint; `bun run test run themes` (hash-strip); a11y; minor changeset; PR; Chromatic base zero-diff.
 
-**Done-criteria:** radius has `xsmall/small/medium/large/xlarge`; elevation has
-`z1–z4` with real fetched values; space has `'2px'/'40px'/'64px'/'80px'`;
-**every existing `space`/`radius`/`elevation` key retains its exact prior value
-AND ordinal**; `flat_red` zeroes `xsmall/small` + `z1–z4`; `neutral` unchanged;
-lint clean; hash-only churn; Chromatic base zero-diff; the shadow values are
-recorded back into master §3.1 and this file; motion/focus finding recorded.
+**Done-criteria:** radius has `xsmall/small/medium/large/xlarge`; elevation has `z1–z4` with real fetched values; space has `'2px'/'40px'/'64px'/'80px'`; **every existing `space`/`radius`/`elevation` key retains its exact prior value AND ordinal**; `flat_red` zeroes `xsmall/small` + `z1–z4`; `neutral` unchanged; lint clean; hash-only churn; Chromatic base zero-diff; the shadow values are recorded back into master §3.1 and this file; motion/focus finding recorded.
 
 ### DO-NOT list (with MFE-measured reasons)
-
-- **🚨 Do NOT renumber or revalue any existing `space` key.** `vars.space[...]`
-  is referenced **556× in the MFE with NO compile error on drift** — a changed
-  value ships a silent monorepo-wide layout shift. New keys are px-suffixed
-  strings only.
-- **Do NOT change any existing `border.radius` key**
-  (`sm/md/lg/xl/2xl/1/pill/full/none/min`). `border.radius.*` is referenced
-  **46×** (incl. `borderRadius="pill"` on Box); no dedupe of `sm`/`1`
-  (major-only, §6-Q2).
-- **Do NOT change any existing `elevation.1`–`5` (or `none`) value.** 4 tenant
-  theme packages have **unit tests asserting exact elevation values**
-  (`elevation` referenced 20×, incl. 10 assertions) — a value change fails their
-  tests (R10).
-- **Do NOT guess the shadow blur/spread/rgba.** They come only from the Figma
-  fetch; ship with real values or not at all.
-- **Do NOT edit `neutral/tokens.ts`** (it inherits the new keys via `deepmerge`)
-  and **do NOT touch `sprinkles.css.ts`** (radius/shadow/space keys auto-bind).
-- **Do NOT add motion/focus tokens speculatively** — only if the Figma fetch
-  confirms real variables.
+- **🚨 Do NOT renumber or revalue any existing `space` key.** `vars.space[...]` is referenced **556× in the MFE with NO compile error on drift** — a changed value ships a silent monorepo-wide layout shift. New keys are px-suffixed strings only.
+- **Do NOT change any existing `border.radius` key** (`sm/md/lg/xl/2xl/1/pill/full/none/min`). `border.radius.*` is referenced **46×** (incl. `borderRadius="pill"` on Box); no dedupe of `sm`/`1` (major-only, §6-Q2).
+- **Do NOT change any existing `elevation.1`–`5` (or `none`) value.** 4 tenant theme packages have **unit tests asserting exact elevation values** (`elevation` referenced 20×, incl. 10 assertions) — a value change fails their tests (R10).
+- **Do NOT guess the shadow blur/spread/rgba.** They come only from the Figma fetch; ship with real values or not at all.
+- **Do NOT edit `neutral/tokens.ts`** (it inherits the new keys via `deepmerge`) and **do NOT touch `sprinkles.css.ts`** (radius/shadow/space keys auto-bind).
+- **Do NOT add motion/focus tokens speculatively** — only if the Figma fetch confirms real variables.
 
 ### Agent prompts
 
 **BUILDER (`sonnet`)**
-
 ```
 You are the Builder for W1-P3 — Radius/shadow/spacing/motion additions — in the Overdrive → DS-2026 migration.
 Repo: /Users/timamehro/grit/github.com/autoguru/overdrive. Branch: create feat/w1-p3-radius-shadow-spacing off main. PRECONDITION: the W1-P3 Spec agent has recorded the real z1–z4 shadow strings into docs/ds2026-plan/wave-1.md (replacing the <FETCH …> placeholders) and into master §3.1. Use those strings verbatim; if the placeholders are still present, STOP — the fetch has not run.
@@ -1199,7 +780,6 @@ DONE: new keys present; EVERY existing space/radius/elevation key retains exact 
 ```
 
 **REVIEWER (`opus`)**
-
 ```
 You are the adversarial Reviewer for W1-P3. Inspect branch feat/w1-p3-radius-shadow-spacing. PASS/FAIL with file:line evidence.
 1. PACKAGE-SPECIFIC (the whole point): assert EVERY existing space (1–9,none), radius (none/min/sm/md/lg/xl/2xl/1/pill/full), and elevation (none,1–5) key retains its EXACT prior value AND ordinal. Method: `git diff lib/themes/theme.css.ts lib/themes/base/tokens.ts lib/themes/flat_red/tokens.ts` must show ONLY added lines for these blocks — no existing key line modified, reordered, or deleted. Any change to an existing key = automatic FAIL (556× silent-failure space refs; tenant-theme elevation assertions; 46× radius refs).
@@ -1211,38 +791,19 @@ You are the adversarial Reviewer for W1-P3. Inspect branch feat/w1-p3-radius-sha
 FAIL if any of 1–4 violated. Report specifics.
 ```
 
-**VERIFY (`sonnet`)** — identical body to the W1-P1 Verify prompt, branch
-`feat/w1-p3-radius-shadow-spacing`, scope `themes`. Additionally: confirm no
-`<FETCH …>` placeholder remains in `base/tokens.ts`.
+**VERIFY (`sonnet`)** — identical body to the W1-P1 Verify prompt, branch `feat/w1-p3-radius-shadow-spacing`, scope `themes`. Additionally: confirm no `<FETCH …>` placeholder remains in `base/tokens.ts`.
 
 ### Gates & release
-
 - **Gates:** full suite; hash-only churn; Chromatic base zero-diff.
-- **Changeset:** minor — _"Add DS-2026 radius aliases + 20px radius, z1–z4
-  shadows, missing spacing steps, motion/focus tokens (additive)."_
+- **Changeset:** minor — *"Add DS-2026 radius aliases + 20px radius, z1–z4 shadows, missing spacing steps, motion/focus tokens (additive)."*
 - **Rollback:** revert PR (new keys have no consumer).
 
 ### Post-release MFE verification
+Repo: `/Users/timamehro/grit/github.com/autoguru/mfe` (single `bun.lock`, one pinned overdrive version, manual bumps — master §0.1). The new radius/elevation/space leaves are **additive tokens with zero consumers** — verification proves nothing shifted (556× `space`, 46× `radius`, 20× `elevation` reference surfaces, incl. tenant-theme exact-value assertions) + the new keys are usable. Never start a dev server for the screen spot-check — assume one is already running; ask the human if not.
 
-Repo: `/Users/timamehro/grit/github.com/autoguru/mfe` (single `bun.lock`, one
-pinned overdrive version, manual bumps — master §0.1). The new
-radius/elevation/space leaves are **additive tokens with zero consumers** —
-verification proves nothing shifted (556× `space`, 46× `radius`, 20× `elevation`
-reference surfaces, incl. tenant-theme exact-value assertions) + the new keys
-are usable. Never start a dev server for the screen spot-check — assume one is
-already running; ask the human if not.
-
-> **Two verified procedure corrections (2026-07-07, from the `cded6390`
-> pre-publish A/B — see track-c.md "Post-release MFE verification"):** (a)
-> `.scripts/copy-overdrive.js` runs `yarn build` only and never refreshes
-> `.d.ts` — run `bun run typeEmit` in overdrive first and sync the fresh `.d.ts`
-> into the linked `node_modules/@autoguru/overdrive`. (b) turbo's cache is
-> insensitive to `node_modules` swaps — the type-check MUST add `--force` or it
-> can report a false PASS off a stale cached log. (c) mfe is bun-managed:
-> `bun run overdrive:local`, not `yarn`.
+> **Two verified procedure corrections (2026-07-07, from the `cded6390` pre-publish A/B — see track-c.md "Post-release MFE verification"):** (a) `.scripts/copy-overdrive.js` runs `yarn build` only and never refreshes `.d.ts` — run `bun run typeEmit` in overdrive first and sync the fresh `.d.ts` into the linked `node_modules/@autoguru/overdrive`. (b) turbo's cache is insensitive to `node_modules` swaps — the type-check MUST add `--force` or it can report a false PASS off a stale cached log. (c) mfe is bun-managed: `bun run overdrive:local`, not `yarn`.
 
 **Pre-publish smoke (on the overdrive PR branch, before merge):**
-
 ```bash
 cd /Users/timamehro/grit/github.com/autoguru/overdrive && bun run build && bun run typeEmit
 cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
@@ -1250,30 +811,18 @@ cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
 # dist/ + package.json into mfe/node_modules/@autoguru/overdrive — no bun.lock edit.
 # Does NOT refresh .d.ts — the `bun run typeEmit` above is required first.
 ```
-
-1. **Repo-wide type-check** (non-`--affected` — a local-link copy is invisible
-   to turbo's git-diff-based affected filter — **and `--force`, or turbo's
-   node-modules-insensitive cache can report a false PASS**):
+1. **Repo-wide type-check** (non-`--affected` — a local-link copy is invisible to turbo's git-diff-based affected filter — **and `--force`, or turbo's node-modules-insensitive cache can report a false PASS**):
    ```bash
    cd /Users/timamehro/grit/github.com/autoguru/mfe
    ./node_modules/.bin/turbo run lint:mfe --concurrency=50% --force
    ```
-   Expect fully green (same widened-`ThemeTokens` Deviation #2 risk as P1/P2).
-   Confirm no hand-authored offender:
+   Expect fully green (same widened-`ThemeTokens` Deviation #2 risk as P1/P2). Confirm no hand-authored offender:
    ```bash
    grep -rn ": ThemeTokens" --include='*.ts' /Users/timamehro/grit/github.com/autoguru/mfe | grep -v node_modules
    # every hit must read merge<ThemeTokens, Partial<ThemeTokens>>(base, partial) — never a bare literal.
    ```
-2. **Zero visual shift** — spot-check 2–3 radius/shadow/spacing-heavy screens
-   (Card, Modal, Table, Stepper) under the `overdrive:local` link, on **both**
-   the base theme and a `flat_red`-themed app if one is reachable (flat_red gets
-   an explicit divergence edit in this package). Expectation stated plainly:
-   **pixel-identical, zero diff on every screen** — every existing
-   `space`/`radius`/`elevation` key keeps its exact prior value _and_ ordinal,
-   so nothing visible should move; a shift anywhere is a FAIL.
-3. **New-key usability probe** — throwaway pair in any existing mfe package
-   (e.g. `packages/generic-ui/_ds2026-probe/`):
-
+2. **Zero visual shift** — spot-check 2–3 radius/shadow/spacing-heavy screens (Card, Modal, Table, Stepper) under the `overdrive:local` link, on **both** the base theme and a `flat_red`-themed app if one is reachable (flat_red gets an explicit divergence edit in this package). Expectation stated plainly: **pixel-identical, zero diff on every screen** — every existing `space`/`radius`/`elevation` key keeps its exact prior value *and* ordinal, so nothing visible should move; a shift anywhere is a FAIL.
+3. **New-key usability probe** — throwaway pair in any existing mfe package (e.g. `packages/generic-ui/_ds2026-probe/`):
    ```ts
    // probe.css.ts
    import { style } from '@vanilla-extract/css';
@@ -1285,7 +834,6 @@ cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
      boxShadow: vars.elevation.z1,
    });
    ```
-
    ```ts
    // probe.test.ts
    import { describe, expect, it } from 'vitest';
@@ -1303,34 +851,17 @@ cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
      });
    });
    ```
-
    ```bash
    cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run vitest run packages/generic-ui/_ds2026-probe
    ```
-
-   Both must pass only **after** `overdrive:local` runs (pre-link,
-   `vars.border.radius.xlarge`/`vars.space['40px']`/`vars.elevation.z1` are all
-   `undefined` and the `.css.ts` build throws — that failure-before/pass-after
-   is itself the sanity check). Then delete — nothing is committed to mfe:
-   `cd packages/generic-ui/_ds2026-probe && rm -f probe.css.ts probe.test.ts && cd .. && rmdir _ds2026-probe`.
-
+   Both must pass only **after** `overdrive:local` runs (pre-link, `vars.border.radius.xlarge`/`vars.space['40px']`/`vars.elevation.z1` are all `undefined` and the `.css.ts` build throws — that failure-before/pass-after is itself the sanity check). Then delete — nothing is committed to mfe: `cd packages/generic-ui/_ds2026-probe && rm -f probe.css.ts probe.test.ts && cd .. && rmdir _ds2026-probe`.
 4. **Tenant-theme guard (R10) — the sharpest check in this package:**
    ```bash
    cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run vitest run packages/themes
    ```
-   Must stay green including the **exact-value elevation assertions** in
-   `packages/themes/ampolTheme/lib/ampolTheme/__tests__/tokens.test.ts`,
-   `packages/themes/smartFleetTheme/lib/smartFleetTheme/__tests__/tokens.test.ts`
-   (both assert `elevation['1'..'3']` flatten to a literal and
-   `elevation['4'|'5']` contain specific shadow substrings) and
-   `packages/themes/fleetGuruTheme/lib/fleetGuruTheme/__tests__/tokens.test.ts`
-   (asserts `tokens.elevation` deep-equals `baseTokens.elevation`) — any of
-   these failing means an existing `elevation.1–5` value drifted, which is the
-   one failure mode this whole package must never cause. `dynamicGuruTheme` has
-   no tokens file of its own; its "still compiles" claim is covered by step 1.
+   Must stay green including the **exact-value elevation assertions** in `packages/themes/ampolTheme/lib/ampolTheme/__tests__/tokens.test.ts`, `packages/themes/smartFleetTheme/lib/smartFleetTheme/__tests__/tokens.test.ts` (both assert `elevation['1'..'3']` flatten to a literal and `elevation['4'|'5']` contain specific shadow substrings) and `packages/themes/fleetGuruTheme/lib/fleetGuruTheme/__tests__/tokens.test.ts` (asserts `tokens.elevation` deep-equals `baseTokens.elevation`) — any of these failing means an existing `elevation.1–5` value drifted, which is the one failure mode this whole package must never cause. `dynamicGuruTheme` has no tokens file of its own; its "still compiles" claim is covered by step 1.
 
 **Post-publish (after the real npm publish, on a throwaway mfe branch):**
-
 ```bash
 cd /Users/timamehro/grit/github.com/autoguru/mfe
 git checkout -b throwaway/w1-p3-verify
@@ -1339,95 +870,29 @@ grep -rl "\"@autoguru/overdrive\": \"$OLD\"" --include=package.json . | grep -v 
   | xargs sed -i '' "s/\"@autoguru\/overdrive\": \"$OLD\"/\"@autoguru\/overdrive\": \"$NEW\"/g"
 bun install
 ```
+Repeat checks 1–4 above verbatim against the real published version. Then discard: `git checkout main && git branch -D throwaway/w1-p3-verify` (never push the throwaway branch).
 
-Repeat checks 1–4 above verbatim against the real published version. Then
-discard: `git checkout main && git branch -D throwaway/w1-p3-verify` (never push
-the throwaway branch).
-
-**Rollback:** pin back — reverse the `sed` above (`$NEW` → `$OLD`),
-`bun install` to rewrite `bun.lock`, discard the throwaway branch. Matches this
-package's Gates & release rollback (revert PR; no npm yank needed).
+**Rollback:** pin back — reverse the `sed` above (`$NEW` → `$OLD`), `bun install` to rewrite `bun.lock`, discard the throwaway branch. Matches this package's Gates & release rollback (revert PR; no npm yank needed).
 
 ### OU mapping + dependencies
-
-- **OU:** OU-5 / OU-7. **Depends on:** W1-P1. **Blocks:** Wave-2 components
-  (Skeleton uses new radius keys; several use `z1–z4` and new spacing), Wave-3
-  restyles.
+- **OU:** OU-5 / OU-7. **Depends on:** W1-P1. **Blocks:** Wave-2 components (Skeleton uses new radius keys; several use `z1–z4` and new spacing), Wave-3 restyles.
 
 ---
 
 ## Deviations & open items
 
-1. **Master internal conflict — W1-P2 base value.** The §4.C value-split _rule_
-   (master §Track C) says `base[T]=V_2026` unless a component is repointed onto
-   `T` in the same package; the W1-P2 _parenthetical_ says "base = current
-   Button colours". W1-P2 repoints nothing. **Resolved in favour of the rule
-   text:** W1-P2 base = Figma `V_2026` (zero consumers ⇒ zero-diff, independent
-   of §6-Q5 and of the not-yet-existing `ds2026` theme). The value-preserving
-   split (base=`V_legacy(Button)`, `ds2026`=`V_2026`) is deferred to **W3a-P1**
-   under the Track-C exception (grep of brand-new `color.button.*` keys
-   trivially proves zero MFE usage + Chromatic base zero-diff). _If the
-   design/PO intends base to already carry Button's legacy colours at Wave 1,
-   W1-P2 must instead depend on W3-P0 (ds2026 dir) and on §6-Q5 — that would be
-   a heavier, later package. Flagging for confirmation._
+1. **Master internal conflict — W1-P2 base value.** The §4.C value-split *rule* (master §Track C) says `base[T]=V_2026` unless a component is repointed onto `T` in the same package; the W1-P2 *parenthetical* says "base = current Button colours". W1-P2 repoints nothing. **Resolved in favour of the rule text:** W1-P2 base = Figma `V_2026` (zero consumers ⇒ zero-diff, independent of §6-Q5 and of the not-yet-existing `ds2026` theme). The value-preserving split (base=`V_legacy(Button)`, `ds2026`=`V_2026`) is deferred to **W3a-P1** under the Track-C exception (grep of brand-new `color.button.*` keys trivially proves zero MFE usage + Chromatic base zero-diff). *If the design/PO intends base to already carry Button's legacy colours at Wave 1, W1-P2 must instead depend on W3-P0 (ds2026 dir) and on §6-Q5 — that would be a heavier, later package. Flagging for confirmation.*
 
-2. **Master constraint vs type mechanism — "keep ThemeTokens additions
-   optional-compatible" (R10/R11) is not literally achievable.**
-   `ThemeTokens = TokensFromContract<typeof overdriveTokens>` (`helpers.ts:26`)
-   maps **every** contract leaf to a **required** value; there is no per-key
-   optional modifier available through `createGlobalThemeContract`. So new
-   `color.*`/radius/elevation/space leaves are **required** in `ThemeTokens`.
-   This is safe in practice because (a) `base/tokens.ts` assigns them, and (b)
-   `flat_red`/`neutral` — and, per the MFE research, the 4 tenant theme packages
-   — build via `deepmerge`/`lodash.merge(baseTokens, partialOverrides)`, so the
-   new keys flow in and the merged object satisfies the widened type. **Residual
-   risk:** any theme/tenant path that assigns a **hand-authored full
-   `ThemeTokens` literal** (not a merge onto base) would fail to compile. The
-   Builder is instructed to STOP and report if `tsc` raises a missing-`color.*`
-   error inside `lib/`; the MFE tenant packages cannot be verified from this
-   repo — **recommend a one-off grep of
-   `/Users/timamehro/grit/github.com/autoguru/mfe` for `: ThemeTokens =` /
-   hand-authored token literals before W1-P1 publishes.** `ColourMap` itself is
-   genuinely unchanged (new namespaces live under `color:`, not in `ColourMap`),
-   satisfying R10 for that type.
+2. **Master constraint vs type mechanism — "keep ThemeTokens additions optional-compatible" (R10/R11) is not literally achievable.** `ThemeTokens = TokensFromContract<typeof overdriveTokens>` (`helpers.ts:26`) maps **every** contract leaf to a **required** value; there is no per-key optional modifier available through `createGlobalThemeContract`. So new `color.*`/radius/elevation/space leaves are **required** in `ThemeTokens`. This is safe in practice because (a) `base/tokens.ts` assigns them, and (b) `flat_red`/`neutral` — and, per the MFE research, the 4 tenant theme packages — build via `deepmerge`/`lodash.merge(baseTokens, partialOverrides)`, so the new keys flow in and the merged object satisfies the widened type. **Residual risk:** any theme/tenant path that assigns a **hand-authored full `ThemeTokens` literal** (not a merge onto base) would fail to compile. The Builder is instructed to STOP and report if `tsc` raises a missing-`color.*` error inside `lib/`; the MFE tenant packages cannot be verified from this repo — **recommend a one-off grep of `/Users/timamehro/grit/github.com/autoguru/mfe` for `: ThemeTokens =` / hand-authored token literals before W1-P1 publishes.** `ColourMap` itself is genuinely unchanged (new namespaces live under `color:`, not in `ColourMap`), satisfying R10 for that type.
 
-3. **`flat_red`/`neutral` "mirror" is mostly inheritance, not duplication.**
-   Because both themes `deepmerge(baseTokens, …)`, every Wave-1 base addition
-   (all `color.*`, all new radius/space keys, `z1–z4`) flows through
-   automatically. Explicit edits are needed **only** for `flat_red` divergence
-   in W1-P3 (zero `xsmall/small` radius + `z1–z4` shadows, matching its existing
-   flat treatment). This refines — does not contradict — the master's "mirror in
-   flat_red/neutral" wording.
+3. **`flat_red`/`neutral` "mirror" is mostly inheritance, not duplication.** Because both themes `deepmerge(baseTokens, …)`, every Wave-1 base addition (all `color.*`, all new radius/space keys, `z1–z4`) flows through automatically. Explicit edits are needed **only** for `flat_red` divergence in W1-P3 (zero `xsmall/small` radius + `z1–z4` shadows, matching its existing flat treatment). This refines — does not contradict — the master's "mirror in flat_red/neutral" wording.
 
-4. **Spacing-key naming (§6-Q7) — recommendation pending.** Recommend
-   **px-suffixed string keys** `'2px'/'40px'/'64px'/'80px'` over ordinal
-   `10/11/12/13` (the existing scale is already non-ordinal: `8`=48px, `9`=96px;
-   `2px`<key `1`). Marked **pending §6-Q7**; if design mandates ordinals, only
-   the key strings and their `space-*` var names change — the values and the
-   "never renumber 1–9" rule are unaffected.
+4. **Spacing-key naming (§6-Q7) — recommendation pending.** Recommend **px-suffixed string keys** `'2px'/'40px'/'64px'/'80px'` over ordinal `10/11/12/13` (the existing scale is already non-ordinal: `8`=48px, `9`=96px; `2px`<key `1`). Marked **pending §6-Q7**; if design mandates ordinals, only the key strings and their `space-*` var names change — the values and the "never renumber 1–9" rule are unaffected.
 
-5. **`info.background` = `#e1edfe` is a literal, not a ramp value** (blue-200 is
-   `#bad4ff`). Carried per §3.1's own note and **§6-Q1** (largest label/variable
-   divergence). W1-P1 ships the variable value `#e1edfe`; flag for design
-   sign-off, proceed on the variable.
+5. **`info.background` = `#e1edfe` is a literal, not a ramp value** (blue-200 is `#bad4ff`). Carried per §3.1's own note and **§6-Q1** (largest label/variable divergence). W1-P1 ships the variable value `#e1edfe`; flag for design sign-off, proceed on the variable.
 
-6. **§3.1 button table is partial.** Only
-   `primary.solid.{default,hover,pressed,border}`,
-   `primary.outlined.{border,text}`, and `critical.solid.default` have confirmed
-   variable values. `linkedText.*`, `secondary.*`, `ghost.*`, and
-   `critical.outlined.*` are **omitted** (absent keys, additive later) pending
-   **§6-Q3** (WIP-namespace reconciliation). The contract intentionally does not
-   pre-declare empty `secondary`/`ghost` branches.
+6. **§3.1 button table is partial.** Only `primary.solid.{default,hover,pressed,border}`, `primary.outlined.{border,text}`, and `critical.solid.default` have confirmed variable values. `linkedText.*`, `secondary.*`, `ghost.*`, and `critical.outlined.*` are **omitted** (absent keys, additive later) pending **§6-Q3** (WIP-namespace reconciliation). The contract intentionally does not pre-declare empty `secondary`/`ghost` branches.
 
-7. **Shadow blur/spread/rgba are unresolved until the W1-P3 Figma fetch.** They
-   are the only Wave-1 values not inlined anywhere. The Spec-agent step is
-   mandatory and must write the fetched values back into **both** this file and
-   master §3.1 before W1-P3 ships. Motion durations / focus-ring variables were
-   **not** found in the Figma metadata dumps — W1-P3 defers them unless the
-   fetch surfaces real variables.
+7. **Shadow blur/spread/rgba are unresolved until the W1-P3 Figma fetch.** They are the only Wave-1 values not inlined anywhere. The Spec-agent step is mandatory and must write the fetched values back into **both** this file and master §3.1 before W1-P3 ships. Motion durations / focus-ring variables were **not** found in the Figma metadata dumps — W1-P3 defers them unless the fetch surfaces real variables.
 
-8. **No conflict found between master §3.1 hex and the current base
-   contract/ramps.** Post-W0-P1 `base/colours.ts` equals the §3.1 ramp table
-   exactly (verified grey/green/blue/yellow/red 100–900 + white), so every
-   grey-derived semantic token is zero-drift and the `colourMap.*` references in
-   the W1-P1/P2 base blocks resolve to the intended §3.1 hex.
+8. **No conflict found between master §3.1 hex and the current base contract/ramps.** Post-W0-P1 `base/colours.ts` equals the §3.1 ramp table exactly (verified grey/green/blue/yellow/red 100–900 + white), so every grey-derived semantic token is zero-drift and the `colourMap.*` references in the W1-P1/P2 base blocks resolve to the intended §3.1 hex.
