@@ -158,12 +158,25 @@ const useIsTruncated = (
 
 		const observer = new ResizeObserver(measure);
 		observer.observe(element);
+		// A crumb held at its minimum keeps its box when its text changes or
+		// a web font arrives, so no resize fires: watch for both directly.
+		const textObserver = new MutationObserver(measure);
+		textObserver.observe(element, {
+			characterData: true,
+			childList: true,
+			subtree: true,
+		});
+		// Absent in jsdom, where a test may still polyfill ResizeObserver.
+		const fonts = element.ownerDocument.fonts as FontFaceSet | undefined;
+		fonts?.addEventListener('loadingdone', measure);
 		// Focus can leave without a resize, if the crumb came to fit while
 		// it was focused.
 		element.addEventListener('blur', measure);
 
 		return () => {
 			observer.disconnect();
+			textObserver.disconnect();
+			fonts?.removeEventListener('loadingdone', measure);
 			element.removeEventListener('blur', measure);
 		};
 	}, [enabled, ref]);

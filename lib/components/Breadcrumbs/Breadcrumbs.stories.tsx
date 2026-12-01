@@ -1,6 +1,6 @@
 import { CaretRightIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import React, { type MouseEventHandler } from 'react';
+import React, { useState, type MouseEventHandler } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
 import { Icon } from '../Icon/Icon';
@@ -421,6 +421,82 @@ export const TruncatedPlainCrumb: Story = {
 
 /** WCAG 2.2 minimum target size (2.5.8), in CSS pixels. */
 const MINIMUM_TARGET_SIZE = 24;
+
+const SHORT_LABEL = 'A';
+const LONG_LABEL = 'Reports and analytics';
+
+/** A trail whose middle crumb is squeezed to its minimum, with a button that lengthens its label. */
+const LabelChangeHarness = () => {
+	const [label, setLabel] = useState(SHORT_LABEL);
+
+	return (
+		<>
+			<button type="button" onClick={() => setLabel(LONG_LABEL)}>
+				Lengthen the middle crumb
+			</button>
+			<div style={NARROW_COLUMN}>
+				<Breadcrumbs>
+					<BreadcrumbItem href="#fleet">
+						Fleet management and servicing for every vehicle
+					</BreadcrumbItem>
+					<BreadcrumbItem>{label}</BreadcrumbItem>
+					<BreadcrumbItem current>
+						Service and repair history for ABC-123 and its trailer
+					</BreadcrumbItem>
+				</Breadcrumbs>
+			</div>
+		</>
+	);
+};
+
+/**
+ * A plain crumb held at its 24px minimum keeps its box when its label grows,
+ * so nothing resizes. It still becomes a tab stop once the new label
+ * truncates.
+ */
+export const LabelChangeAtMinimum: Story = {
+	...LongTrail,
+	// Measures crumbs in the canvas, so it opts out of the Chromatic
+	// decorator that renders a story once per theme.
+	tags: ['skip-themes'],
+	render: () => <LabelChangeHarness />,
+	play: async ({ canvas, canvasElement, step }) => {
+		await canvasElement.ownerDocument.fonts.ready;
+
+		const middle = canvas.getByText(SHORT_LABEL);
+
+		await step(
+			'starts at its minimum, fitting, with no tab stop',
+			async () => {
+				await expect(middle.getBoundingClientRect().width).toBe(
+					MINIMUM_TARGET_SIZE,
+				);
+				await expect(isTruncated(middle)).toBe(false);
+				await expect(middle).not.toHaveAttribute('tabindex');
+			},
+		);
+
+		await step(
+			'becomes a tab stop when a longer label truncates',
+			async () => {
+				await userEvent.click(
+					canvas.getByRole('button', {
+						name: 'Lengthen the middle crumb',
+					}),
+				);
+
+				await expect(middle).toHaveTextContent(LONG_LABEL);
+				await expect(middle.getBoundingClientRect().width).toBe(
+					MINIMUM_TARGET_SIZE,
+				);
+				await expect(isTruncated(middle)).toBe(true);
+				await waitFor(() =>
+					expect(middle).toHaveAttribute('tabindex', '0'),
+				);
+			},
+		);
+	},
+};
 
 type PlayContext = Parameters<NonNullable<Story['play']>>[0];
 
