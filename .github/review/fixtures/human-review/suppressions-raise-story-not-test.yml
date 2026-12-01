@@ -1,0 +1,5 @@
+area: suppressions
+expect: raise
+files:
+    - path: lib/components/Tooltip/Tooltip.stories.tsx
+      added: ["\ttags: ['!test'],"]

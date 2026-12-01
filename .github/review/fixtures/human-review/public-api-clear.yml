@@ -1,0 +1,7 @@
+area: public-api
+expect: clear
+files:
+    - path: lib/components/Button/Button.tsx
+      added: ["\tconst label = children ?? fallbackLabel;"]
+    - path: lib/components/Button/Button.stories.tsx
+      added: ['export const Loading: Story = { args: { isLoading: true } };']
