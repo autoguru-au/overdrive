@@ -5,8 +5,12 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { valueArrays } from '../../styles/sprinkles.css';
 import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
+import { Field } from '../Field/Field';
 import { FlexInline } from '../Flex/FlexInline';
+import { FlexStack } from '../Flex/FlexStack';
 import { Heading } from '../Heading/Heading';
+import { Text } from '../Text/Text';
+import { TextInput } from '../TextInput/TextInput';
 
 import { DividerLine, type DividerLineProps } from './DividerLine';
 
@@ -158,51 +162,201 @@ const boxOf = (element: HTMLElement) => {
 const Placeholder = () => <Box backgroundColor="soft" size="12" />;
 
 /**
+ * A reading measure. A labelled divider belongs to a column of content, such
+ * as a form or a list, so the labelled stories sit in one. It is also narrow
+ * enough that the long copy further down wraps at any viewport.
+ */
+const inAMeasure: Decorator = (story) => <Box maxWidth="small">{story()}</Box>;
+
+/** Marks a story's copy as German, so the browser can hyphenate it. */
+const inGerman: Decorator = (story) => <div lang="de">{story()}</div>;
+
+/** Marks a story's copy as Japanese. */
+const inJapanese: Decorator = (story) => <div lang="ja">{story()}</div>;
+
+/**
  * `label` places text in the middle of the divider with a rule on either side.
+ * It is set as a `Badge` sets its label: small, uppercase and lightly tracked.
  * The label is plain text to assistive technology and the rules are hidden
  * from it; the divider itself takes no role, the same as without a label.
- * The rules share the free space equally and follow `colour` and `size`.
+ * The rules share the free space equally and follow `size`. With no `colour`
+ * they take the theme's border colour, so they match the borders around them.
+ *
+ * A label can be any node. Translation libraries often return an element
+ * instead of a string, and it sits between the rules the same way.
  */
 export const WithLabel: Story = {
 	args: {
 		space: '5',
 		size: 1,
-		colour: 'gray300',
-		label: 'or sign in with a password',
+		label: 'or',
 	},
+	decorators: [inAMeasure],
 };
 
 /**
- * A label can be any node. Translation libraries often return an element
- * instead of a string, and it sits between the rules the same way.
+ * Where a labelled divider earns its place: between two ways to do the same
+ * thing. The label says what the second way is, so the fields below it need
+ * no heading of their own.
  */
-export const WithElementLabel: Story = {
+export const InAForm: Story = {
 	args: {
 		...WithLabel.args,
+		label: 'or use a password',
 	},
-	render: ({ label, ...args }) => (
-		<DividerLine {...args} label={<span>{label}</span>} />
+	render: (args) => (
+		<Box
+			maxWidth="small"
+			padding="5"
+			borderColor="default"
+			borderWidth="1"
+			borderRadius="md"
+			backgroundColor="default"
+		>
+			<FlexStack gap="5">
+				<Heading as="h3" size="5">
+					Sign in
+				</Heading>
+				<Button isFullWidth>Continue with Google</Button>
+			</FlexStack>
+			<DividerLine {...args} />
+			<FlexStack gap="4">
+				<Field label="Email address" htmlFor="sign-in-email">
+					<TextInput
+						id="sign-in-email"
+						name="email"
+						type="email"
+						placeholder=""
+						notch={false}
+					/>
+				</Field>
+				<Field label="Password" htmlFor="sign-in-password">
+					<TextInput
+						id="sign-in-password"
+						name="password"
+						type="password"
+						placeholder=""
+						notch={false}
+					/>
+				</Field>
+				<Button isFullWidth>Sign in</Button>
+			</FlexStack>
+		</Box>
 	),
 };
 
+const ACTIVITY: Array<{ day: string; entries: Array<[string, string]> }> = [
+	{
+		day: 'Today',
+		entries: [
+			['Invoice INV-2041 approved', '9:42 am'],
+			['Booking confirmed with Northside Tyres', '8:15 am'],
+		],
+	},
+	{
+		day: 'Yesterday',
+		entries: [
+			['Quote requested for a logbook service', '4:30 pm'],
+			['Vehicle added to the fleet', '11:05 am'],
+			['Driver assigned to the vehicle', '10:48 am'],
+		],
+	},
+];
+
 /**
- * A vertical divider stacks rule, label, rule. It takes the height of the row
- * it sits in, so the row has to stretch its items, as it does for a vertical
- * divider with no label.
+ * The densest everyday use: a short label that groups the rows beneath it,
+ * such as the days of an activity list. The label is quiet enough to sit
+ * between rows of body text without reading as a heading.
+ */
+export const InAList: Story = {
+	args: {
+		...WithLabel.args,
+		space: 'none',
+	},
+	decorators: [inAMeasure],
+	render: (args) => (
+		<FlexStack gap="8">
+			{ACTIVITY.map(({ day, entries }) => (
+				// the label names its group for assistive technology too
+				<FlexStack
+					key={day}
+					gap="3"
+					role="group"
+					aria-labelledby={`activity-${day}`}
+				>
+					<DividerLine
+						{...args}
+						label={<span id={`activity-${day}`}>{day}</span>}
+					/>
+					<FlexStack gap="3">
+						{entries.map(([entry, time]) => (
+							<Box
+								key={entry}
+								display="flex"
+								justifyContent="spaceBetween"
+								alignItems="baseline"
+								gap="4"
+							>
+								<Text size="3" color="primary">
+									{entry}
+								</Text>
+								<Text size="3" wrap="nowrap">
+									{time}
+								</Text>
+							</Box>
+						))}
+					</FlexStack>
+				</FlexStack>
+			))}
+		</FlexStack>
+	),
+};
+
+/** One of two choices that sit side by side. */
+const Choice = ({ heading, detail }: { heading: string; detail: string }) => (
+	<Box flexGrow="1" width="full" paddingY="2">
+		<FlexStack gap="1">
+			<Text weight="semiBold" color="primary">
+				{heading}
+			</Text>
+			<Text size="3">{detail}</Text>
+		</FlexStack>
+	</Box>
+);
+
+/**
+ * A vertical divider stacks rule, label, rule between two things that sit
+ * side by side. It takes the height of the row it sits in, so the row has to
+ * stretch its items, as it does for a vertical divider with no label. Keep
+ * the label to a word.
  */
 export const VerticalWithLabel: Story = {
 	args: {
 		...WithLabel.args,
 		isVertical: true,
+		space: '3',
 		label: 'or',
 	},
+	decorators: [inAMeasure],
 	render: (args) => (
-		<FlexInline justify="stretch">
-			<Placeholder />
+		<Box display="flex">
+			<Choice heading="Pick-up" detail="From the workshop" />
 			<DividerLine {...args} />
-			<Placeholder />
-		</FlexInline>
+			<Choice heading="Delivery" detail="To your door" />
+		</Box>
 	),
+};
+
+/**
+ * The rules take `colour` and the label keeps the secondary text colour.
+ * Pick a rule colour that shows on the surface.
+ */
+export const WithLabelAndColour: Story = {
+	args: {
+		...WithLabel.args,
+		colour: 'primary',
+	},
+	decorators: [inAMeasure],
 };
 
 /**
@@ -214,6 +368,7 @@ export const WithLabelAllSizes: Story = {
 	args: {
 		...WithLabel.args,
 	},
+	decorators: [inAMeasure],
 	render: (args) => (
 		<Box>
 			{sizeOptions.map((size) => (
@@ -222,11 +377,6 @@ export const WithLabelAllSizes: Story = {
 		</Box>
 	),
 };
-
-/** A column narrow enough that the long copy below wraps at any viewport. */
-const withNarrowColumn: Decorator = (story) => (
-	<Box maxWidth="small">{story()}</Box>
-);
 
 const expectLabelToWrapBetweenRules: Story['play'] = async ({
 	args,
@@ -268,17 +418,31 @@ const expectLabelToWrapBetweenRules: Story['play'] = async ({
 };
 
 /**
- * Translated copy is often much longer than the English. The label wraps
- * between the rules and each rule keeps a short visible length. German is the
- * long-word case: on a narrow screen its compound word is too long for a line
- * and breaks inside the word instead of pushing the rules out.
+ * A few words read best. A label too long for one line still shows in full:
+ * it wraps between the rules, taking at most 70% of the divider so both rules
+ * keep some length.
+ */
+export const LongLabel: Story = {
+	args: {
+		...WithLabel.args,
+		label: 'or sign in with the email address and password on your account',
+	},
+	decorators: [inAMeasure],
+	play: expectLabelToWrapBetweenRules,
+};
+
+/**
+ * Translated copy is often much longer than the English, and wraps the same
+ * way. German is the long-word case: on a narrow screen its
+ * compound word is too long for a line and breaks at a syllable, with a
+ * hyphen, instead of pushing the rules out.
  */
 export const LongLabelGerman: Story = {
 	args: {
 		...WithLabel.args,
 		label: 'oder melden Sie sich mit Ihrer Kraftfahrzeughaftpflichtversicherungsnummer und Ihrem Passwort an',
 	},
-	decorators: [withNarrowColumn],
+	decorators: [inGerman, inAMeasure],
 	play: expectLabelToWrapBetweenRules,
 };
 
@@ -288,7 +452,7 @@ export const LongLabelJapanese: Story = {
 		...WithLabel.args,
 		label: 'または、ご登録済みのメールアドレスとパスワードを使用してサインインしてください。パスワードをお忘れの場合は、管理者に連絡して再設定の手続きを行ってください',
 	},
-	decorators: [withNarrowColumn],
+	decorators: [inJapanese, inAMeasure],
 	play: expectLabelToWrapBetweenRules,
 };
 
@@ -300,6 +464,9 @@ export const LongLabelJapanese: Story = {
  * place after it.
  */
 export const InteractionTest: Story = {
+	// Test-only: the docs page shows the stories above, and nothing checked
+	// here depends on the theme.
+	tags: ['test', '!autodocs', 'skip-themes'],
 	args: {
 		...WithLabel.args,
 		testId: 'divider',
@@ -314,6 +481,7 @@ export const InteractionTest: Story = {
 					yield args.label;
 				})()}
 			/>
+			<DividerLine {...args} label={<span>{args.label}</span>} />
 		</Box>
 	),
 	play: async ({ args, canvasElement, step }) => {
@@ -343,6 +511,15 @@ export const InteractionTest: Story = {
 				);
 			},
 		);
+
+		await step('An element label sits between the rules too', async () => {
+			const elementDivider = bareDivider.nextElementSibling!
+				.nextElementSibling as HTMLElement;
+			await expect(elementDivider.children).toHaveLength(3);
+			await expect(elementDivider.children[1]).toHaveTextContent(
+				args.label as string,
+			);
+		});
 
 		await step('Both dividers carry the test id', async () => {
 			for (const element of [divider, bareDivider]) {
@@ -439,6 +616,9 @@ const ZeroLayoutShiftStates = ({
  * short so they stay on one line at any width.
  */
 export const ZeroLayoutShift: StoryObj<ZeroLayoutShiftArgs> = {
+	// Test-only: the docs page shows the stories above, and nothing checked
+	// here depends on the theme.
+	tags: ['test', '!autodocs', 'skip-themes'],
 	args: {
 		...WithLabel.args,
 		label: 'or',

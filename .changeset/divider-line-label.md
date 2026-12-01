@@ -7,11 +7,15 @@ Add an optional `label` prop to `DividerLine`.
 `label` places text in the middle of the divider with a rule on either side, for
 separators such as "or sign in with a password". It takes any `ReactNode`, so
 the copy arrives translated from the caller; the component holds no text of its
-own. The label is set small, bold and uppercase, in the secondary text colour.
-The rules follow the existing `colour` and `size` props, share the free space
-equally and keep a short visible length when long copy wraps between them. It
-works with `isVertical` too, as rule, label, rule in a column; keep that label
-short.
+own. The label is set as a `Badge` sets its label: small, medium weight,
+uppercase and lightly tracked, in the secondary text colour. The rules follow
+the existing `size` prop and share the free space equally. With no `colour` they
+take the theme's border colour, so they match the borders of the fields and
+cards around them; pass `colour` to change it. Long copy wraps between the rules
+in at most 70% of the divider, so the rules keep some length, and a word too
+long for a line breaks at a syllable where the browser can hyphenate the
+language. It works with `isVertical` too, as rule, label, rule in a column; keep
+that label short.
 
 With a label, `className` and `space` apply to the element that holds the label
 and both rules. A labelled divider is as tall as its label's line, so set the

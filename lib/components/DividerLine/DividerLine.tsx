@@ -15,15 +15,23 @@ export interface DividerLineProps extends TestIdProp {
 	className?: string;
 	/** Space on both sides of the divider: above and below, or left and right when vertical */
 	space: ComponentProps<typeof Box>['marginY'];
-	/** Colour of the rule, from the legacy palette */
+	/**
+	 * Colour of the rule, from the legacy palette. A bare divider defaults to
+	 * `primary`. Beside a label the rules default to the theme's border colour
+	 * instead, so they match the borders of the fields and cards around them.
+	 * The label keeps its own colour, so pick a rule colour that shows on the
+	 * surface.
+	 */
 	colour?: ComponentProps<typeof Box>['backgroundColour'];
 	/** Thickness of the rule in pixels */
 	size?: keyof (typeof styles.size)['horizontal'];
 	/**
 	 * Text shown in the middle of the divider, with a rule on either side. It is
-	 * set small, bold and uppercase, in the secondary text colour, which suits a
-	 * light surface. Pass translated copy: long copy wraps between the rules of
-	 * a horizontal divider, so keep it short on a vertical one.
+	 * set as a `Badge` sets its label: small, medium weight and uppercase, with
+	 * a little tracking. It takes the secondary text colour, which suits a light
+	 * surface. A few words read best. Pass translated copy: long copy wraps
+	 * between the rules of a horizontal divider, so keep it short on a
+	 * vertical one.
 	 *
 	 * The label is plain text to assistive technology and the rules are hidden
 	 * from it. Do not wrap a labelled divider in `role="separator"`, which
@@ -58,13 +66,13 @@ const hasLabel = (labelNodes: ReturnType<typeof Children.toArray>) =>
  * <DividerLine space="4" />
  *
  * @example
- * <DividerLine space="4" colour="neutral" label={t('signIn.orWithPassword')} />
+ * <DividerLine space="4" label={t('signIn.orWithPassword')} />
  */
 export const DividerLine: FunctionComponent<DividerLineProps> = ({
 	className = '',
 	isVertical = false,
 	space = '3',
-	colour = 'primary',
+	colour,
 	size = 1,
 	label,
 	testId,
@@ -79,7 +87,7 @@ export const DividerLine: FunctionComponent<DividerLineProps> = ({
 	if (!hasLabel(labelNodes)) {
 		return (
 			<Box
-				backgroundColour={colour}
+				backgroundColour={colour ?? 'primary'}
 				className={clsx(className, sizeStyle)}
 				marginY={marginY}
 				marginX={marginX}
@@ -95,6 +103,7 @@ export const DividerLine: FunctionComponent<DividerLineProps> = ({
 			backgroundColour={colour}
 			className={clsx(
 				styles.labelRule[isVertical ? 'vertical' : 'horizontal'],
+				colour === undefined && styles.labelRuleColour,
 				sizeStyle,
 			)}
 			flexGrow="1"
@@ -107,7 +116,8 @@ export const DividerLine: FunctionComponent<DividerLineProps> = ({
 			className={className}
 			display="flex"
 			flexDirection={isVertical ? 'column' : undefined}
-			gap="3"
+			// the label's line box adds its own space above and below the text
+			gap={isVertical ? '2' : '3'}
 			marginY={marginY}
 			marginX={marginX}
 			odComponent="divider-line"
@@ -116,11 +126,11 @@ export const DividerLine: FunctionComponent<DividerLineProps> = ({
 			{rule}
 			<Text
 				align="center"
-				className={isVertical ? undefined : styles.label}
+				className={clsx(styles.label, !isVertical && styles.labelWraps)}
 				color="secondary"
 				size="2"
 				transform="uppercase"
-				weight="bold"
+				weight="medium"
 			>
 				{labelNodes}
 			</Text>
