@@ -2,7 +2,6 @@ import {
 	CheckCircleIcon,
 	ClockIcon,
 	type IconType,
-	SpinnerIcon,
 	WarningIcon,
 } from '@autoguru/icons';
 import React, { type FunctionComponent, type ReactNode } from 'react';
@@ -11,6 +10,7 @@ import type { TestIdProp } from '../../types';
 import { dataAttrs } from '../../utils/dataAttrs';
 import { useBox } from '../Box/useBox/useBox';
 import { Icon } from '../Icon/Icon';
+import { ProgressSpinner } from '../ProgressSpinner/ProgressSpinner';
 import { Text } from '../Text/Text';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 
@@ -23,9 +23,9 @@ export type StageStatus = NonNullable<
 
 export interface StageStatusItemProps extends TestIdProp {
 	/**
-	 * Where the stage is up to. It picks the icon: a tick for `complete`, a
-	 * spinner for `inProgress`, a clock for `waiting` and a warning for
-	 * `error`.
+	 * Where the stage is up to. It picks the icon: a tick for `complete`,
+	 * Overdrive's `ProgressSpinner` for `inProgress`, a clock for `waiting`
+	 * and a warning for `error`.
 	 */
 	status: StageStatus;
 	/**
@@ -54,9 +54,8 @@ export interface StageStatusItemProps extends TestIdProp {
 	statusLabel: string;
 }
 
-const STATUS_ICON: Record<StageStatus, IconType> = {
+const STATUS_ICON: Record<Exclude<StageStatus, 'inProgress'>, IconType> = {
 	complete: CheckCircleIcon,
-	inProgress: SpinnerIcon,
 	waiting: ClockIcon,
 	error: WarningIcon,
 };
@@ -91,16 +90,15 @@ export const StageStatusItem: FunctionComponent<StageStatusItemProps> = ({
 
 	return (
 		<Item {...itemProps}>
-			<span aria-hidden className={styles.iconBox({ status })}>
-				<Icon
-					className={
-						status === 'inProgress' ? styles.spinning : undefined
-					}
-					icon={STATUS_ICON[status]}
-					size="medium"
-				/>
-			</span>
+			<div aria-hidden className={styles.iconBox({ status })}>
+				{status === 'inProgress' ? (
+					<ProgressSpinner colour="default" />
+				) : (
+					<Icon icon={STATUS_ICON[status]} size="medium" />
+				)}
+			</div>
 			<Text
+				breakWord
 				className={styles.label}
 				color="primary"
 				display="block"
@@ -110,6 +108,7 @@ export const StageStatusItem: FunctionComponent<StageStatusItemProps> = ({
 			</Text>
 			<VisuallyHidden as="span">{statusLabel}</VisuallyHidden>
 			<Text
+				breakWord
 				className={styles.detail}
 				color={status === 'error' ? 'alertText' : 'secondary'}
 				display="block"

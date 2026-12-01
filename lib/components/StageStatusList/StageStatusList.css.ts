@@ -1,4 +1,4 @@
-import { globalLayer, keyframes, style } from '@vanilla-extract/css';
+import { globalLayer, style } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
@@ -9,10 +9,12 @@ globalLayer(LAYER_ORDER);
 /** The label is set at this size, and the icon is centred on its first line. */
 const LABEL_LINE = vars.typography.size['4'];
 
-/** The status glyph is drawn at the `medium` icon size, so its box rides on the same token. */
+/**
+ * The status icons are drawn at the `medium` icon size, so their box rides on
+ * the same token. The in-progress `ProgressSpinner` is smaller and sits
+ * centred in the same box.
+ */
 const ICON_SIZE = vars.icon.size.medium;
-
-const SPIN_DURATION = '1s';
 
 /**
  * A grid item refuses to shrink below its content by default. `minmax(0, 1fr)`
@@ -24,17 +26,13 @@ const SHRINKABLE_COLUMN = 'minmax(0, 1fr)';
 const TEXT_COLUMN = 2;
 
 /**
- * The label and the detail both sit in the text column, and long words and
- * unspaced scripts break rather than spill out of the row.
+ * The label and the detail both sit in the text column. Their `Text` sets
+ * `breakWord`, so long words and unspaced scripts break rather than spill out
+ * of the row.
  */
 const textCell = {
 	gridColumn: TEXT_COLUMN,
-	overflowWrap: 'anywhere',
 } as const;
-
-const spin = keyframes({
-	to: { transform: 'rotate(360deg)' },
-});
 
 /**
  * One stage: a fixed icon column and a text column. The icon column never
@@ -80,13 +78,8 @@ export const iconBox = recipe({
 					[cssLayerComponent]: { color: vars.color.success.text },
 				},
 			},
-			inProgress: {
-				'@layer': {
-					[cssLayerComponent]: {
-						color: vars.color.foreground.primary,
-					},
-				},
-			},
+			// `ProgressSpinner` draws in its own colour.
+			inProgress: {},
 			waiting: {
 				'@layer': {
 					[cssLayerComponent]: {
@@ -106,26 +99,6 @@ export const iconBox = recipe({
 export type StyledStageStatusIconProps = NonNullable<
 	RecipeVariants<typeof iconBox>
 >;
-
-/**
- * The in-progress icon turns, by `transform` alone, and only for a reader who
- * has not asked for less motion. Without it the icon stands still: its shape
- * and the status text still say the stage is under way.
- */
-export const spinning = style({
-	'@layer': {
-		[cssLayerComponent]: {
-			'@media': {
-				'(prefers-reduced-motion: no-preference)': {
-					animationDuration: SPIN_DURATION,
-					animationIterationCount: 'infinite',
-					animationName: spin,
-					animationTimingFunction: 'linear',
-				},
-			},
-		},
-	},
-});
 
 export const label = style({
 	'@layer': {

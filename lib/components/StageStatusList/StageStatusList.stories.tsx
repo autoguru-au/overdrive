@@ -45,8 +45,8 @@ its props in place: a stage added later is announced as new. Do not put text
 that ticks, such as a running count, in \`detail\`: every change to it is
 announced.
 
-**Motion.** The in-progress icon turns only for a reader who has not asked for
-reduced motion. With reduced motion it stands still.
+**In progress.** The in-progress stage shows Overdrive's \`ProgressSpinner\`,
+as it is drawn everywhere else.
 `;
 
 /** Numbers are formatted by the caller. The component never builds one. */
@@ -105,6 +105,7 @@ const TEST_ONLY_TAGS = ['test', '!autodocs', 'skip-themes'];
 
 const ITEM = '[data-od-component="stage-status-item"]';
 const ICON = '[data-od-component="icon"]';
+const SPINNER = '[data-od-component="progress-spinner"]';
 const HIDDEN = '[aria-hidden="true"]';
 const FOCUSABLE =
 	'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
@@ -120,10 +121,6 @@ const partsOf = (item: Element) => ({
 	status: item.children[2],
 	detail: item.children[3],
 });
-
-/** The name of the animation running on a stage's icon, or `none`. */
-const animationOf = (item: HTMLElement) =>
-	getComputedStyle(item.querySelector(ICON)!).animationName;
 
 const meta = {
 	title: 'Components/StageStatusList',
@@ -176,10 +173,7 @@ export const Waiting: Story = {
 	},
 };
 
-/**
- * The first stage is under way. Its icon turns, unless the reader has asked
- * for reduced motion.
- */
+/** The first stage is under way and shows a `ProgressSpinner`. */
 export const InProgress: Story = {
 	args: {
 		children: renderStages([
@@ -436,7 +430,7 @@ const INTERACTION_SNAPSHOTS: Snapshot[] = [
 
 /**
  * The list's role and name, each status as text, the live region, the
- * spinner's motion, and a change of status.
+ * in-progress spinner, and a change of status.
  */
 export const InteractionTest: Story = {
 	tags: TEST_ONLY_TAGS,
@@ -488,9 +482,12 @@ export const InteractionTest: Story = {
 
 		await step('hides the icons from assistive technology', async () => {
 			for (const item of items) {
-				const icon = item.querySelector(ICON);
+				const { iconBox } = partsOf(item);
 
-				await expect(icon?.closest(HIDDEN)).not.toBeNull();
+				await expect(iconBox).toHaveAttribute('aria-hidden', 'true');
+				await expect(
+					iconBox.querySelector(`${ICON}, ${SPINNER}`),
+				).not.toBeNull();
 				await expect(within(item).queryAllByRole('img')).toHaveLength(
 					0,
 				);
@@ -509,18 +506,14 @@ export const InteractionTest: Story = {
 		);
 
 		await step(
-			'turns the in-progress icon only, and only when motion is allowed',
+			'shows a progress spinner for the in-progress stage only',
 			async () => {
-				const motionAllowed = globalThis.matchMedia(
-					'(prefers-reduced-motion: no-preference)',
-				).matches;
-
-				await expect(animationOf(second) !== 'none').toBe(
-					motionAllowed,
-				);
+				await expect(second.querySelector(SPINNER)).not.toBeNull();
+				await expect(second.querySelector(ICON)).toBeNull();
 
 				for (const item of [first, third, fourth]) {
-					await expect(animationOf(item)).toBe('none');
+					await expect(item.querySelector(SPINNER)).toBeNull();
+					await expect(item.querySelector(ICON)).not.toBeNull();
 				}
 			},
 		);
