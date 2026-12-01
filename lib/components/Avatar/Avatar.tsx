@@ -29,7 +29,7 @@ export interface AvatarProps extends TestIdProp {
 	 */
 	type?: AvatarType;
 	/**
-	 * The size of the avatar: a square of 24, 48 or 72 pixels.
+	 * The size of the avatar: a square of 24, 48 or 64 pixels.
 	 * @default 'medium'
 	 */
 	size?: AvatarVariants['size'];

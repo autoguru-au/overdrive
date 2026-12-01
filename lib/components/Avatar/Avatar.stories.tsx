@@ -43,7 +43,7 @@ single full-width character. Anything wider than the frame is clipped.
 | --- | --- | --- |
 | \`small\` | 24 | 8 on each side |
 | \`medium\` *(default)* | 48 | 12 on each side |
-| \`large\` | 72 | 16 on each side |
+| \`large\` | 64 | 16 on each side |
 
 \`shape="circle"\` is for people. \`shape="square"\` is for organisations and
 items, and is meant to serve as the DS-2026 Thumbnail.
@@ -72,9 +72,9 @@ element and name the element.
 
 const SIZES = ['small', 'medium', 'large'] as const;
 const SHAPES = ['circle', 'square'] as const;
-const FRAME_SIZE = { small: 24, medium: 48, large: 72 };
+const FRAME_SIZE = { small: 24, medium: 48, large: 64 };
 const PADDING = { small: 8, medium: 12, large: 16 };
-const ICON_SIZE = { small: 16, medium: 32, large: 40 };
+const ICON_SIZE = { small: 16, medium: 32, large: 32 };
 const INITIALS_SIZE = { small: 12, medium: 24, large: 32 };
 const IMAGE_STATE = 'data-image-state';
 const TRANSPARENT = 'rgba(0, 0, 0, 0)';

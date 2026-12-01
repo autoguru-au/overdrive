@@ -7,13 +7,12 @@ import { overdriveTokens as vars } from '../../themes/theme.css';
 globalLayer(LAYER_ORDER);
 
 /**
- * The DS-2026 Avatar boxes are 24, 48 and 72 pixels. The space scale has no
- * step of 72, so `large` is the sum of two steps it does have, not a literal.
+ * The avatar boxes are 24, 48 and 64 pixels, straight from the space scale.
  */
 const BOX_SIZE = {
 	small: vars.space['6'],
 	medium: vars.space['9'],
-	large: `calc(${vars.space['9']} + ${vars.space['6']})`,
+	large: vars.space['10'],
 };
 
 /** The clear space a `padded` avatar keeps on each side: 8, 12 and 16 pixels. */
@@ -173,8 +172,8 @@ export const initials = style({
 });
 
 /**
- * The icon sits centred in the frame at the sizes of the DS-2026 Avatar: 16,
- * 32 and 40 pixels.
+ * The icon sits centred in the frame at the theme's icon sizes: 16, 32 and
+ * 32 pixels.
  */
 export const icon = recipe({
 	base: {
@@ -208,8 +207,8 @@ export const icon = recipe({
 			large: {
 				'@layer': {
 					[cssLayerComponent]: {
-						blockSize: vars.space['8'],
-						inlineSize: vars.space['8'],
+						blockSize: vars.icon.size.large,
+						inlineSize: vars.icon.size.large,
 					},
 				},
 			},
