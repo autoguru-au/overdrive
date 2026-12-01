@@ -4,10 +4,18 @@ on:
     push:
         branches: [main]
 
+permissions:
+    contents: read
+
 jobs:
     release:
         name: Create Release Pull Request
         runs-on: ubuntu-latest
+        # changesets/action commits to changeset-release/main through the API
+        # (contents) and opens or updates the Version Packages PR (pull-requests).
+        permissions:
+            contents: write
+            pull-requests: write
         env:
             TZ: Australia/Brisbane
             CI: true
