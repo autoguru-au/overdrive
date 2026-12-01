@@ -1,4 +1,10 @@
-import { globalLayer, style } from '@vanilla-extract/css';
+import {
+	createContainer,
+	globalLayer,
+	keyframes,
+	style,
+	styleVariants,
+} from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
@@ -7,64 +13,46 @@ import { overdriveTokens as vars } from '../../themes/theme.css';
 globalLayer(LAYER_ORDER);
 
 /**
- * The file-type glyph is drawn at the `large` icon size, so its box rides on
- * the same token and cannot drift from the glyph inside it.
+ * The first row of the grid is this tall: the tile behind the file-type
+ * glyph and the action slot both are, and a one-line name is centred in it.
  */
-const ICON_BOX_SIZE = vars.icon.size.large;
+const LEAD_ROW_BLOCK_SIZE = vars.space['8'];
 
 /**
- * Room for two `small` icon-only buttons side by side — a retry beside a
- * remove — and the gap between them. The slot holds this width whether it
- * carries two buttons, one or none, which is what keeps the name and the
- * progress bar from moving when an action appears or goes.
+ * Room for one `small` icon-only button. The slot is never narrower than
+ * this, so a row with no action lines up with a row that has one.
  */
-const ACTION_SLOT_INLINE_SIZE = vars.space['11'];
+const ACTION_SLOT_MIN_INLINE_SIZE = vars.space['8'];
 
-/** The slot's height is fixed too, so a control taller than it spills over rather than stretching the row. */
-const ACTION_SLOT_BLOCK_SIZE = vars.space['8'];
+const ACTION_SLOT_OUTDENT = vars.space['2'];
 
-const NAME_LINE = vars.typography.size['4'];
 const STATUS_LINE = vars.typography.size['3'];
 
 /**
- * A grid or flex item refuses to shrink below its content by default, and a
- * line that never wraps is as wide as its text. `minmax(0, 1fr)` takes that
- * floor away, so a long file name truncates inside the column instead of
- * widening it.
+ * A grid or flex item refuses to shrink below its content by default.
+ * `minmax(0, 1fr)` takes that floor away, so a long file name wraps inside
+ * the column instead of widening it.
  */
 const SHRINKABLE_COLUMN = 'minmax(0, 1fr)';
 
-/** One line, cut with an ellipsis. The full text stays in the DOM. */
-const singleLine = {
-	overflow: 'hidden',
-	textOverflow: 'ellipsis',
-	whiteSpace: 'nowrap',
-} as const;
+/** A name longer than this many lines is cut with an ellipsis. */
+const NAME_LINES = 3;
 
 /**
- * A line of the body is one line box tall — `1lh` of the type size set here —
- * and clips, whatever it is given. So content that brings a second line or a
- * larger type size cannot make the row taller. The measure is a line rather
- * than a length, and it is taken from the same font size and line height as
- * the text inside, so it still follows a reader's own text spacing.
- */
-const oneLineTall = ({ fontSize, lineHeight }: typeof NAME_LINE) =>
-	({
-		blockSize: '1lh',
-		fontSize,
-		lineHeight,
-		overflow: 'hidden',
-	}) as const;
-
-/**
- * Every column has a block size that does not depend on what it holds: the
- * icon box and the action slot are fixed, and the body is two lines that are
- * each exactly one line tall. So the row is the same height in every status.
+ * Two rows. The first holds the tile, the name and the actions. The second
+ * is the status line, which starts under the name and runs to the end of
+ * the row, under the actions. So the status has the same room whether the
+ * row holds two buttons, one or none, and a failed file that gains a retry
+ * button does not squeeze its own message.
+ *
+ * Nothing in the row depends on the status for its height: the name does
+ * not change, the status line is one line tall whether it holds the bar, a
+ * few words or nothing, and the action slot is fixed.
  */
 export const root = style({
 	'@layer': {
 		[cssLayerComponent]: {
-			alignItems: 'center',
+			alignItems: 'start',
 			backgroundColor: vars.color.background.default,
 			borderColor: vars.color.border.default,
 			borderRadius: vars.border.radius.md,
@@ -72,107 +60,203 @@ export const root = style({
 			borderWidth: vars.border.width['1'],
 			columnGap: vars.space['3'],
 			display: 'grid',
-			gridTemplateColumns: `${ICON_BOX_SIZE} ${SHRINKABLE_COLUMN} ${ACTION_SLOT_INLINE_SIZE}`,
+			gridTemplateColumns: `${LEAD_ROW_BLOCK_SIZE} ${SHRINKABLE_COLUMN} auto`,
 			paddingBlock: vars.space['3'],
 			paddingInline: vars.space['4'],
 		},
 	},
 });
 
-export const iconBox = style({
-	'@layer': {
-		[cssLayerComponent]: {
-			blockSize: ICON_BOX_SIZE,
-			color: vars.color.foreground.secondary,
-			inlineSize: ICON_BOX_SIZE,
+/** A failed file's tile takes the alert tone, so failures can be picked out down a list. */
+export const iconTile = recipe({
+	base: {
+		'@layer': {
+			[cssLayerComponent]: {
+				alignItems: 'center',
+				blockSize: LEAD_ROW_BLOCK_SIZE,
+				borderRadius: vars.border.radius.md,
+				display: 'flex',
+				gridColumn: 1,
+				gridRow: 1,
+				inlineSize: LEAD_ROW_BLOCK_SIZE,
+				justifyContent: 'center',
+			},
+		},
+	},
+
+	variants: {
+		tone: {
+			neutral: {
+				'@layer': {
+					[cssLayerComponent]: {
+						backgroundColor: vars.color.background.emphasisInactive,
+						color: vars.color.foreground.secondary,
+					},
+				},
+			},
+			alert: {
+				'@layer': {
+					[cssLayerComponent]: {
+						backgroundColor: vars.color.alert.backgroundSubtle,
+						color: vars.color.alert.text,
+					},
+				},
+			},
 		},
 	},
 });
 
-export const body = style({
+/**
+ * The name is shown in full. It wraps, breaking inside a word where it has
+ * to, since file names seldom have spaces. Only a name that would run past
+ * three lines is cut, with an ellipsis at the end of the third.
+ *
+ * The margin centres a one-line name in the first row, beside the tile. A
+ * longer name keeps its first line there and grows downwards. It is a margin
+ * and not padding: a clamped box shows part of its next line in its padding.
+ */
+/** The file-type glyph, large enough for its letters to be read. */
+export const tileGlyph = style({
 	'@layer': {
 		[cssLayerComponent]: {
-			display: 'grid',
-			gridTemplateColumns: SHRINKABLE_COLUMN,
+			blockSize: vars.space['6'],
+			inlineSize: vars.space['6'],
 		},
 	},
 });
 
-export const nameLine = style({
+/**
+ * A long run with no space in it has no good place to break, and breaking it
+ * only after its hyphens can leave a line holding a single character. It
+ * fills each line to the edge instead.
+ */
+export const longRun = style({
 	'@layer': {
-		[cssLayerComponent]: {
-			...oneLineTall(NAME_LINE),
-			alignItems: 'baseline',
-			columnGap: vars.space['2'],
-			display: 'flex',
-		},
+		[cssLayerComponent]: { wordBreak: 'break-all' },
 	},
 });
 
-/** The name takes the room the line has left and gives it up first. */
 export const name = style({
 	'@layer': {
 		[cssLayerComponent]: {
-			...singleLine,
-			flexGrow: 1,
-			flexShrink: 1,
-			minInlineSize: 0,
+			display: '-webkit-box',
+			gridColumn: 2,
+			gridRow: 1,
+			marginBlock: `calc((${LEAD_ROW_BLOCK_SIZE} - 1lh) / 2)`,
+			overflow: 'hidden',
+			overflowWrap: 'anywhere',
+			WebkitBoxOrient: 'vertical',
+			WebkitLineClamp: NAME_LINES,
 		},
 	},
 });
 
+/** The gap between the pieces of the status line. The dot sits in the middle of it. */
+const STATUS_GAP = vars.space['3'];
+
+/** The narrowest bar worth drawing. */
+const PROGRESS_MIN_INLINE_SIZE = vars.space['8'];
+
 /**
- * The size and type sit at the end of the line. They are capped at half of it
- * so a long translation cannot squeeze the file name out altogether, and they
- * use tabular figures so the sizes line up down a list.
+ * The line under the name: the size, then where the file is up to. It is one
+ * line tall even when it is empty.
+ *
+ * With words alone, the size and the words sit side by side while there is
+ * room. Words that do not fit beside the size drop under it and wrap there,
+ * rather than be cut. The line clips sideways only, which hides the dot of
+ * words that have dropped to the start of a line.
+ *
+ * With the bar, the line is held to one line: the size, the bar, then the
+ * words. Words there is no room for beside the narrowest bar wrap out of the
+ * line and are clipped whole, so the bar never loses its line to them.
  */
-export const meta = style({
-	'@layer': {
-		[cssLayerComponent]: {
-			...singleLine,
-			flexShrink: 0,
-			fontVariantNumeric: 'tabular-nums',
-			maxInlineSize: '50%',
+export const statusLineContainer = createContainer();
+
+export const statusLine = recipe({
+	base: {
+		'@layer': {
+			[cssLayerComponent]: {
+				color: vars.color.foreground.secondary,
+				columnGap: STATUS_GAP,
+				containerName: statusLineContainer,
+				containerType: 'inline-size',
+				// Between the size and words that have dropped under it.
+				display: 'flex',
+				flexWrap: 'wrap',
+				fontSize: STATUS_LINE.fontSize,
+				gridColumn: '2 / -1',
+				gridRow: 2,
+				lineHeight: STATUS_LINE.lineHeight,
+				minBlockSize: '1lh',
+				overflowX: 'clip',
+				position: 'relative',
+				rowGap: vars.space['1'],
+			},
+		},
+	},
+
+	variants: {
+		progress: {
+			true: {
+				'@layer': {
+					[cssLayerComponent]: {
+						blockSize: '1lh',
+						overflowY: 'clip',
+					},
+				},
+			},
+			false: {},
 		},
 	},
 });
 
 /**
- * One cell, three occupants. The progress bar, the status text and the
- * announced outcome are all placed in the same grid area and only one of them
- * shows at a time, so swapping them moves nothing. The cell is one status line
- * tall even when it is empty.
+ * Room for a size such as "126.4 MB". Beside the bar the size takes at least
+ * this much, so the bars down a list start at the same edge as well as end
+ * at it, and can be compared by eye. A status line narrower than
+ * `WIDTH_ALIGNED_BARS` has no room for that beside the narrowest bar and
+ * a figure, so there the size takes only what it needs.
  */
-export const statusCell = style({
-	'@layer': {
-		[cssLayerComponent]: {
-			...oneLineTall(STATUS_LINE),
-			alignItems: 'center',
-			display: 'grid',
-			gridTemplateColumns: SHRINKABLE_COLUMN,
+const META_BESIDE_BAR_MIN_INLINE_SIZE = vars.space['10'];
+const WIDTH_ALIGNED_BARS = 160;
+
+/** The size keeps to one piece, and uses tabular figures so sizes line up down a list. */
+export const meta = recipe({
+	base: {
+		'@layer': {
+			[cssLayerComponent]: {
+				flexShrink: 0,
+				fontVariantNumeric: 'tabular-nums',
+				whiteSpace: 'nowrap',
+			},
 		},
 	},
-});
 
-const sharedCell = {
-	gridColumn: 1,
-	gridRow: 1,
-} as const;
-
-export const statusText = style({
-	'@layer': {
-		[cssLayerComponent]: {
-			...sharedCell,
-			...singleLine,
+	variants: {
+		besideBar: {
+			true: {
+				'@layer': {
+					[cssLayerComponent]: {
+						'@container': {
+							[`${statusLineContainer} (width >= ${WIDTH_ALIGNED_BARS}px)`]:
+								{
+									minInlineSize:
+										META_BESIDE_BAR_MIN_INLINE_SIZE,
+								},
+						},
+					},
+				},
+			},
+			false: {},
 		},
 	},
 });
 
 /**
- * The progress bar stays mounted and is hidden with `visibility`, which also
- * takes it out of the accessibility tree — a finished file has no progress to
- * report. A shown bar sets nothing, so it still follows an ancestor that hides
- * the row.
+ * The progress bar stays mounted and is taken out of the layout while it is
+ * not shown, which also takes it out of the accessibility tree — a finished
+ * file has no progress to report. Shown, it is one status line tall with the
+ * bar in the middle of it, and takes the room the size and the words leave.
  *
  * Forced colours repaint every background with the page colour, which would
  * erase a bar drawn from two backgrounds, so the bar keeps its own colours
@@ -182,8 +266,13 @@ export const progress = recipe({
 	base: {
 		'@layer': {
 			[cssLayerComponent]: {
-				...sharedCell,
+				alignContent: 'center',
+				blockSize: '1lh',
+				display: 'grid',
+				flexBasis: PROGRESS_MIN_INLINE_SIZE,
+				flexGrow: 1,
 				forcedColorAdjust: 'none',
+				minInlineSize: 0,
 			},
 		},
 	},
@@ -193,9 +282,26 @@ export const progress = recipe({
 			true: {},
 			false: {
 				'@layer': {
-					[cssLayerComponent]: { visibility: 'hidden' },
+					[cssLayerComponent]: { display: 'none' },
 				},
 			},
+		},
+	},
+});
+
+/**
+ * The bar's own track is close to the colour of the row, so an empty bar
+ * would not be seen. This ring is drawn around it, and gives the bar its two
+ * ends from the first moment.
+ */
+export const track = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			borderColor: vars.color.border.default,
+			borderRadius: vars.border.radius.xsmall,
+			borderStyle: 'solid',
+			borderWidth: vars.border.width['1'],
+			overflow: 'hidden',
 		},
 	},
 });
@@ -204,15 +310,154 @@ export type StyledFileRowProgressProps = NonNullable<
 	RecipeVariants<typeof progress>
 >;
 
+/**
+ * Room for a three-digit percentage after the bar, in tabular figures.
+ * Shorter figures are set against the end of it, so the bars down a list all
+ * end at the same edge.
+ */
+const BAR_WORDS_MIN_INLINE_SIZE = '4ch';
+
+const GLYPH_SPACE = `calc(${vars.icon.size.small} + ${vars.space['1']})`;
+
+/**
+ * The status in words, with the live region inside it. The live region has to
+ * stay rendered while it is empty, so with nothing to show the box steps out
+ * of the line instead of leaving it: an empty box in the line would still
+ * take a gap. With a glyph, the words hang beside it, so a wrapped status
+ * keeps a clean edge. Beside the bar the words stay in one piece.
+ */
+export const statusWords = recipe({
+	variants: {
+		shown: {
+			true: {
+				'@layer': {
+					[cssLayerComponent]: {
+						minInlineSize: 0,
+						overflowWrap: 'anywhere',
+						position: 'relative',
+					},
+				},
+			},
+			false: {
+				'@layer': {
+					[cssLayerComponent]: { position: 'absolute' },
+				},
+			},
+		},
+		withGlyph: {
+			true: {
+				'@layer': {
+					[cssLayerComponent]: {
+						paddingInlineStart: GLYPH_SPACE,
+					},
+				},
+			},
+			false: {},
+		},
+		besideBar: {
+			true: {
+				'@layer': {
+					[cssLayerComponent]: {
+						flexShrink: 0,
+						fontVariantNumeric: 'tabular-nums',
+						minInlineSize: BAR_WORDS_MIN_INLINE_SIZE,
+						textAlign: 'end',
+						whiteSpace: 'nowrap',
+					},
+				},
+			},
+			false: {},
+		},
+	},
+});
+
+/** The dot between the size and the words. It fills the gap before the words. */
+export const separator = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			inlineSize: STATUS_GAP,
+			insetBlockStart: 0,
+			insetInlineEnd: '100%',
+			position: 'absolute',
+			textAlign: 'center',
+		},
+	},
+});
+
+const glyphBase = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			alignItems: 'center',
+			blockSize: '1lh',
+			display: 'flex',
+			inlineSize: vars.icon.size.small,
+			insetBlockStart: 0,
+			insetInlineStart: 0,
+			justifyContent: 'center',
+			position: 'absolute',
+		},
+	},
+});
+
+/**
+ * The glyph before the words: a notched ring while the file is being worked
+ * on, a tick or a warning for an outcome. It is one status line tall, so it
+ * sits level with the first line of the words.
+ */
+export const glyph = styleVariants(
+	{
+		complete: vars.color.success.text,
+		error: vars.color.alert.text,
+		working: vars.color.foreground.secondary,
+	},
+	(color) => [glyphBase, { '@layer': { [cssLayerComponent]: { color } } }],
+);
+
+/**
+ * The slot is as wide as its buttons. It sits in the first row, beside the
+ * name, and its height is fixed, so a control taller than it spills over
+ * rather than stretching the row.
+ */
 export const actions = style({
 	'@layer': {
 		[cssLayerComponent]: {
 			alignItems: 'center',
-			blockSize: ACTION_SLOT_BLOCK_SIZE,
-			columnGap: vars.space['1'],
+			blockSize: LEAD_ROW_BLOCK_SIZE,
+			columnGap: vars.space['2'],
 			display: 'flex',
-			inlineSize: ACTION_SLOT_INLINE_SIZE,
+			gridColumn: 3,
+			gridRow: 1,
 			justifyContent: 'flex-end',
+			// An icon-only button draws its glyph well inside its box. The
+			// slot is pulled towards the edge, so the glyph, not the empty
+			// box around it, lines up with the end of the status line.
+			marginInlineEnd: `calc(${ACTION_SLOT_OUTDENT} * -1)`,
+			minInlineSize: ACTION_SLOT_MIN_INLINE_SIZE,
+		},
+	},
+});
+
+const turn = keyframes({
+	to: { transform: 'rotate(1turn)' },
+});
+
+/**
+ * The ring turns while the file is being worked on. It moves by transform
+ * alone, and stands still for a reader who has asked for less motion: the
+ * ring and the words still say the file is being worked on.
+ */
+export const turning = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			display: 'flex',
+			'@media': {
+				'(prefers-reduced-motion: no-preference)': {
+					animationDuration: '1s',
+					animationIterationCount: 'infinite',
+					animationName: turn,
+					animationTimingFunction: 'linear',
+				},
+			},
 		},
 	},
 });

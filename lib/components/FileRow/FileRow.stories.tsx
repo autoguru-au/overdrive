@@ -9,11 +9,13 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { expect, fn, within } from 'storybook/test';
 
+import { overdriveTokens as vars } from '../../themes/theme.css';
 import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
 import { Icon } from '../Icon/Icon';
+import { EAlignment } from '../Positioner/alignment';
 import { Stack } from '../Stack/Stack';
-import { Text } from '../Text/Text';
+import { Tooltip } from '../Tooltip/Tooltip';
 
 import { FileRow, type FileRowProps } from './FileRow';
 
@@ -24,31 +26,58 @@ it is up to, and the actions the user can take on it.
 > ⚠️ **It is presentational.** The caller owns the upload, the status and every
 > word on screen. Nothing in it needs translating, and nothing in it uploads.
 
-**It stays put.** The row is the same height in all five statuses. The status
-text and the progress bar share one cell and only one is shown at a time —
-the bar while the file is \`uploading\` or \`processing\` and \`progress\` is
-known, the text otherwise. The action slot keeps its width whether it holds two
-buttons, one or none. A list of these does not move as its files progress.
+**The name leads.** It sits beside the icon and the actions and is shown in
+full, on a second and third line where the row is narrow. The size and the
+status share one quieter line under it, which runs the width of the row.
 
-**Copy.** Pass \`statusText\` for every status, so that meaning never rests on
-colour, and keep it to a few words: it stays on one line. Format sizes before
-passing them as \`meta\`, for example with \`Intl.NumberFormat\` and
-\`style: 'unit'\`. Give \`progressLabel\` and each action button a name that
-includes the file's name, so that two rows on one page can be told apart.
+**Each status looks like itself.** A file being worked on draws the progress
+bar when \`progress\` is known, and a turning ring when it is not. A finished file
+gets a tick and the success colour. A failed one gets a warning, the alert
+colour and a tinted icon, so failures can be picked out down a list. The words
+are always there: none of this rests on colour or on the bar alone.
+
+**It stays put.** With a few words of status, the row is the same height in
+all five statuses, and the status line has the same room whether the row holds
+two buttons, one or none. A list of these does not move as its files progress.
+The one exception is a second button on a narrow row: it takes its room from
+the name, which can then need another line.
+
+**Nothing is cut to keep it there.** A status too long for its line wraps and
+the row grows. Only a name longer than three lines ends in an ellipsis, with
+the whole name still read out and offered as the \`title\` on hover.
+
+**Copy.** Pass \`statusText\` for every status and keep it to a few words.
+While the bar shows, \`statusText\` sits after it, so that is the place for
+the figure: \`45%\`, formatted by the caller. Format sizes before passing them
+as \`meta\`, for example with \`Intl.NumberFormat\` and \`style: 'unit'\`. Give
+\`progressLabel\` and each action button a name that includes the file's
+name, so that two rows on one page can be told apart.
+
+**Actions.** The slot is as wide as its buttons and never narrower than one,
+so a row with no action lines up with a row that has one. A second button,
+such as a retry on a failed file, takes its room from the name. Icon-only
+buttons need a tooltip as well as a name: the stories wrap each in
+\`Tooltip\`.
+
+**Motion.** The bar fills with \`ProgressBar\`'s own transition. The ring
+turns by transform alone and stands still under
+\`prefers-reduced-motion\`. The bar and the words change places without an
+animation, so nothing moves that the upload did not move.
+
+**Colour.** The bar is neutral, not green: the default green fill does not
+reach 3:1 against the row. Green is kept for the finished file. A ring around
+the bar shows where it ends, from an empty bar onwards.
 
 **Assistive technology.** The bar is a \`progressbar\` named by
 \`progressLabel\`. The outcome — \`complete\` or \`error\` — is announced once
 from a polite live region; the steps on the way there are not, so a list of
 files does not talk over itself. The announcement is \`statusText\` alone, so
 where a page lists several files put the file's name in it as visually hidden
-text. A row first drawn as already complete or failed is
-not announced, so announce a file turned away as it is chosen from the page's
-own live region. A long file name is cut with an ellipsis on screen only; the whole name is
-still read out, and is the \`title\` on hover.
+text. A row first drawn as already complete or failed is not announced, so
+announce a file turned away as it is chosen from the page's own live region.
 
-**Width.** The row fills its container. At narrow widths the name gives up
-room first, and a \`title\` cannot be reached by keyboard or touch, so show the
-full name elsewhere when the list sits in a narrow column.
+**Width.** The row fills its container, so give that container a width of its
+own rather than one that follows its content.
 `;
 
 /** Sizes are formatted by the caller. The component never builds a number. */
@@ -59,6 +88,10 @@ const megabytes = (value: number, locale = 'en-AU') =>
 		maximumFractionDigits: 1,
 	}).format(value);
 
+/** So is a percentage. */
+const percent = (value: number, locale = 'en-AU') =>
+	new Intl.NumberFormat(locale, { style: 'percent' }).format(value);
+
 const FILE_NAME = 'fleet-vehicles-2026.csv';
 
 /** Sample copy. In a product every one of these is a translated message. */
@@ -67,37 +100,43 @@ const COPY = {
 	uploading: 'Uploading',
 	checking: 'Checking rows',
 	uploaded: 'Uploaded',
-	failed: 'File too large',
+	failed: 'Upload failed',
 } as const;
 
 /** Regression guards: run by the test runner, kept out of the docs page and rendered once in Chromatic rather than once per theme. */
 const TEST_ONLY_TAGS = ['test', '!autodocs', 'skip-themes'];
 
-const removeButton = (label: string, onClick?: () => void) => (
-	<Button
-		aria-label={label}
-		minimal
-		onClick={onClick}
-		rounded
-		size="small"
-		withDoubleClicks
-	>
-		<Icon icon={XIcon} />
-	</Button>
+/**
+ * An icon-only action: an accessible name that says which file, and a
+ * tooltip that says what the button does.
+ */
+const actionButton = (
+	icon: typeof XIcon,
+	tooltip: string,
+	label: string,
+	onClick?: () => void,
+) => (
+	<Tooltip alignment={EAlignment.TOP} label={tooltip}>
+		<Button
+			aria-label={label}
+			minimal
+			onClick={onClick}
+			size="small"
+			withDoubleClicks
+		>
+			<Icon icon={icon} />
+		</Button>
+	</Tooltip>
 );
 
-const retryButton = (label: string, onClick?: () => void) => (
-	<Button
-		aria-label={label}
-		minimal
-		onClick={onClick}
-		rounded
-		size="small"
-		withDoubleClicks
-	>
-		<Icon icon={ArrowClockwiseIcon} />
-	</Button>
-);
+const removeButton = (
+	label: string,
+	onClick?: () => void,
+	tooltip = 'Remove',
+) => actionButton(XIcon, tooltip, label, onClick);
+
+const retryButton = (label: string, onClick?: () => void, tooltip = 'Retry') =>
+	actionButton(ArrowClockwiseIcon, tooltip, label, onClick);
 
 const INLINE_RADIO = 'inline-radio';
 const VALUE_NOW = 'aria-valuenow';
@@ -106,7 +145,7 @@ const onRetry = fn();
 const onRemove = fn();
 
 const meta = {
-	title: 'Components/FileRow',
+	title: 'Components/File Row',
 	component: FileRow,
 	tags: ['new'],
 	parameters: {
@@ -121,9 +160,17 @@ const meta = {
 		status: 'uploading',
 		progress: 0.45,
 		progressLabel: `Uploading ${FILE_NAME}`,
-		statusText: COPY.uploading,
+		statusText: percent(0.45),
 		actions: removeButton(`Remove ${FILE_NAME}`),
 	},
+	decorators: [
+		// A list of files sits in a form or a dialog, not across a whole page.
+		(Story) => (
+			<div style={{ maxInlineSize: vars.contentWidth.small }}>
+				<Story />
+			</div>
+		),
+	],
 	argTypes: {
 		status: {
 			control: INLINE_RADIO,
@@ -145,7 +192,8 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * A file part-way through its upload. While `progress` is known the row draws
- * the bar, and `statusText` waits until the bar is gone.
+ * the bar, with `statusText` after it: here the figure, formatted by the
+ * caller.
  */
 export const Standard: Story = {};
 
@@ -158,17 +206,10 @@ export const Queued: Story = {
 	},
 };
 
-/** The bytes are on their way and the amount is known, so the bar is drawn. */
-export const Uploading: Story = {
-	args: {
-		status: 'uploading',
-		progress: 0.7,
-	},
-};
-
 /**
  * Before the first progress figure arrives there is nothing to draw a bar
- * from. Leave `progress` out and the row shows `statusText` in the same cell.
+ * from. Leave `progress` out and the row shows a turning ring and `statusText`
+ * on the same line.
  */
 export const UploadingWithoutProgress: Story = {
 	args: {
@@ -178,9 +219,19 @@ export const UploadingWithoutProgress: Story = {
 	},
 };
 
+/** The bytes are on their way and the amount is known, so the bar is drawn. */
+export const Uploading: Story = {
+	args: {
+		status: 'uploading',
+		progress: 0.7,
+		statusText: percent(0.7),
+	},
+};
+
 /**
  * The file has arrived and the server is working on it. Most of the time the
- * amount is not known, so the status is in words.
+ * amount is not known, so the status is in words, with a turning ring to show
+ * it is moving.
  */
 export const Processing: Story = {
 	args: {
@@ -191,16 +242,20 @@ export const Processing: Story = {
 	},
 };
 
-/** When the server does report how far through it is, pass `progress` and the bar comes back. */
+/**
+ * When the server does report how far through it is, pass `progress` and the
+ * bar comes back, with the figure after it.
+ */
 export const ProcessingWithProgress: Story = {
 	args: {
 		status: 'processing',
 		progress: 0.3,
 		progressLabel: `Checking ${FILE_NAME}`,
+		statusText: percent(0.3),
 	},
 };
 
-/** Done. The status text takes the success colour, and the words still say so. */
+/** Done. The status takes a tick and the success colour, and the words still say so. */
 export const Complete: Story = {
 	args: {
 		status: 'complete',
@@ -210,8 +265,8 @@ export const Complete: Story = {
 };
 
 /**
- * Failed. The status text takes the alert colour and says what went wrong. The
- * action slot is wide enough for a retry beside the remove.
+ * Failed. The status takes a warning glyph and the alert colour, and says
+ * what went wrong. A retry sits beside the remove.
  */
 export const Failed: Story = {
 	args: {
@@ -228,10 +283,22 @@ export const Failed: Story = {
 };
 
 /**
+ * A failure that needs a sentence. The reason drops under the size where the
+ * row is narrow and wraps there, hanging beside its glyph, and the row grows:
+ * nothing is cut.
+ */
+export const FailedWithAReason: Story = {
+	args: {
+		...Failed.args,
+		statusText: 'Upload failed. Check your connection and try again.',
+	},
+};
+
+/**
  * Only `name`, `status` and `progressLabel` are required. With no `meta`,
- * `statusText` or `actions` the row still reserves their space, so it is the
- * same size as a full one. Shown for layout — a real row should always carry
- * `statusText`.
+ * `statusText` or `actions` the row keeps the status line and the action
+ * slot, so it is the same size as a full one. Shown for layout — a real row
+ * should always carry `statusText`.
  */
 export const RequiredPropsOnly: Story = {
 	args: {
@@ -311,7 +378,7 @@ const LISTED_FILES: ListedFile[] = [
 		megabytes: 1.2,
 		status: 'uploading',
 		progress: 0.45,
-		statusText: COPY.uploading,
+		statusText: percent(0.45),
 		progressLabel: 'Uploading insurance-certificate.pdf',
 	},
 	{
@@ -337,8 +404,8 @@ const LISTED_FILES: ListedFile[] = [
  * All five statuses as a list. Render each row `as="li"` inside a `ul` so the
  * page says how many files there are. Overdrive's reset takes the markers off
  * every list, and Safari then stops reporting it as one, so give the `ul`
- * `role="list"`. Every row is the same height, and the names, bars and
- * buttons line up down the list.
+ * `role="list"`. Rows with one-line names are the same height, and the
+ * icons, names and remove buttons line up down the list.
  */
 export const AsListItems: Story = {
 	render: (args) => (
@@ -352,6 +419,140 @@ export const AsListItems: Story = {
 								? retryButton(`Retry ${file.name}`)
 								: null}
 							{removeButton(`Remove ${file.name}`)}
+						</>
+					}
+					as="li"
+					icon={file.icon}
+					key={file.name}
+					meta={megabytes(file.megabytes)}
+					name={file.name}
+					progress={file.progress}
+					progressLabel={file.progressLabel}
+					status={file.status}
+					statusText={file.statusText}
+				/>
+			))}
+		</Box>
+	),
+};
+
+interface BusyFile extends ListedFile {
+	hasRemove?: boolean;
+}
+
+const MANY_FILES: BusyFile[] = [
+	{
+		name: FILE_NAME,
+		icon: FileCsvIcon,
+		megabytes: 2.4,
+		status: 'complete',
+		statusText: COPY.uploaded,
+		progressLabel: `Uploading ${FILE_NAME}`,
+		hasRemove: true,
+	},
+	{
+		name: 'service-history.xlsx',
+		icon: FileXlsIcon,
+		megabytes: 8.1,
+		status: 'complete',
+		statusText: COPY.uploaded,
+		progressLabel: 'Uploading service-history.xlsx',
+		hasRemove: true,
+	},
+	{
+		name: 'insurance-certificate.pdf',
+		icon: FilePdfIcon,
+		megabytes: 1.2,
+		status: 'processing',
+		statusText: COPY.checking,
+		progressLabel: 'Checking insurance-certificate.pdf',
+	},
+	{
+		name: 'driver-licences.pdf',
+		icon: FilePdfIcon,
+		megabytes: 14.6,
+		status: 'uploading',
+		progress: 0.82,
+		statusText: percent(0.82),
+		progressLabel: 'Uploading driver-licences.pdf',
+		hasRemove: true,
+	},
+	{
+		name: 'registration-papers-queensland.pdf',
+		icon: FilePdfIcon,
+		megabytes: 126.4,
+		status: 'uploading',
+		progress: 0.08,
+		statusText: percent(0.08),
+		progressLabel: 'Uploading registration-papers-queensland.pdf',
+		hasRemove: true,
+	},
+	{
+		name: 'odometer-readings.csv',
+		icon: FileCsvIcon,
+		megabytes: 0.3,
+		status: 'uploading',
+		progress: 0.45,
+		statusText: percent(0.45),
+		progressLabel: 'Uploading odometer-readings.csv',
+		hasRemove: true,
+	},
+	{
+		name: 'fuel-cards.csv',
+		icon: FileCsvIcon,
+		megabytes: 31.9,
+		status: 'error',
+		statusText: COPY.failed,
+		progressLabel: 'Uploading fuel-cards.csv',
+		canRetry: true,
+		hasRemove: true,
+	},
+	{
+		name: 'roadside-assistance.pdf',
+		icon: FilePdfIcon,
+		megabytes: 3.7,
+		status: 'queued',
+		statusText: COPY.queued,
+		progressLabel: 'Uploading roadside-assistance.pdf',
+		hasRemove: true,
+	},
+	{
+		name: 'notes.txt',
+		megabytes: 0.1,
+		status: 'queued',
+		statusText: COPY.queued,
+		progressLabel: 'Uploading notes.txt',
+		hasRemove: true,
+	},
+];
+
+/**
+ * The densest use: a batch of files in a narrow panel, several on their way
+ * at once. Sizes of different lengths, rows with two buttons, one and none,
+ * and a name that takes a second line all sit in one list. The icons and the
+ * remove buttons keep to their columns, and every bar ends at the same edge.
+ */
+export const ManyFiles: Story = {
+	render: (args) => (
+		<Box
+			as="ul"
+			display="flex"
+			flexDirection="column"
+			gap="2"
+			role="list"
+			style={{ maxInlineSize: '25rem' }}
+		>
+			{MANY_FILES.map((file) => (
+				<FileRow
+					{...args}
+					actions={
+						<>
+							{file.canRetry
+								? retryButton(`Retry ${file.name}`)
+								: null}
+							{file.hasRemove
+								? removeButton(`Remove ${file.name}`)
+								: null}
 						</>
 					}
 					as="li"
@@ -386,67 +587,74 @@ const renderBesideShortRow = (args: FileRowProps) => (
 	</Stack>
 );
 
+const ROW_SELECTOR = '[data-od-component="file-row"]';
+const NAME_LINE_LIMIT = 3;
+
+const lineHeightOf = (element: Element) =>
+	Number.parseFloat(getComputedStyle(element).lineHeight);
+
 const playLongCopy: Story['play'] = async ({ args, canvasElement, step }) => {
+	await document.fonts.ready;
+
 	// Chromatic renders the story once per theme into one document, so take
-	// the first two rows rather than every copy. The truncation checks below
-	// hold at the widths the story is drawn at — the test viewport and both
-	// of Chromatic's — not on a canvas wider than the copy.
-	const rows = canvasElement.querySelectorAll<HTMLElement>(
-		'[data-od-component="file-row"]',
-	);
+	// the first two rows rather than every copy.
+	const rows = canvasElement.querySelectorAll<HTMLElement>(ROW_SELECTOR);
 	const short = rows[0];
 	const long = rows[1];
+	const rowBox = long.getBoundingClientRect();
 
-	await step('keeps the long row as tall as the short one', async () => {
-		await expect(long.getBoundingClientRect().height).toBe(
+	await step('lets the row grow rather than cut its copy', async () => {
+		await expect(rowBox.height).toBeGreaterThan(
 			short.getBoundingClientRect().height,
 		);
 	});
 
-	await step('truncates the name on screen and keeps all of it', async () => {
-		const name = within(long).getAllByTitle(args.name)[0];
-
-		await expect(name).toHaveTextContent(args.name);
-		await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
-	});
-
 	await step(
-		'truncates the status text on screen and keeps all of it',
+		'keeps the name to three lines, and keeps all of it',
 		async () => {
-			const status = within(long).getAllByRole('status')[0];
+			const name = within(long).getAllByTitle(args.name)[0];
 
-			await expect(status).toHaveTextContent(String(args.statusText));
-			await expect(status.scrollWidth).toBeGreaterThan(
-				status.clientWidth,
-			);
+			await expect(name).toHaveTextContent(args.name);
+			// Sub-pixel layout lands a fraction either side of a whole line.
+			await expect(
+				name.getBoundingClientRect().height,
+			).toBeLessThanOrEqual(lineHeightOf(name) * NAME_LINE_LIMIT + 1);
 		},
 	);
 
-	await step('keeps every part inside the row', async () => {
-		const { right } = long.getBoundingClientRect();
+	await step('shows the whole status text inside the row', async () => {
+		const status = within(long).getAllByRole('status')[0];
+		const statusBox = status.getBoundingClientRect();
 
+		await expect(status).toHaveTextContent(String(args.statusText));
+		await expect(statusBox.height).toBeGreaterThan(lineHeightOf(status));
+		await expect(statusBox.left).toBeGreaterThanOrEqual(rowBox.left);
+		await expect(statusBox.right).toBeLessThanOrEqual(rowBox.right);
+		await expect(statusBox.bottom).toBeLessThanOrEqual(rowBox.bottom);
+	});
+
+	await step('keeps every part inside the row', async () => {
 		await expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth);
 
-		for (const index of [0, 1, 2]) {
+		for (const index of [0, 1, 2, 3]) {
 			await expect(
 				long.children[index].getBoundingClientRect().right,
-			).toBeLessThanOrEqual(right);
+			).toBeLessThanOrEqual(rowBox.right);
 		}
 	});
 };
 
 /**
- * German copy, to show the row holds its shape with long strings. The file
- * name and the status text each stay on one line and are cut with an ellipsis;
- * the size keeps its place at the end of the name line. Nothing wraps, so the
- * row is the same height as the short one above it.
+ * German copy, far longer than a row is meant to hold. Nothing is cut to keep
+ * the row short. The name wraps, and only past its third line does it end in
+ * an ellipsis. The status drops under the size and wraps in full, so the row
+ * grows. The icon and the buttons stay at the top, beside the name.
  *
- * The cut is on screen only. A screen reader reads the whole name and the
- * whole status, and the whole name is the `title` on hover. A status too long
- * for the row has no hover fallback, so keep it short and put a longer
- * explanation beside the list.
+ * A screen reader reads the whole name, and the whole name is the `title` on
+ * hover. A status this long moves the rows under it when it arrives, so keep
+ * real ones to a few words and put the explanation beside the list.
  */
-export const LongCopyGerman: Story = {
+export const LongCopyInGerman: Story = {
 	render: renderBesideShortRow,
 	args: {
 		name: GERMAN_NAME,
@@ -466,7 +674,7 @@ export const LongCopyGerman: Story = {
 };
 
 /** The same with Japanese copy, which has no spaces to break at. */
-export const LongCopyJapanese: Story = {
+export const LongCopyInJapanese: Story = {
 	render: renderBesideShortRow,
 	args: {
 		name: JAPANESE_NAME,
@@ -480,6 +688,192 @@ export const LongCopyJapanese: Story = {
 	play: playLongCopy,
 };
 
+const ARABIC_FILES: Array<
+	Pick<
+		FileRowProps,
+		'name' | 'icon' | 'status' | 'progress' | 'statusText' | 'progressLabel'
+	> & { megabytes: number; retryLabel?: string; removeLabel: string }
+> = [
+	{
+		name: 'مركبات-الأسطول-2026.csv',
+		icon: FileCsvIcon,
+		megabytes: 2.4,
+		status: 'complete',
+		statusText: 'تم الرفع',
+		progressLabel: 'جارٍ رفع مركبات-الأسطول-2026.csv',
+		removeLabel: 'إزالة مركبات-الأسطول-2026.csv',
+	},
+	{
+		name: 'سجل-الصيانة.xlsx',
+		icon: FileXlsIcon,
+		megabytes: 8.1,
+		status: 'uploading',
+		progress: 0.45,
+		statusText: percent(0.45, 'ar'),
+		progressLabel: 'جارٍ رفع سجل-الصيانة.xlsx',
+		removeLabel: 'إزالة سجل-الصيانة.xlsx',
+	},
+	{
+		name: 'driver-licences.pdf',
+		icon: FilePdfIcon,
+		megabytes: 14.6,
+		status: 'error',
+		statusText: 'فشل الرفع',
+		progressLabel: 'جارٍ رفع driver-licences.pdf',
+		retryLabel: 'إعادة رفع driver-licences.pdf',
+		removeLabel: 'إزالة driver-licences.pdf',
+	},
+];
+
+/**
+ * Arabic, set right to left. The row mirrors: the icon leads from the right,
+ * the buttons sit on the left, and the bar fills from the right. A file with
+ * a Latin name keeps its own direction inside the row.
+ */
+export const RightToLeft: Story = {
+	render: (args) => (
+		<Box
+			as="ul"
+			dir="rtl"
+			display="flex"
+			flexDirection="column"
+			gap="2"
+			lang="ar"
+			role="list"
+		>
+			{ARABIC_FILES.map((file) => (
+				<FileRow
+					{...args}
+					actions={
+						<>
+							{file.retryLabel
+								? retryButton(
+										file.retryLabel,
+										undefined,
+										'إعادة المحاولة',
+									)
+								: null}
+							{removeButton(file.removeLabel, undefined, 'إزالة')}
+						</>
+					}
+					as="li"
+					icon={file.icon}
+					key={file.name}
+					meta={megabytes(file.megabytes, 'ar')}
+					name={file.name}
+					progress={file.progress}
+					progressLabel={file.progressLabel}
+					status={file.status}
+					statusText={file.statusText}
+				/>
+			))}
+		</Box>
+	),
+};
+
+/**
+ * A regression guard, not a usage example. In a narrow column a name far too
+ * long for three lines is cut at the third, and the whole name is still in
+ * the DOM and in the `title`.
+ */
+export const NameLineLimit: Story = {
+	tags: TEST_ONLY_TAGS,
+	render: (args) => (
+		<div style={{ maxInlineSize: '20rem' }}>
+			<FileRow {...args} />
+		</div>
+	),
+	args: {
+		name: JAPANESE_NAME,
+		status: 'complete',
+		progress: undefined,
+		statusText: COPY.uploaded,
+	},
+	play: async ({ args, canvasElement, step }) => {
+		await document.fonts.ready;
+
+		const name = within(canvasElement).getAllByTitle(args.name)[0];
+
+		await step('cuts the name at its third line', async () => {
+			await expect(name.scrollHeight).toBeGreaterThan(name.clientHeight);
+			await expect(
+				Math.round(
+					name.getBoundingClientRect().height / lineHeightOf(name),
+				),
+			).toBe(NAME_LINE_LIMIT);
+		});
+
+		await step(
+			'keeps the whole name for assistive technology',
+			async () => {
+				await expect(name).toHaveTextContent(args.name);
+			},
+		);
+	},
+};
+
+/**
+ * A regression guard, not a usage example. In a column too narrow for the
+ * size, the narrowest bar and the words, the words give way whole: the bar
+ * keeps its line and its width, and the row keeps its height.
+ */
+export const BarKeepsItsLine: Story = {
+	tags: TEST_ONLY_TAGS,
+	render: (args) => (
+		<div style={{ maxInlineSize: '12rem' }}>
+			<FileRow {...args} />
+		</div>
+	),
+	args: {
+		status: 'processing',
+		progress: 0.3,
+		statusText: `Checking every row, ${percent(0.3)}`,
+	},
+	play: async ({ args, canvasElement, step }) => {
+		await document.fonts.ready;
+
+		const canvas = within(canvasElement);
+		const row = canvasElement.querySelector(ROW_SELECTOR) as HTMLElement;
+		const line = row.children[2];
+		const bar = canvas.getAllByRole('progressbar')[0];
+		const words = canvas.getAllByText(String(args.statusText))[0];
+
+		await step('holds the status line to one line', async () => {
+			await expect(
+				line.getBoundingClientRect().height,
+			).toBeLessThanOrEqual(lineHeightOf(line) + 1);
+		});
+
+		await step(
+			'keeps the bar on that line, at a width worth drawing',
+			async () => {
+				await expect(
+					bar.getBoundingClientRect().top,
+				).toBeGreaterThanOrEqual(line.getBoundingClientRect().top);
+				await expect(
+					bar.getBoundingClientRect().bottom,
+				).toBeLessThanOrEqual(line.getBoundingClientRect().bottom + 1);
+				await expect(
+					bar.getBoundingClientRect().width,
+				).toBeGreaterThanOrEqual(40);
+			},
+		);
+
+		await step(
+			'drops the words whole, and still reads them out',
+			async () => {
+				// Wrapped out of the line, where the line clips them.
+				await expect(
+					words.getBoundingClientRect().top,
+				).toBeGreaterThanOrEqual(
+					line.getBoundingClientRect().bottom - 1,
+				);
+				await expect(words).toHaveTextContent(String(args.statusText));
+			},
+		);
+	},
+};
+
 /**
  * The progress bar's role, name and value, the live region, and the path to
  * the action buttons by keyboard.
@@ -489,6 +883,7 @@ export const InteractionTest: Story = {
 	args: {
 		status: 'uploading',
 		progress: 0.456,
+		statusText: percent(0.456),
 		actions: (
 			<>
 				{retryButton(`Retry ${FILE_NAME}`, onRetry)}
@@ -510,14 +905,21 @@ export const InteractionTest: Story = {
 		});
 
 		await step(
-			'keeps the status text back while the bar is showing',
+			'shows the status text beside the bar, and announces nothing yet',
 			async () => {
 				const status = canvas.getAllByRole('status')[0];
+				const words = canvas.getAllByText(String(args.statusText))[0];
+				const bar = canvas.getAllByRole('progressbar')[0];
 
-				await expect(
-					canvas.queryAllByText(String(args.statusText)),
-				).toHaveLength(0);
+				await expect(words).toBeVisible();
 				await expect(status).toBeEmptyDOMElement();
+				// On the bar's line, after it.
+				await expect(
+					words.getBoundingClientRect().left,
+				).toBeGreaterThan(bar.getBoundingClientRect().right);
+				await expect(words.getBoundingClientRect().top).toBeLessThan(
+					bar.getBoundingClientRect().bottom,
+				);
 			},
 		);
 
@@ -563,8 +965,8 @@ interface RowState {
 }
 
 /**
- * Every state the row can be in, including the bare minimum, the fullest, and
- * content that brings more than one line of plain text.
+ * Every state the row can be in with a few words of status, including the
+ * bare minimum and the fullest.
  */
 const LAYOUT_STATES: RowState[] = [
 	{
@@ -597,7 +999,11 @@ const LAYOUT_STATES: RowState[] = [
 	},
 	{
 		label: 'processing with progress',
-		props: { status: 'processing', progress: 0.3 },
+		props: {
+			status: 'processing',
+			progress: 0.3,
+			statusText: `Checking ${percent(0.3)}`,
+		},
 	},
 	{
 		label: 'complete',
@@ -623,34 +1029,6 @@ const LAYOUT_STATES: RowState[] = [
 			meta: undefined,
 			statusText: undefined,
 			actions: undefined,
-		},
-	},
-	{
-		label: 'long name and status',
-		props: {
-			status: 'error',
-			name: GERMAN_NAME,
-			statusText: GERMAN_STATUS,
-		},
-	},
-	{
-		label: 'status text on two lines',
-		props: {
-			status: 'error',
-			statusText: (
-				<>
-					{COPY.failed}
-					<br />
-					{COPY.failed}
-				</>
-			),
-		},
-	},
-	{
-		label: 'status text in a larger Text',
-		props: {
-			status: 'complete',
-			statusText: <Text size="6">{COPY.uploaded}</Text>,
 		},
 	},
 ];
@@ -692,14 +1070,21 @@ const boxOf = (element: Element): Rect => {
 	return { x, y, width, height };
 };
 
+/** Where a piece starts and how tall it is: what holds while its width may change. */
+const startOf = (element: Element) => {
+	const { x, y, height } = boxOf(element);
+	return { x, y, height };
+};
+
 /**
- * A regression guard, not a usage example. The play function records the
- * row's box, steps it through every state in turn — each status, with and
- * without a progress figure, with two actions and with none, with and without
- * `meta` and `statusText`, with copy far too long for the row, and with
- * content two lines tall or set in a larger size — and asserts the box is the same after each. It also checks the pieces inside
- * the row: the name line, the status cell and the action slot do not move
- * either.
+ * A regression guard, not a usage example. The play function records where
+ * the row and its pieces sit, steps the row through every state in turn —
+ * each status, with and without a progress figure, with two actions and with
+ * none, with and without `meta` and `statusText` — and asserts nothing has
+ * moved after each. The row, the icon and the status line keep their boxes.
+ * The name keeps its start and its height, and the action slot keeps its
+ * height and its far edge: a second button takes its room from the name, so
+ * the name's width is the one measure allowed to change.
  *
  * It runs under `bun run test:a11y` (`--project=storybook`, real Chromium).
  * jsdom has neither layout nor stylesheets, so no unit test can reach this.
@@ -709,26 +1094,31 @@ export const ZeroLayoutShift: Story = {
 	render: (args) => <StateStepper args={args} states={LAYOUT_STATES} />,
 	play: async ({ canvasElement, step, userEvent }) => {
 		const canvas = within(canvasElement);
-		const row = canvasElement.querySelector(
-			'[data-od-component="file-row"]',
-		) as HTMLElement;
+		const row = canvasElement.querySelector(ROW_SELECTOR) as HTMLElement;
 		const next = canvas.getAllByRole('button', {
 			name: NEXT_STATE_LABEL,
 		})[0];
-		const parts = () => {
-			const body = row.children[1];
+		const places = () => {
+			const actions = boxOf(row.children[3]);
 
-			return [
-				row,
-				row.children[0],
-				body,
-				row.children[2],
-				body.children[0],
-				body.children[1],
-			];
+			return {
+				row: boxOf(row),
+				icon: boxOf(row.children[0]),
+				name: startOf(row.children[1]),
+				// The status line runs under the actions, so its whole box
+				// holds, width included.
+				statusLine: boxOf(row.children[2]),
+				actions: {
+					y: actions.y,
+					height: actions.height,
+					farEdge: actions.x + actions.width,
+				},
+			};
 		};
 
-		const initial = parts().map((part) => boxOf(part));
+		await document.fonts.ready;
+
+		const initial = places();
 
 		await step('starts with no progress bar exposed', async () => {
 			await expect(canvas.queryAllByRole('progressbar')).toHaveLength(0);
@@ -736,13 +1126,11 @@ export const ZeroLayoutShift: Story = {
 		});
 
 		for (const { label } of LAYOUT_STATES.slice(1)) {
-			await step(`holds its box: ${label}`, async () => {
+			await step(`holds its place: ${label}`, async () => {
 				await userEvent.click(next);
 				await expect(canvas.getAllByText(label)[0]).toBeVisible();
 
-				await expect(parts().map((part) => boxOf(part))).toEqual(
-					initial,
-				);
+				await expect(places()).toEqual(initial);
 			});
 		}
 	},
@@ -856,6 +1244,7 @@ export const StatusAnnouncement: Story = {
  */
 export const ProgressBounds: Story = {
 	tags: TEST_ONLY_TAGS,
+	args: { statusText: COPY.uploading },
 	render: (args) => (
 		<Stack space="2">
 			<FileRow {...args} progress={1.7} />
@@ -893,11 +1282,18 @@ export const ProgressBounds: Story = {
 			'draws no bar when the amount is not a number, or the file is done',
 			async () => {
 				await expect(bars).toHaveLength(4);
-				// The one row with no amount shows its status in words.
-				const words = canvas.getAllByText(String(args.statusText));
 
-				await expect(words).toHaveLength(1);
-				await expect(words[0]).toBeVisible();
+				// The row with no amount shows its status in words alone.
+				const rows =
+					canvasElement.querySelectorAll<HTMLElement>(ROW_SELECTOR);
+				const noAmount = within(rows[4]);
+
+				await expect(
+					noAmount.queryAllByRole('progressbar'),
+				).toHaveLength(0);
+				await expect(
+					noAmount.getByText(String(args.statusText)),
+				).toBeVisible();
 				await expect(
 					canvas.getAllByRole('status')[5],
 				).toHaveTextContent(COPY.uploaded);
