@@ -1,4 +1,9 @@
-import { globalLayer, globalStyle, style } from '@vanilla-extract/css';
+import {
+	createContainer,
+	globalLayer,
+	globalStyle,
+	style,
+} from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
 import { focusOutlineStyle } from '../../styles/focusOutline.css';
@@ -151,14 +156,48 @@ export const fieldWrapper = style({
 });
 
 /**
+ * A bar with a slot is a query container, so the slot and the input answer to
+ * the width of the bar they are in and not to the width of the screen. A bar
+ * without a slot is not a container and is laid out as it always has been.
+ *
+ * The bar is roomy from 480px wide, the width at which a twenty-character
+ * line of its type fits beside two controls. A container query measures the
+ * room inside the bar's padding and border and cannot read a token, so the
+ * width is written out: 480px less the bar's two 16px paddings and two 2px
+ * borders.
+ */
+const END_SLOT_ROOMY_WIDTH = '444px';
+const searchBarContainer = createContainer();
+const roomyBar = `${searchBarContainer} (width >= ${END_SLOT_ROOMY_WIDTH})`;
+const narrowBar = `${searchBarContainer} (width < ${END_SLOT_ROOMY_WIDTH})`;
+
+export const searchBarWithEndSlotStyle = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			containerName: searchBarContainer,
+			containerType: 'inline-size',
+		},
+	},
+});
+
+/**
  * Room for two controls at the end of the bar, sized for the largest `Button`
- * and the gap between a pair of them. The room is a minimum, held whether the
- * slot is full, half full or empty, so the input beside it keeps one width;
- * only content wider than that widens the slot. The slot is as tall as the bar
- * in every one of those states, with its controls centred in it.
+ * and the gap between a pair of them. In a roomy bar the room is a minimum,
+ * held whether the slot is full, half full or empty, so the input beside it
+ * keeps one width; only content wider than that widens the slot. A narrow bar
+ * has no room to hold back, so there the slot is as wide as what is in it and
+ * the input takes the rest.
+ *
+ * The slot is as tall as the bar in every one of those states, with its
+ * controls centred in it. It reaches a little into the bar's end padding, so
+ * a control as tall as the largest `Button` sits as far from the end of the
+ * bar as it does from the top and the bottom.
  *
  * The slot belongs to the controls in it. A press in it does not focus the
- * input, so it does not take the bar's text cursor either.
+ * input, so it does not take the bar's text cursor either. A slot with
+ * nothing in it has no controls to keep a press for, so it lets the pointer
+ * through to the bar: the room it holds hovers, shows the text cursor and
+ * focuses the input like the rest of the bar.
  */
 const END_SLOT_GAP = tokens.space[2];
 const END_SLOT_CONTROL_SIZE = tokens.space[9];
@@ -173,7 +212,17 @@ export const endSlotStyle = style({
 			flexShrink: 0,
 			gap: END_SLOT_GAP,
 			justifyContent: 'flex-end',
-			minInlineSize: `calc(${END_SLOT_CONTROL_SIZE} * 2 + ${END_SLOT_GAP})`,
+			marginInlineEnd: `calc(${tokens.space[1]} * -1)`,
+			selectors: {
+				'&:empty': {
+					pointerEvents: 'none',
+				},
+			},
+			'@container': {
+				[roomyBar]: {
+					minInlineSize: `calc(${END_SLOT_CONTROL_SIZE} * 2 + ${END_SLOT_GAP})`,
+				},
+			},
 		},
 	},
 });
@@ -216,3 +265,60 @@ globalStyle(
 		},
 	},
 );
+
+/**
+ * The slot takes room from the input, so text is more likely to be longer
+ * than the input beside a slot. There, a placeholder or a value that does not
+ * fit ends in an ellipsis in place of a hard cut through a letter. The whole
+ * text is still in the field: the browser drops the ellipsis while the input
+ * has focus, so the text can be read and edited from end to end.
+ *
+ * In a narrow bar the oversized type would leave room for three or four
+ * letters beside the controls, so the type steps down there and a short
+ * placeholder, or the words being typed, can be read. The input gives up the
+ * browser's own inline padding there as well, which is room for one more
+ * letter. A value being edited keeps a little of it at the end, where the
+ * clear button then follows the text, so the button does not read as the
+ * value's last character. The search icon steps down with the type
+ * (`searchIconWithEndSlotStyle`).
+ *
+ * Only a bar with a slot takes this. A bar without one sets and cuts its text
+ * as it always has.
+ */
+export const inputWithEndSlotStyle = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			textOverflow: 'ellipsis',
+			'@container': {
+				[narrowBar]: {
+					fontSize: tokens.typography.size[5].fontSize,
+					paddingInline: 0,
+					selectors: {
+						'&:focus:not(:placeholder-shown)': {
+							paddingInlineEnd: tokens.space[1],
+						},
+					},
+				},
+			},
+		},
+	},
+});
+
+/**
+ * The search icon of a bar with a slot. It is sized to the bar's type: in a
+ * narrow bar, where the type steps down, the icon does too and hands the room
+ * to the input.
+ *
+ * `Icon` sets its size in an unlayered rule, which a layered rule could not
+ * win over, so this is unlayered as well and names the bar to outrank it.
+ */
+export const searchIconWithEndSlotStyle = style({});
+
+globalStyle(`${searchBarWithEndSlotStyle} > ${searchIconWithEndSlotStyle}`, {
+	'@container': {
+		[narrowBar]: {
+			height: tokens.icon.size.medium,
+			width: tokens.icon.size.medium,
+		},
+	},
+});

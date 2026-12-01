@@ -1,11 +1,13 @@
 import { MicrophoneIcon, PaperPlaneRightIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
-import { expect, fn, within, userEvent } from 'storybook/test';
+import { expect, fn, waitFor, within, userEvent } from 'storybook/test';
 
 import { Button } from '../Button/Button';
 import { Icon } from '../Icon/Icon';
+import { EAlignment } from '../Positioner/alignment';
 import { Stack } from '../Stack/Stack';
+import { Tooltip } from '../Tooltip/Tooltip';
 
 import { SearchBar, type SearchBarProps } from './SearchBar';
 
@@ -67,7 +69,8 @@ export const TaskSearch: Story = {
 const COPY = {
 	clear: 'Clear your question',
 	dictate: 'Dictate your question',
-	placeholder: 'Ask about your fleet',
+	placeholder: 'Ask anything',
+	question: 'Vehicles due for a service this month',
 	send: 'Send your question',
 } as const;
 
@@ -81,42 +84,88 @@ interface EndControlsProps {
 	sendLabel?: string;
 	/** Disables both buttons, as the caller must when the bar is disabled */
 	disabled?: boolean;
+	/** Disables the send button alone, for a bar with nothing to send yet */
+	sendDisabled?: boolean;
 }
 
 /**
  * What a caller passes as `endSlot`: ordinary Overdrive buttons, each named
  * by the caller. Two default-size buttons fill the room the slot reserves.
+ * A button that shows only an icon carries its name as a tooltip as well.
  */
 const EndControls = ({
 	dictateLabel,
 	sendLabel,
 	disabled = false,
+	sendDisabled = disabled,
 }: EndControlsProps) => (
 	<>
 		{dictateLabel && (
-			<Button
-				aria-label={dictateLabel}
-				disabled={disabled}
-				minimal
-				onClick={onDictate}
-				rounded
-			>
-				<Icon icon={MicrophoneIcon} />
-			</Button>
+			<Tooltip alignment={EAlignment.TOP} label={dictateLabel}>
+				<Button
+					aria-label={dictateLabel}
+					disabled={disabled}
+					minimal
+					onClick={onDictate}
+					rounded
+				>
+					<Icon icon={MicrophoneIcon} />
+				</Button>
+			</Tooltip>
 		)}
 		{sendLabel && (
-			<Button
-				aria-label={sendLabel}
-				disabled={disabled}
-				onClick={onSend}
-				rounded
-				variant="primary"
-			>
-				<Icon icon={PaperPlaneRightIcon} />
-			</Button>
+			<Tooltip alignment={EAlignment.TOP} label={sendLabel}>
+				<Button
+					aria-label={sendLabel}
+					disabled={sendDisabled}
+					onClick={onSend}
+					rounded
+					variant="primary"
+				>
+					<Icon icon={PaperPlaneRightIcon} />
+				</Button>
+			</Tooltip>
 		)}
 	</>
 );
+
+interface AskBarProps extends Pick<EndControlsProps, 'dictateLabel'> {
+	/** The story's args, passed on to the bar */
+	args: SearchBarProps;
+	/** Accessible name of the send button */
+	sendLabel: string;
+}
+
+/**
+ * How a caller wires the slot to the input: the bar reports each change, and
+ * the send button is live only while there is something to send.
+ */
+const AskBar = ({ args, dictateLabel, sendLabel }: AskBarProps) => {
+	const [question, setQuestion] = useState(args.defaultValue ?? '');
+
+	return (
+		<SearchBar
+			{...args}
+			endSlot={
+				<EndControls
+					dictateLabel={dictateLabel}
+					sendDisabled={question === ''}
+					sendLabel={sendLabel}
+				/>
+			}
+			onChange={(next) => {
+				setQuestion(next);
+				args.onChange?.(next);
+			}}
+		/>
+	);
+};
+
+/** The width from which a bar with a slot holds room for two controls. */
+const ROOMY_BAR_WIDTH = 480;
+
+/** A width well under that, for a bar in a side panel or a narrow column. */
+const NARROW_BAR_WIDTH = 320;
 
 const endSlotArgs = {
 	lang: { label: COPY.placeholder, clear: COPY.clear },
@@ -128,38 +177,202 @@ const endSlotArgs = {
  * `endSlot` puts the caller's controls at the end of the bar, after the input
  * and its clear button: here a dictation button and a send button. They come
  * after the input in the tab order, and a press on one stays with it rather
- * than moving focus to the input.
+ * than moving focus to the input. The send button is the caller's, so it is
+ * the caller that keeps it disabled until there is a question to send.
+ *
+ * A bar narrower than 480px gives the slot only the room its controls take
+ * and sets its text and its search icon smaller, so the placeholder can still
+ * be read.
  */
 export const WithEndSlot: Story = {
-	args: {
-		...endSlotArgs,
-		endSlot: (
-			<EndControls dictateLabel={COPY.dictate} sendLabel={COPY.send} />
-		),
+	args: { ...endSlotArgs },
+	render: (args) => (
+		<AskBar args={args} dictateLabel={COPY.dictate} sendLabel={COPY.send} />
+	),
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getAllByRole('searchbox')[0];
+		const send = canvas.getAllByRole('button', { name: COPY.send })[0];
+		const { bar, slot } = partsOf(field);
+		const isRoomy = boxOf(bar).width >= ROOMY_BAR_WIDTH;
+
+		await step('has nothing to send while it is empty', async () => {
+			await expect(send).toBeDisabled();
+		});
+
+		await step(
+			isRoomy
+				? 'sets oversized type in a roomy bar'
+				: 'sets smaller type in a narrow bar',
+			async () => {
+				const fontSize = Number.parseFloat(
+					getComputedStyle(field).fontSize,
+				);
+				const slotFontSize = Number.parseFloat(
+					getComputedStyle(slot).fontSize,
+				);
+
+				// the slot carries the page's body size: the narrow bar's type
+				// stays above it, the roomy bar's is the oversized type
+				await expect(fontSize).toBeGreaterThan(slotFontSize);
+				await (isRoomy
+					? expect(fontSize).toBeGreaterThanOrEqual(30)
+					: expect(fontSize).toBeLessThan(30));
+			},
+		);
 	},
 };
 
 /**
- * The slot keeps room for two controls. With one, the room for the other
- * stays, so the input is exactly as wide as in `WithEndSlot`.
+ * A question beside both controls. The send button is live now that there is
+ * something to send. A value longer than the input ends in an ellipsis, as a
+ * long placeholder does, and the whole question is still in the field.
  */
-export const EndSlotWithOneControl: Story = {
+export const EndSlotWithValue: Story = {
+	...WithEndSlot,
 	args: {
 		...endSlotArgs,
-		endSlot: <EndControls sendLabel={COPY.send} />,
+		defaultValue: COPY.question,
 	},
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getAllByRole('searchbox')[0];
+
+		await step('holds the whole question', async () => {
+			await expect(field).toHaveValue(COPY.question);
+		});
+
+		await step('can send it', async () => {
+			await expect(
+				canvas.getAllByRole('button', { name: COPY.send })[0],
+			).toBeEnabled();
+		});
+
+		await step(
+			'ends text longer than the input in an ellipsis',
+			async () => {
+				await expect(getComputedStyle(field).textOverflow).toBe(
+					'ellipsis',
+				);
+			},
+		);
+	},
+};
+
+/**
+ * The fullest the bar gets: a question being edited, with the clear button,
+ * the dictation button and the send button all showing. While the input has
+ * focus the browser drops the ellipsis, so the question can be read and
+ * edited from end to end.
+ */
+export const EndSlotWithValueFocused: Story = {
+	...EndSlotWithValue,
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getAllByRole('searchbox')[0];
+
+		await step('shows the clear button beside both controls', async () => {
+			field.focus();
+
+			// the clear button is the one button the field itself holds
+			const clearOf = () =>
+				within(partsOf(field).fieldWrapper).getAllByRole('button')[0];
+			const dictate = canvas.getAllByRole('button', {
+				name: COPY.dictate,
+			})[0];
+
+			await waitFor(() => expect(clearOf()).toBeVisible());
+
+			const clear = clearOf();
+
+			await expect(
+				boxOf(clear).x + boxOf(clear).width,
+			).toBeLessThanOrEqual(boxOf(dictate).x);
+		});
+	},
+};
+
+/**
+ * A bar answers to its own width, not to the screen's. In a side panel or a
+ * narrow column it is the narrow bar on any screen: the slot is as wide as
+ * its two controls, and the type and the search icon are the smaller ones.
+ * Two controls leave such a bar room for about ten letters of a question, so
+ * a caller short of room can pass one control at a time.
+ */
+export const EndSlotInNarrowBar: Story = {
+	args: { ...endSlotArgs },
+	render: (args) => (
+		<div style={{ maxWidth: NARROW_BAR_WIDTH, width: '100%' }}>
+			<Stack space="4">
+				<AskBar
+					args={args}
+					dictateLabel={COPY.dictate}
+					sendLabel={COPY.send}
+				/>
+				<AskBar
+					args={{ ...args, defaultValue: COPY.question }}
+					dictateLabel={COPY.dictate}
+					sendLabel={COPY.send}
+				/>
+			</Stack>
+		</div>
+	),
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step('sets smaller type on any screen', async () => {
+			for (const field of canvas.getAllByRole('searchbox')) {
+				await expect(
+					boxOf(partsOf(field).bar).width,
+				).toBeLessThanOrEqual(NARROW_BAR_WIDTH);
+				await expect(
+					Number.parseFloat(getComputedStyle(field).fontSize),
+				).toBeLessThan(30);
+			}
+		});
+	},
+};
+
+/**
+ * In a bar at least 480px wide the slot keeps room for two controls. With
+ * one, the room for the other stays, so the input is exactly as wide as in
+ * `WithEndSlot`. A narrower bar gives that room back to the input.
+ */
+export const EndSlotWithOneControl: Story = {
+	args: { ...endSlotArgs },
+	render: (args) => <AskBar args={args} sendLabel={COPY.send} />,
 };
 
 /**
  * Pass `null` to hold the slot's room while there is nothing to show yet, for
- * example until the page knows whether the browser can dictate. The controls
- * can then arrive without the input changing width. Leaving the prop out
- * instead gives a bar with no slot at all, as in `TaskSearch`.
+ * example until the page knows whether the browser can dictate. In a bar at
+ * least 480px wide the controls can then arrive without the input changing
+ * width. Until then the room is part of the bar: a press there focuses the
+ * input. Leaving the prop out instead gives a bar with no slot at all, as in
+ * `TaskSearch`.
  */
 export const EndSlotReserved: Story = {
 	args: {
 		...endSlotArgs,
 		endSlot: null,
+	},
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getAllByRole('searchbox')[0];
+		const { slot } = partsOf(field);
+
+		await step('a press on the empty slot focuses the input', async () => {
+			const { x, y, width, height } = boxOf(slot);
+			const pressed = document.elementFromPoint(
+				x + width / 2,
+				y + height / 2,
+			) as HTMLElement;
+
+			await expect(pressed).not.toBe(slot);
+			await userEvent.click(pressed);
+			await expect(field).toHaveFocus();
+		});
+		field.blur();
 	},
 };
 
@@ -198,11 +411,8 @@ const COPY_JA = {
 } as const;
 
 /**
- * German and Japanese copy, all of it passed in through args. A placeholder
- * longer than the input is clipped inside the input: it does not wrap, grow
- * the bar or push the slot. The long accessible names of the controls take
- * no room. The play function checks the bar at the width the story is drawn
- * at, which under Chromatic includes 320 px.
+ * Checks the bar at the width the story is drawn at, which under Chromatic
+ * includes 320 px.
  */
 const holdsItsShape: Story['play'] = async ({ args, canvasElement }) => {
 	const canvas = within(canvasElement);
@@ -234,31 +444,54 @@ const holdsItsShape: Story['play'] = async ({ args, canvasElement }) => {
 const longCopyArgs = (copy: typeof COPY_DE | typeof COPY_JA) =>
 	({
 		...endSlotArgs,
-		endSlot: (
-			<EndControls dictateLabel={copy.dictate} sendLabel={copy.send} />
-		),
 		lang: { label: copy.placeholder, clear: copy.clear },
 		placeholder: copy.placeholder,
 	}) satisfies Partial<SearchBarProps>;
 
-/** Runs under `yarn test:a11y`, which skips `beta` stories. */
+/** Runs under `bun run test:a11y`, which skips `beta` stories. */
 const LONG_COPY_TAGS = ['!beta'];
 
+/**
+ * A stress test, not a pattern to copy: German copy far longer than the bar,
+ * all of it passed in through args. The placeholder ends in an ellipsis
+ * inside the input: it does not wrap, grow the bar or push the slot. The long
+ * accessible names of the controls take no room. Keep a real placeholder
+ * short.
+ */
 export const EndSlotLongCopyGerman: Story = {
 	args: longCopyArgs(COPY_DE),
+	render: (args) => (
+		<AskBar
+			args={args}
+			dictateLabel={COPY_DE.dictate}
+			sendLabel={COPY_DE.send}
+		/>
+	),
 	play: holdsItsShape,
 	tags: LONG_COPY_TAGS,
 };
 
+/**
+ * The same stress test in Japanese, where no space offers a place to break.
+ * The placeholder still ends in an ellipsis on one line, with at least five
+ * characters showing beside two controls on a 320 px screen.
+ */
 export const EndSlotLongCopyJapanese: Story = {
 	args: longCopyArgs(COPY_JA),
+	render: (args) => (
+		<AskBar
+			args={args}
+			dictateLabel={COPY_JA.dictate}
+			sendLabel={COPY_JA.send}
+		/>
+	),
 	play: holdsItsShape,
 	tags: LONG_COPY_TAGS,
 };
 
 /**
  * Stories below are regression guards rather than usage examples. They drop
- * the component's `beta` tag so that `yarn test:a11y` runs them (it skips
+ * the component's `beta` tag so that `bun run test:a11y` runs them (it skips
  * `beta` stories), stay out of the docs page, and render once rather than
  * once per theme.
  */
@@ -444,12 +677,14 @@ const StateStepper = ({
 /**
  * The play function records the box of the bar, of the field, of the input
  * and of the slot, then fills, empties and disables the slot and asserts
- * that none of the four has moved or resized. It then types into the input
+ * that none of the four has moved or resized. That is the promise of a bar
+ * at least 480px wide; in a narrower one the slot follows its content, so
+ * there the check is that the bar itself holds. It then types into the input
  * and asserts the bar, the field and the slot still hold; the input itself is
  * left out of that last check because it has always shared the field with the
  * clear button, which appears once there is a value.
  *
- * It runs under `yarn test:a11y` (`--project=storybook`, real Chromium).
+ * It runs under `bun run test:a11y` (`--project=storybook`, real Chromium).
  * jsdom has neither layout nor stylesheets, so no unit test can reach this.
  */
 export const EndSlotZeroLayoutShift: Story = {
@@ -469,11 +704,13 @@ export const EndSlotZeroLayoutShift: Story = {
 			return [bar, fieldWrapper, slot, field].map((part) => boxOf(part));
 		};
 
+		// a narrow bar holds no room back, so there only the bar keeps its box
+		const held = boxOf(bar).width >= ROOMY_BAR_WIDTH ? 4 : 1;
 		const initial = boxes();
 
 		await step('starts with the slot in place and empty', async () => {
 			await expect(partsOf(field).slot).toBeEmptyDOMElement();
-			await expect(initial[2].width).toBeGreaterThan(0);
+			if (held === 4) await expect(initial[2].width).toBeGreaterThan(0);
 		});
 
 		for (const { label } of LAYOUT_STATES.slice(1)) {
@@ -481,7 +718,9 @@ export const EndSlotZeroLayoutShift: Story = {
 				await userEvent.click(next);
 				await expect(canvas.getAllByText(label)[0]).toBeVisible();
 
-				await expect(boxes()).toEqual(initial);
+				await expect(boxes().slice(0, held)).toEqual(
+					initial.slice(0, held),
+				);
 			});
 		}
 
@@ -489,7 +728,9 @@ export const EndSlotZeroLayoutShift: Story = {
 			await userEvent.type(field, testPhrase);
 			await expect(field).toHaveValue(testPhrase);
 
-			await expect(boxes().slice(0, 3)).toEqual(initial.slice(0, 3));
+			await expect(boxes().slice(0, Math.min(held, 3))).toEqual(
+				initial.slice(0, Math.min(held, 3)),
+			);
 		});
 
 		await userEvent.keyboard('{Esc}');

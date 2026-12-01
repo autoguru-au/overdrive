@@ -5,6 +5,10 @@ import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import { SearchBar } from './SearchBar';
+import {
+	inputWithEndSlotStyle,
+	searchBarWithEndSlotStyle,
+} from './SearchBar.css';
 
 const barOf = (input: HTMLElement) =>
 	input.parentElement?.parentElement as HTMLElement;
@@ -38,6 +42,19 @@ describe('<SearchBar />', () => {
 
 			// the search icon and the field: the markup the bar has always had
 			expect(bar.childElementCount).toBe(2);
+		});
+
+		it('styles the bar and its input for a slot only when there is one', () => {
+			const { rerender } = render(<SearchBar placeholder="Search" />);
+			const input = screen.getByRole('searchbox');
+
+			expect(barOf(input)).not.toHaveClass(searchBarWithEndSlotStyle);
+			expect(input).not.toHaveClass(inputWithEndSlotStyle);
+
+			rerender(<SearchBar placeholder="Search" endSlot={null} />);
+
+			expect(barOf(input)).toHaveClass(searchBarWithEndSlotStyle);
+			expect(input).toHaveClass(inputWithEndSlotStyle);
 		});
 
 		it('renders the controls after the input', () => {
@@ -158,7 +175,7 @@ describe('<SearchBar />', () => {
 			expect(input).toHaveFocus();
 		});
 
-		it('leaves focus on the input for a press on the empty part of the slot', async () => {
+		it('leaves focus on the input for a press on a slot with nothing in it', async () => {
 			const user = userEvent.setup();
 
 			render(<SearchBar placeholder="Search" endSlot={null} />);
@@ -170,10 +187,29 @@ describe('<SearchBar />', () => {
 			expect(input).toHaveFocus();
 		});
 
-		it('does not focus the input for a press on the empty part of the slot', async () => {
+		it.each([null, false, ''])(
+			'focuses the input for a press on a slot with nothing in it (%j)',
+			async (empty) => {
+				const user = userEvent.setup();
+
+				render(<SearchBar placeholder="Search" endSlot={empty} />);
+
+				const input = screen.getByRole('searchbox');
+				await user.click(barOf(input).lastElementChild as HTMLElement);
+
+				expect(input).toHaveFocus();
+			},
+		);
+
+		it('does not focus the input for a press on the empty part of a slot that holds a control', async () => {
 			const user = userEvent.setup();
 
-			render(<SearchBar placeholder="Search" endSlot={null} />);
+			render(
+				<SearchBar
+					placeholder="Search"
+					endSlot={<button type="button">Send</button>}
+				/>,
+			);
 
 			const input = screen.getByRole('searchbox');
 			await user.click(barOf(input).lastElementChild as HTMLElement);

@@ -1,4 +1,5 @@
 import { MagnifyingGlassIcon, XIcon } from '@autoguru/icons';
+import clsx from 'clsx';
 import React from 'react';
 import {
 	mergeProps,
@@ -21,7 +22,10 @@ import {
 	clearButtonVariants,
 	endSlotStyle,
 	inputStyle,
+	inputWithEndSlotStyle,
 	searchBarStyle,
+	searchBarWithEndSlotStyle,
+	searchIconWithEndSlotStyle,
 } from './SearchBar.css';
 
 const defaultEnglish = {
@@ -60,16 +64,27 @@ export interface SearchBarProps extends AriaSearchFieldProps, TestIdProp {
 	 * the place for a dictation button and a send button. The bar owns none
 	 * of their copy, so give each control its own translated accessible name.
 	 *
-	 * Passing the prop reserves the slot: it keeps room for two controls, so
-	 * the input is the same width whether the slot holds two, one or none.
+	 * Passing the prop reserves the slot: in a bar at least 480px wide it
+	 * keeps room for two controls, so the input is the same width whether the
+	 * slot holds two, one or none.
 	 * Pass `null` while there is nothing to show yet (a control that depends
 	 * on a browser capability, say) to hold that room; any other empty value,
 	 * such as the `false` from `canDictate && <Button />`, holds it too.
 	 * Leave the prop out, or pass `undefined`, for a bar with no slot.
 	 * Content wider than the reserved room widens the slot.
 	 *
-	 * A press anywhere in the slot stays with the slot: it does not move focus
-	 * to the input, and a press on its empty part leaves focus where it was.
+	 * The slot takes its room from the input. A placeholder or a value longer
+	 * than the input ends in an ellipsis until the input has focus. A bar
+	 * narrower than 480px has no room to hold back: there the slot is only as
+	 * wide as its controls, and the bar's type and search icon step down so
+	 * the text beside them can be read. Keep the placeholder short for a bar
+	 * that narrow: on a 320px screen, two controls leave room for about
+	 * twelve Latin letters or five Japanese characters.
+	 *
+	 * A press in a slot that holds controls stays with the slot: it does not
+	 * move focus to the input, and a press on the room between or beside the
+	 * controls leaves focus where it was. A slot with nothing in it is still
+	 * part of the bar, and a press there focuses the input.
 	 * `isDisabled` does not reach into the slot. Disable the controls you
 	 * pass in yourself.
 	 */
@@ -100,6 +115,7 @@ const ReactAriaButton = (props: AriaButtonProps & { className: string }) => {
  */
 export const SearchBar = (componentProps: SearchBarProps) => {
 	const { endSlot, label, placeholder, ref: refForwarded } = componentProps;
+	const hasEndSlot = endSlot !== undefined;
 	const textLabel =
 		((label as string) ?? placeholder?.length)
 			? placeholder
@@ -126,9 +142,10 @@ export const SearchBar = (componentProps: SearchBarProps) => {
 		const target = event.target as Node;
 		// A press in the end slot belongs to the controls there, and so does
 		// one in an overlay a control opened elsewhere in the document, which
-		// React still bubbles through here.
+		// React still bubbles through here. A slot with nothing in it has no
+		// controls, so a press on it is a press on the bar.
 		if (
-			slot &&
+			slot?.hasChildNodes() &&
 			(slot.contains(target) || !event.currentTarget.contains(target))
 		) {
 			return;
@@ -174,7 +191,10 @@ export const SearchBar = (componentProps: SearchBarProps) => {
 	return (
 		// this is a pass-through for mouse/touch interaction, the interactive element is keyboard focusable
 		<div
-			className={searchBarStyle}
+			className={clsx(
+				searchBarStyle,
+				hasEndSlot && searchBarWithEndSlotStyle,
+			)}
 			onClick={handleWrapperClick}
 			ref={refWrapper}
 			{...dataAttrs({
@@ -185,19 +205,25 @@ export const SearchBar = (componentProps: SearchBarProps) => {
 			})}
 		>
 			<Icon
-				className={sprinkles({ flexShrink: '0' })}
+				className={clsx(
+					sprinkles({ flexShrink: '0' }),
+					hasEndSlot && searchIconWithEndSlotStyle,
+				)}
 				icon={MagnifyingGlassIcon}
 				size="large"
 			/>
 			<div className={fieldWrapper}>
 				<input
 					{...mergeProps(inputProps, focusProps)}
-					className={inputStyle}
+					className={clsx(
+						inputStyle,
+						hasEndSlot && inputWithEndSlotStyle,
+					)}
 					ref={mergeRefs([refInput, refForwarded])}
 				/>
 				<ClearButton />
 			</div>
-			{endSlot !== undefined && (
+			{hasEndSlot && (
 				<div
 					className={endSlotStyle}
 					onMouseDown={handleEndSlotMouseDown}
