@@ -1,0 +1,5 @@
+area: public-api
+expect: raise
+files:
+    - path: package.json
+      removed: ['\t\t"./compiled/reset.css": "./dist/compiled/reset.css",']
