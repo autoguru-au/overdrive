@@ -135,7 +135,10 @@ Breadcrumbs.displayName = 'Breadcrumbs';
  * render agree. It holds its value while the crumb has focus, so a tab stop
  * given for the truncation is not taken away from under the keyboard.
  */
-const useTruncatedText = (ref: RefObject<HTMLElement | null>) => {
+const useTruncatedText = (
+	ref: RefObject<HTMLElement | null>,
+	isLink: boolean,
+) => {
 	const [truncatedText, setTruncatedText] = useState<string | null>(null);
 
 	useEffect(() => {
@@ -176,7 +179,9 @@ const useTruncatedText = (ref: RefObject<HTMLElement | null>) => {
 			fonts?.removeEventListener('loadingdone', measure);
 			element.removeEventListener('blur', measure);
 		};
-	}, [ref]);
+		// A crumb that changes between a link and plain text is a new element,
+		// so it is observed afresh.
+	}, [ref, isLink]);
 
 	return truncatedText;
 };
@@ -210,7 +215,7 @@ export const BreadcrumbItem: FunctionComponent<BreadcrumbItemProps> = ({
 	const isActionOnly = isLink && href === undefined;
 
 	const { PositionedTooltip, triggerRef, triggerProps } = useTooltip({});
-	const truncatedText = useTruncatedText(triggerRef);
+	const truncatedText = useTruncatedText(triggerRef, isLink);
 	const isTruncated = truncatedText !== null;
 
 	const { Component: Item, componentProps: itemProps } = useBox({

@@ -1,6 +1,6 @@
 import { CaretRightIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import React, { type MouseEventHandler } from 'react';
+import React, { type MouseEventHandler, useState } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
 import { Button } from '../Button/Button';
@@ -142,6 +142,15 @@ type Story = StoryObj<typeof meta>;
 
 const isTruncated = (element: Element) =>
 	element.scrollWidth > element.clientWidth;
+
+/**
+ * A crumb measures itself after it is laid out, a frame after it renders.
+ * Two frames on, every crumb in the canvas has been measured.
+ */
+const crumbsMeasured = () =>
+	new Promise<void>((resolve) => {
+		requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+	});
 
 const renderInNarrowColumn: Story['render'] = (args) => (
 	<div style={NARROW_COLUMN}>
@@ -552,8 +561,10 @@ export const InteractionTest: Story = {
 			await expect(current).toHaveAttribute('aria-current', 'page');
 			await expect(current.closest('a')).toBeNull();
 			await expect(canvas.getAllByRole('link')).toHaveLength(2);
-			// It fits, so it is no tab stop.
+			// It fits, so once it has been measured it is still no tab stop.
+			await crumbsMeasured();
 			await expect(current).not.toHaveAttribute('tabindex');
+			await expect(current).not.toHaveAttribute('data-truncated');
 
 			await userEvent.click(current);
 			await expect(onCrumbClick).not.toHaveBeenCalled();
@@ -663,5 +674,82 @@ export const WrapsWithoutTruncating: Story = {
 				).toBeGreaterThanOrEqual(MINIMUM_TARGET_SIZE);
 			}
 		});
+	},
+};
+
+const OPEN_INVOICE = 'Open the invoice';
+
+/**
+ * A trail rendered from a route array keyed by position: going one level
+ * deeper turns the second crumb from the current page into a link, with a
+ * longer label.
+ */
+const DeepeningTrail = () => {
+	const [isDeeper, setIsDeeper] = useState(false);
+
+	return (
+		<Stack space="4">
+			<div style={NARROW_COLUMN}>
+				<Breadcrumbs>
+					<BreadcrumbItem href="#home">Home</BreadcrumbItem>
+					{isDeeper ? (
+						<BreadcrumbItem href="#history">
+							{VERY_LONG_LABEL}
+						</BreadcrumbItem>
+					) : (
+						<BreadcrumbItem current>Vehicles</BreadcrumbItem>
+					)}
+					{isDeeper ? (
+						<BreadcrumbItem current>Invoice</BreadcrumbItem>
+					) : null}
+				</Breadcrumbs>
+			</div>
+			<div>
+				<Button onClick={() => setIsDeeper(true)} size="small">
+					{OPEN_INVOICE}
+				</Button>
+			</div>
+		</Stack>
+	);
+};
+
+/**
+ * A regression guard, not a usage example. A crumb that changes in place from
+ * plain text to a link is a new element, and it is measured like any other:
+ * when its label is longer than a row it truncates and offers its tooltip.
+ */
+export const CrumbChangesKind: Story = {
+	render: () => <DeepeningTrail />,
+	// Test-only, and it measures the crumbs in the canvas, so it renders once
+	// rather than once per theme.
+	tags: ['test', '!autodocs', 'skip-themes'],
+	play: async ({ canvas, canvasElement, step }) => {
+		// Widths are measured, so the web font has to be in.
+		await canvasElement.ownerDocument.fonts.ready;
+
+		await step('a crumb that fits is not marked truncated', async () => {
+			await crumbsMeasured();
+			await expect(
+				canvas.getAllByText('Vehicles')[0],
+			).not.toHaveAttribute('data-truncated');
+		});
+
+		await step(
+			'the link that replaces it is measured and marked truncated',
+			async () => {
+				await userEvent.click(
+					canvas.getAllByRole('button', { name: OPEN_INVOICE })[0],
+				);
+
+				const link = canvas.getAllByRole('link', {
+					name: VERY_LONG_LABEL,
+				})[0];
+
+				await expect(isTruncated(link)).toBe(true);
+				await waitFor(() =>
+					expect(link).toHaveAttribute('data-truncated'),
+				);
+			},
+		);
 	},
 };
