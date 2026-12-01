@@ -170,6 +170,24 @@ human_review:
         # Overdrive is published to npm and consumed by AutoGuru's MFEs. A change
         # to what the package exports, or to how it is built and packed, reaches
         # every consumer on its next upgrade, and no check here runs a consumer.
+        #
+        # An added export breaks no consumer, so a new component must not raise
+        # this area. The kit reads neither a file's status nor which side of the
+        # diff a line is on, so a path raises on any change and the rule cannot
+        # tell an added export from a removed one. So a component's own index.ts
+        # and default.ts are not listed: every new component adds both. The root
+        # barrels are. They re-export most components by name, so the type check
+        # forces a removal or a rename of one of those names onto them. Adding
+        # to a root barrel still raises. That is the known cost of keeping
+        # removals. A breaking change also earns a major changeset, which
+        # raises below. Hook barrels stay listed: three of them hold the hook
+        # itself, and a new hook is rare.
+        #
+        # Known gap: a changed default.ts, and an export removed from or
+        # re-pointed in a component's own barrel, no longer raise unless the
+        # name is in a root barrel or a major changeset comes with it. Field,
+        # HintText and Popover are only reached through the ./components/*
+        # subpath. The visual check and the review lenses still read them.
         - id: public-api
           danger: >-
               Changes what the published package exports or how it is built and
@@ -184,8 +202,8 @@ human_review:
               # not all the map reaches.
               - 'lib/index.ts'
               - 'lib/*/index.ts'
-              - 'lib/*/*/index.ts'
-              - 'lib/components/*/default.ts'
+              - 'lib/hooks/*/index.ts'
+              - 'lib/themes/*/index.ts'
               # The theme contract: the CSS variable names every theme fills and
               # consumers' styles read. The ./themes barrel exports it as
               # themeContractVars and overdriveTokens, and the root barrel as
@@ -196,6 +214,10 @@ human_review:
               - 'package.json'
               - 'tsconfig.dist.json'
               - 'scripts/buildCompiled.mjs'
+          diff_regex:
+              # A changeset that declares a breaking release: the author's own
+              # word that an export, a prop or a default was removed or changed.
+              - "^\\s*['\"]?@autoguru/overdrive['\"]?\\s*:\\s*['\"]?major\\b"
 
         # A suppression calls a person. The list follows the tools this repository
         # runs (ESLint, TypeScript, Vitest, bun test, Storybook's test addon and
@@ -215,14 +237,23 @@ human_review:
         # line changed is dropped by the same filter, and a rule reads only the new
         # path. The fixture quality-gates-clear-pure-rename.yml pins that.
         #
-        # A third: each line is read alone, so a Chromatic "disable" or a "tags"
-        # list written across several lines raises nothing. The lenses judge it.
+        # A third: each line is read alone, so a "tags" list written across
+        # several lines raises nothing. The lenses judge it.
+        #
+        # A Chromatic snapshot opt-out (disableSnapshot, or disable) does not
+        # raise. This repository sets one on nearly every new interaction-test
+        # and zero-layout-shift story, whose look another story already
+        # snapshots, and the kit reads one line at a time, so it cannot tell a
+        # new story from an existing one. An opt-out on an existing story is
+        # left to the compliance lens, which flags an opt-out with no reason. A
+        # loosened comparison (diffThreshold) and a story that renders
+        # differently under Chromatic (isChromatic) still raise.
         - id: suppressions
           danger: >-
               Quiets a lint rule, a compiler error, the secret scan, a coverage
-              count or a test, or switches off a story's test, accessibility
-              check or visual snapshot, so a real problem can pass every check
-              unseen.
+              count or a test, switches off a story's test or accessibility
+              check, or loosens its visual snapshot, so a real problem can pass
+              every check unseen.
           diff_regex:
               - 'eslint-disable'
               - '@ts-(?:expect-error|ignore|nocheck)'
@@ -243,9 +274,7 @@ human_review:
               # off or todo, or an axe rule switched off.
               - "\\btest\\s*:\\s*['\"](?:off|todo)['\"]"
               - "\\bid\\s*:\\s*['\"][a-z0-9-]+['\"]\\s*,\\s*enabled\\s*:\\s*false"
-              # A Chromatic snapshot switched off or loosened, or a story that
-              # renders differently under Chromatic.
-              - "\\bdisableSnapshot\\b"
+              # A Chromatic snapshot loosened, or a story that renders
+              # differently under Chromatic.
               - "\\bdiffThreshold\\b"
-              - "\\bchromatic\\s*:\\s*\\{[^}]*\\bdisable\\b"
               - "\\bisChromatic\\b"
