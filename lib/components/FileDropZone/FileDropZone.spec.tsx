@@ -5,6 +5,7 @@ import {
 	screen,
 	waitFor,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { useDrag } from 'react-aria';
 import { describe, expect, it, vi } from 'vitest';
@@ -123,7 +124,7 @@ const setup = (props: Partial<FileDropZoneProps> = {}) => {
 };
 
 describe('<FileDropZone />', () => {
-	it('opens the hidden file input from the browse button', () => {
+	it('opens the hidden file input from the browse button', async () => {
 		const { input, browse } = setup({
 			accept: ['.CSV', ' text/csv '],
 			description: DESCRIPTION,
@@ -136,7 +137,7 @@ describe('<FileDropZone />', () => {
 		expect(input).not.toHaveAttribute('multiple');
 		expect(browse).toHaveAccessibleDescription(DESCRIPTION);
 
-		fireEvent.click(browse);
+		await userEvent.click(browse);
 
 		expect(click).toHaveBeenCalledTimes(1);
 	});
@@ -319,8 +320,7 @@ describe('<FileDropZone />', () => {
 			fireEvent.dragLeave(zone, fileDrag(csv));
 
 			source.focus();
-			fireEvent.keyDown(source, { key: 'Enter' });
-			fireEvent.keyUp(source, { key: 'Enter' });
+			await userEvent.keyboard('{Enter}');
 			try {
 				// the drag session picks its drop targets on the next frame
 				await act(
