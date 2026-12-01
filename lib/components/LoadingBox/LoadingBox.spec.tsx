@@ -2,7 +2,11 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 
+import { Box } from '../Box';
+import { Text } from '../Text';
+
 import { LoadingBox } from './LoadingBox';
+import * as styles from './LoadingBox.css';
 
 describe('<LoadingBox />', () => {
 	beforeEach(() => {
@@ -112,5 +116,118 @@ describe('<LoadingBox />', () => {
 
 		box = screen.getByTestId('max-box');
 		expect(box).toHaveStyle('width: 60%');
+	});
+
+	describe('defaults unchanged', () => {
+		it('renders the same markup as before the opt-in props', () => {
+			const { container } = render(<LoadingBox />);
+			const { container: expected } = render(
+				<Box
+					as="span"
+					display="block"
+					width="full"
+					backgroundColour="gray200"
+					className={[styles.root, styles.blinking, '']}
+					style={{ width: undefined }}
+					odComponent="loading-box"
+				/>,
+			);
+
+			expect(container.innerHTML).toBe(expected.innerHTML);
+		});
+
+		it('adds no role, label or text line class', () => {
+			render(<LoadingBox data-testid="loading-box" />);
+
+			const box = screen.getByTestId('loading-box');
+			expect(box).not.toHaveAttribute('role');
+			expect(box).not.toHaveAttribute('aria-label');
+			expect(box).toBeEmptyDOMElement();
+			expect(box).not.toHaveClass(styles.textLine);
+			expect(box).toHaveClass(styles.root, styles.blinking);
+		});
+	});
+
+	describe('textLine', () => {
+		it('adds the text line class to the box', () => {
+			render(
+				<Text as="p">
+					<LoadingBox textLine data-testid="loading-box" />
+				</Text>,
+			);
+
+			const box = screen.getByTestId('loading-box');
+			expect(box).toHaveClass(
+				styles.root,
+				styles.blinking,
+				styles.textLine,
+			);
+		});
+	});
+
+	describe('lines', () => {
+		it('renders one placeholder per line inside the box', () => {
+			render(<LoadingBox lines={3} data-testid="loading-box" />);
+
+			const box = screen.getByTestId('loading-box');
+			expect(box).toHaveAttribute('data-od-component', 'loading-box');
+			expect(box).not.toHaveClass(styles.root);
+			expect(box.children).toHaveLength(3);
+			for (const line of Array.from(box.children)) {
+				expect(line).toHaveClass(styles.root, styles.blinking);
+				expect(line).not.toHaveClass(styles.textLine);
+			}
+		});
+
+		it('passes textLine and blinking to each line', () => {
+			render(
+				<LoadingBox
+					lines={2}
+					textLine
+					blinking={false}
+					data-testid="loading-box"
+				/>,
+			);
+
+			const lines = Array.from(
+				screen.getByTestId('loading-box').children,
+			);
+			expect(lines).toHaveLength(2);
+			for (const line of lines) {
+				expect(line).toHaveClass(styles.textLine);
+				expect(line).not.toHaveClass(styles.blinking);
+			}
+		});
+
+		it('renders a single box for lines={1}', () => {
+			const { container } = render(<LoadingBox lines={1} />);
+			const { container: expected } = render(<LoadingBox />);
+
+			expect(container.innerHTML).toBe(expected.innerHTML);
+		});
+	});
+
+	describe('label', () => {
+		it('makes the box a status region with a visually hidden label', () => {
+			render(<LoadingBox label="Loading quotes" />);
+
+			const status = screen.getByRole('status');
+			expect(status).toHaveAttribute('data-od-component', 'loading-box');
+			expect(status).toHaveTextContent('Loading quotes');
+			expect(screen.getByText('Loading quotes')).toHaveAttribute(
+				'data-od-component',
+				'visually-hidden',
+			);
+		});
+
+		it('labels the wrapper once when combined with lines', () => {
+			render(<LoadingBox lines={2} label="Loading quotes" />);
+
+			const status = screen.getByRole('status');
+			expect(status).toHaveTextContent('Loading quotes');
+			expect(
+				status.querySelectorAll(`.${styles.root.split(' ')[0]}`),
+			).toHaveLength(2);
+		});
 	});
 });

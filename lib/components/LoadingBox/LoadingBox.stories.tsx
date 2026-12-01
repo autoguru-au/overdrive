@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
+import { expect, within } from 'storybook/test';
 
 import { boxArgTypes } from '../../stories/shared/argTypes-box';
+import { Heading } from '../Heading';
+import { Stack } from '../Stack';
+import { Text } from '../Text';
 
 import { LoadingBox } from './LoadingBox';
 
@@ -34,5 +38,91 @@ export const BlinkingOff: Story = {
 export const RandomWidth: Story = {
 	args: {
 		randomWidth: true,
+	},
+};
+
+export const TextLine: Story = {
+	args: {
+		textLine: true,
+	},
+	render: (args) => (
+		<Stack space="4">
+			<Heading as="h3">
+				<LoadingBox {...args} />
+			</Heading>
+			<Text as="p">
+				<LoadingBox {...args} />
+			</Text>
+			<Text as="p">The loaded text sits on the same line height.</Text>
+		</Stack>
+	),
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step('Placeholders are decorative without a label', async () => {
+			await expect(canvas.queryAllByRole('status')).toHaveLength(0);
+		});
+
+		await step('Each placeholder renders inside its text', async () => {
+			const heading = canvas.getAllByRole('heading')[0];
+			await expect(
+				heading.querySelector('[data-od-component="loading-box"]'),
+			).toBeVisible();
+		});
+	},
+};
+
+export const Lines: Story = {
+	args: {
+		lines: 3,
+		label: 'Loading description',
+	},
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const status = canvas.getAllByRole('status')[0];
+
+		await step('Renders one placeholder per line', async () => {
+			await expect(status.children).toHaveLength(4);
+		});
+	},
+};
+
+export const LinesInText: Story = {
+	args: {
+		lines: 2,
+		textLine: true,
+	},
+	render: (args) => (
+		<Text as="p">
+			<LoadingBox {...args} />
+		</Text>
+	),
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step(
+			'Renders two placeholder lines inside the text',
+			async () => {
+				const box = canvasElement.querySelector(
+					'[data-od-component="loading-box"]',
+				);
+				await expect(box?.children).toHaveLength(2);
+				await expect(canvas.queryAllByRole('status')).toHaveLength(0);
+			},
+		);
+	},
+};
+
+export const WithLabel: Story = {
+	args: {
+		label: 'Loading quotes',
+	},
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step('Announces the label as a status region', async () => {
+			const status = canvas.getAllByRole('status')[0];
+			await expect(status).toHaveTextContent('Loading quotes');
+		});
 	},
 };
