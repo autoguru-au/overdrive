@@ -168,6 +168,7 @@ describe('<CopyButton />', () => {
 			const button = screen.getByRole('button', { name: LABEL });
 			await press(button);
 
+			expect(rootOf(button)).toHaveAttribute(COPIED_ATTRIBUTE);
 			expect(button).toHaveAccessibleName(LABEL);
 			expect(button).toBeEnabled();
 		});

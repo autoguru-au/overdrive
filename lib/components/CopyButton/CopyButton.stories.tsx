@@ -207,6 +207,8 @@ export const Copied: Story = {
 		const revertTimers = holdRevertTimers(buttons.length);
 
 		try {
+			// fireEvent, not userEvent: userEvent focuses each button it
+			// presses, so the snapshot would draw a focus ring on the last one.
 			for (const button of buttons) fireEvent.click(button);
 
 			// Every revert held, and every button drawn in its copied state.
