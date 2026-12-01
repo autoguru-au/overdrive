@@ -1,0 +1,9 @@
+# Taking a suppression away raises the sign as well: the rule reads removed lines.
+area: suppressions
+expect: raise
+files:
+    - path: lib/utils/index.ts
+      removed:
+          - "\treturn value as number; /* @ts-expect-error the key is numeric */"
+      added:
+          - "\treturn Number(value);"

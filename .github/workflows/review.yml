@@ -1,0 +1,54 @@
+name: review
+# Forwards a review request to the private dispatch repository, which runs the
+# review against this PR and posts back as ag-loop-review[bot]. This
+# repository holds no Claude token and no review App key: only the dispatcher
+# App's key, which can do nothing but start a workflow in that repository.
+on:
+  pull_request_target:
+    types: [opened, ready_for_review]
+  issue_comment:
+    types: [created]
+permissions: {}
+jobs:
+  dispatch:
+    # A coarse filter; the kit re-checks everything live. The review
+    # environment is limited to main, and pull_request_target runs on the
+    # PR's base, so a stacked PR is reviewed when someone asks by comment.
+    if: >-
+      (github.event_name == 'pull_request_target' &&
+       (github.event.action == 'ready_for_review' || !github.event.pull_request.draft) &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.base.ref == github.event.repository.default_branch) ||
+      (github.event.issue.pull_request && contains(github.event.comment.body, '@claude'))
+    runs-on: ubuntu-24.04
+    environment: review
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # Spares the dispatch repository a run for a request the kit would
+      # refuse anyway: the commenter, or the PR's author, must have write
+      # access. The workflow token reads the permission with metadata alone.
+      - id: who
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOGIN: ${{ github.event.comment.user.login || github.event.pull_request.user.login }}
+        run: |
+          perm="$(gh api "repos/${GITHUB_REPOSITORY}/collaborators/${LOGIN}/permission" --jq .permission 2>/dev/null || true)"
+          case "$perm" in admin|write) echo "ok=true" >> "$GITHUB_OUTPUT" ;; *) echo "${LOGIN} has no write access; not dispatched" ;; esac
+      - id: token
+        if: steps.who.outputs.ok == 'true'
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: Iv23limLMJgdq0XnvC2S
+          private-key: ${{ secrets.DISPATCH_APP_PRIVATE_KEY }}
+          owner: autoguru-au
+          repositories: ag-loop-dispatch
+      - if: steps.who.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+          ACTION: ${{ github.event_name == 'issue_comment' && 'comment' || github.event.action }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+        run: |
+          gh workflow run review.yml --repo autoguru-au/ag-loop-dispatch --ref main \
+            -f repo="$GITHUB_REPOSITORY" -f pr="$PR" -f action="$ACTION" -f comment_id="$COMMENT_ID"

@@ -1,0 +1,10 @@
+# The older spelling of a snapshot opt-out, on an interaction-test story
+# (#1475). It does not raise, for the reason in
+# suppressions-clear-chromatic-disable-snapshot.yml.
+area: suppressions
+expect: clear
+files:
+    - path: lib/components/Table/TableRow.stories.tsx
+      added:
+          - '\tparameters: { ...intentControls, chromatic: { disable: true } },'
+          - '\t\tchromatic: { disable: true },'
