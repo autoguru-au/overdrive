@@ -1,6 +1,6 @@
 import { CheckIcon } from '@autoguru/icons';
 import type { ClassValue } from 'clsx';
-import React, { type FunctionComponent, type ReactNode } from 'react';
+import React, { type FunctionComponent, type ReactNode, useState } from 'react';
 
 import { useNullCheck } from '../../hooks/useNullCheck';
 import type { TestIdProp } from '../../types';
@@ -60,9 +60,9 @@ export interface StepProgressItemProps extends TestIdProp {
 	selected?: boolean;
 	/**
 	 * Marks a step the user has already been through: the circle takes a
-	 * tint and shows a tick in place of the number. The circle keeps its
-	 * size, so nothing around it moves. `selected` wins when both are set —
-	 * the current step always shows its number.
+	 * tint and a green ring, and shows a green tick in place of the number.
+	 * The circle keeps its size, so nothing around it moves. `selected` wins
+	 * when both are set — the current step always shows its number.
 	 * @default false
 	 */
 	completed?: boolean;
@@ -74,8 +74,9 @@ export interface StepProgressItemProps extends TestIdProp {
 	 */
 	completedLabel?: string;
 	/**
-	 * Restyles the step for a dark panel or hero — labels go white and the
-	 * selected circle takes the brand accent.
+	 * Restyles the step for a dark panel or hero — labels go white, the
+	 * selected circle takes the brand accent, and a completed circle goes
+	 * solid green with a white tick.
 	 * @default false
 	 */
 	onDark?: boolean;
@@ -110,6 +111,12 @@ export const StepProgressItem: FunctionComponent<StepProgressItemProps> = ({
 	// The current step always shows its number, so `selected` wins.
 	const showTick = completed && !selected;
 
+	// The ticks a sequence is first drawn with are simply there. Only a tick
+	// that takes the place of a number arrives.
+	const [firstShowTick] = useState(showTick);
+	const [hasChanged, setHasChanged] = useState(false);
+	if (!hasChanged && showTick !== firstShowTick) setHasChanged(true);
+
 	useNullCheck(
 		!showTick || completedLabel,
 		'StepProgress: a ticked step needs a completedLabel (with completedIndicator="tick", or completed on StepProgressItem), or assistive technology cannot tell it from the rest.',
@@ -127,6 +134,7 @@ export const StepProgressItem: FunctionComponent<StepProgressItemProps> = ({
 		className: [
 			styles.circle({ size, selected, onDark }),
 			showTick && styles.circleCompleted,
+			showTick && onDark && styles.circleCompletedOnDark,
 		],
 	});
 
@@ -135,7 +143,13 @@ export const StepProgressItem: FunctionComponent<StepProgressItemProps> = ({
 			<Circle {...circleProps}>
 				{showTick ? (
 					<>
-						<Icon icon={CheckIcon} size={TICK_SIZE[size]} />
+						<Icon
+							className={
+								hasChanged ? styles.tickEntering : undefined
+							}
+							icon={CheckIcon}
+							size={TICK_SIZE[size]}
+						/>
 						{completedLabel ? (
 							<VisuallyHidden as="span">
 								{completedLabel}

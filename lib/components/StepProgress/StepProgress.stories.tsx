@@ -25,8 +25,13 @@ variant does show where the user has been: the stages ahead of the current one
 fade.
 
 **Completed tick (opt-in).** \`completedIndicator="tick"\` swaps the number of
-every step behind the current one for a tick on a tinted circle. The circle
-keeps its size, so moving through the flow shifts nothing. Pass
+every step behind the current one for a green tick on a tinted circle ringed in
+green. The three states then read in order: the current step is solid, a
+finished step is ringed in green, and a step still to come is ringed in grey.
+With \`onDark\` a finished step is a solid green circle with a white tick.
+The circle keeps its size, so moving through the flow shifts nothing. A tick
+that replaces a number fades in as it grows to size, except for people who ask
+their system for less motion. Pass
 \`completedLabel\` with it: it is not drawn, it is the completed state in words
 for assistive technology, so the state never rests on the tick alone.
 
@@ -319,10 +324,10 @@ const COPY = {
 
 /**
  * `completedIndicator="tick"` shows where the user has been: every step
- * behind the current one swaps its number for a tick on a tinted circle. The
- * current step keeps its number and its fill, and the steps ahead are
- * unchanged. `completedLabel` is read out on each ticked step and is not
- * drawn.
+ * behind the current one swaps its number for a green tick on a tinted circle
+ * ringed in green. The current step keeps its number and its fill, and the
+ * steps ahead are unchanged. `completedLabel` is read out on each ticked step
+ * and is not drawn.
  */
 export const CompletedTick: Story = {
 	args: {
@@ -330,6 +335,45 @@ export const CompletedTick: Story = {
 		completedIndicator: 'tick',
 		completedLabel: COPY.completed,
 	},
+	play: async ({ canvasElement, step }) => {
+		await step('keeps a label under its circle centred', async () => {
+			const label = canvasElement.querySelector(ITEM)!
+				.lastElementChild as HTMLElement;
+
+			await expect(getComputedStyle(label).textAlign).toBe('center');
+		});
+	},
+};
+
+/**
+ * The tick with `hideLabels`: a row of circles alone still shows how far the
+ * user has come. The labels and the completed state stay in the accessibility
+ * tree.
+ */
+export const CompletedTickLabelsHidden: Story = {
+	args: {
+		...CompletedTick.args,
+		hideLabels: true,
+	},
+};
+
+/**
+ * The tick on a dark surface, in the vertical layout so the sequence fits a
+ * narrow panel. A completed circle
+ * goes solid green with a white tick, so it reads apart from the white circles
+ * of the steps still to come and from the brighter accent of the current step.
+ */
+export const CompletedTickOnDark: Story = {
+	args: {
+		...CompletedTick.args,
+		layout: 'vertical',
+		onDark: true,
+	},
+	render: (args) => (
+		<Box backgroundColor="hard" borderRadius="md" padding="6">
+			<StepProgress {...args} />
+		</Box>
+	),
 };
 
 /** The tick in the vertical layout at the `small` size, where it is 16px inside a 24px circle. */
@@ -366,6 +410,17 @@ export const GroupLabels: Story = {
 		groupLabels: COPY.groups,
 		layout: 'vertical',
 		steps: [...COPY.steps],
+	},
+};
+
+/**
+ * A sequence can open without a group. With no label on step 1, the first
+ * steps run under no heading and the first group starts further down.
+ */
+export const GroupLabelsFromALaterStep: Story = {
+	args: {
+		...GroupLabels.args,
+		groupLabels: { 4: COPY.groups[4] },
 	},
 };
 
@@ -414,9 +469,8 @@ export const GroupLabelsWithTick: Story = {
 };
 
 /**
- * On a dark surface the group headings go white with the step labels. The
- * completed circle keeps its tint and dark tick, as the unselected circle
- * keeps its white fill.
+ * On a dark surface the group headings go white with the step labels, and
+ * each completed circle goes solid green with a white tick.
  */
 export const GroupLabelsWithTickOnDark: Story = {
 	args: {
@@ -432,6 +486,41 @@ export const GroupLabelsWithTickOnDark: Story = {
 
 /** Regression guards: run by the test runner, kept out of the docs page and rendered once in Chromatic rather than once per theme. */
 const TEST_ONLY_TAGS = ['test', '!autodocs', 'skip-themes'];
+
+/**
+ * Group edge cases at the `large` size with the tick: a group of one step, and
+ * a group that starts on the last step.
+ */
+export const GroupLabelsShortGroups: Story = {
+	tags: TEST_ONLY_TAGS,
+	args: {
+		...GroupLabels.args,
+		activeStep: 3,
+		completedIndicator: 'tick',
+		completedLabel: COPY.completed,
+		groupLabels: { 1: 'Start', 2: 'Set up your fleet', 7: 'Finish' },
+	},
+};
+
+/** `hideLabels` hides the step labels only. The group labels stay drawn. */
+export const GroupLabelsLabelsHidden: Story = {
+	tags: TEST_ONLY_TAGS,
+	args: {
+		...GroupLabels.args,
+		hideLabels: true,
+	},
+	play: async ({ args, canvasElement, step }) => {
+		const nav = within(canvasElement).getAllByRole('navigation', {
+			name: args['aria-label'],
+		})[0];
+
+		await step('keeps each group label on screen', async () => {
+			for (const groupLabel of Object.values(COPY.groups)) {
+				await expect(within(nav).getByText(groupLabel)).toBeVisible();
+			}
+		});
+	},
+};
 
 const ARIA_CURRENT = 'aria-current';
 const ITEM = '[data-od-component="step-progress-item"]';
@@ -519,6 +608,16 @@ const playLongCopy: Story['play'] = async ({ args, canvasElement, step }) => {
 	});
 
 	await step(
+		'starts each line of a wrapped label at the leading edge',
+		async () => {
+			const label = list.querySelector(ITEM)!
+				.lastElementChild as HTMLElement;
+
+			await expect(getComputedStyle(label).textAlign).toBe('start');
+		},
+	);
+
+	await step(
 		'keeps every circle the same size and in one column',
 		async () => {
 			const first = boxOf(circles[0]);
@@ -535,9 +634,9 @@ const playLongCopy: Story['play'] = async ({ args, canvasElement, step }) => {
 };
 
 /**
- * German copy in a narrow rail, to show the sequence holds its shape with long
- * strings. Step labels and group headings wrap onto more lines, and the
- * circles keep their size and their column.
+ * German copy in a narrow rail, to show long strings are drawn in full. Step
+ * labels and group headings wrap onto more lines, each line starting at the
+ * leading edge, and the circles keep their size and their column.
  */
 export const LongCopyGerman: Story = {
 	tags: ['test'],

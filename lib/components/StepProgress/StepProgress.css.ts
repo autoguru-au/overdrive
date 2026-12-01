@@ -1,4 +1,4 @@
-import { globalLayer, style } from '@vanilla-extract/css';
+import { globalLayer, keyframes, style } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
@@ -189,6 +189,16 @@ export const label = recipe({
 		'@layer': {
 			[cssLayerComponent]: {
 				textAlign: 'center',
+				selectors: {
+					// Beside the circle, a label that wraps starts each line
+					// at the leading edge, as a list does. Under the circle
+					// it stays centred. A one-line label is as wide as its
+					// text, so this moves nothing there.
+					[`.${step.classNames.variants.arrangement.horizontal} > &`]:
+						{
+							textAlign: 'start',
+						},
+				},
 			},
 		},
 	},
@@ -623,12 +633,17 @@ export const stagesConnector = recipe({
  * every class after it and move every consumer's snapshot.
  */
 
+/** One green for a finished step's ring and its tick. */
+const COMPLETED_INK = vars.color.success.backgroundStrong;
+
 /**
  * The circle of a step the user has been through, drawn only when the
- * consumer opts in to the tick. It takes the tenant's subtle brand tint with
- * the body ink on top, so the tick stays legible whatever a tenant re-brands
- * to, and the same disc reads on a light and a dark surface alike — like the
- * unselected circle, it does not vary with `onDark`.
+ * consumer opts in to the tick: a tinted disc ringed in green with a green
+ * tick, the way `StageStatusList` draws a finished stage. So the three states
+ * read in order. The current step is solid, a finished step is ringed in
+ * green, and a step still to come is ringed in grey. The success colours do
+ * not follow a tenant's brand, so a finished step is green whatever the
+ * brand is.
  *
  * Declared after `circle`, so at equal specificity inside the same layer it
  * wins over the unselected fill, ring and ink it replaces. It sets colour only:
@@ -638,9 +653,49 @@ export const stagesConnector = recipe({
 export const circleCompleted = style({
 	'@layer': {
 		[cssLayerComponent]: {
-			backgroundColor: vars.color.brand.subtle,
-			borderColor: vars.color.brand.subtle,
-			color: vars.color.foreground.primary,
+			backgroundColor: vars.color.success.backgroundSubtle,
+			borderColor: COMPLETED_INK,
+			color: COMPLETED_INK,
+		},
+	},
+});
+
+/**
+ * On a dark surface the tinted disc sits too close to the white disc of a step
+ * still to come, and its green ring is lost against the panel. So the disc
+ * goes solid green with a white tick: it reads apart from the white discs
+ * ahead of it and from the brighter accent of the current step.
+ *
+ * Declared after `circleCompleted`, so it wins over the fill and ink it
+ * replaces. The ring keeps the same green.
+ */
+export const circleCompletedOnDark = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			backgroundColor: COMPLETED_INK,
+			color: vars.color.foreground.reverse,
+		},
+	},
+});
+
+const tickEnter = keyframes({
+	from: { opacity: 0, transform: 'scale(0.6)' },
+});
+
+/**
+ * A tick that takes the place of a number arrives: it fades in as it grows to
+ * size. The ticks a sequence is first drawn with are simply there. Transform
+ * and opacity only, so nothing around it moves, and not at all for people who
+ * ask their system for less motion.
+ */
+export const tickEntering = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			'@media': {
+				'(prefers-reduced-motion: no-preference)': {
+					animation: `${tickEnter} 200ms ${vars.animation.easing.decelerate}`,
+				},
+			},
 		},
 	},
 });

@@ -2,6 +2,7 @@ import { render, within } from '@testing-library/react';
 import * as React from 'react';
 
 import { StepProgress } from './StepProgress';
+import * as styles from './StepProgress.css';
 import { StepProgressItem } from './StepProgressItem';
 
 const STEPS = ['One', 'Two', 'Three'];
@@ -181,6 +182,25 @@ describe('<StepProgress groupLabels />', () => {
 		expect(stages.queryByText(/group/)).toBeNull();
 	});
 
+	it('should stay drawn when the step labels are hidden', () => {
+		const { getByText } = render(
+			<StepProgress
+				steps={STEPS}
+				activeStep={1}
+				layout="vertical"
+				groupLabels={GROUPS}
+				hideLabels
+			/>,
+		);
+
+		expect(getByText(FIRST_GROUP).tagName).toBe('SPAN');
+		expect(
+			getByText(FIRST_GROUP).closest(
+				'[data-od-component="visually-hidden"]',
+			),
+		).toBeNull();
+	});
+
 	it('should be text, not a heading, unless a level is given', () => {
 		const { getByText, queryAllByRole } = render(
 			<StepProgress
@@ -324,6 +344,69 @@ describe('<StepProgressItem />', () => {
 
 		expect(container.querySelector(ITEM)).toHaveAttribute('data-completed');
 		expect(container).toHaveTextContent(`${COMPLETED}One`);
+	});
+
+	it('should not animate a tick the step is first drawn with', () => {
+		const { container } = render(
+			<StepProgressItem
+				number={1}
+				label="One"
+				completed
+				completedLabel={COMPLETED}
+			/>,
+		);
+
+		expect(container.querySelector('svg')).not.toBeNull();
+		expect(
+			container.querySelectorAll(`.${styles.tickEntering}`),
+		).toHaveLength(0);
+	});
+
+	it('should animate a tick that takes the place of a number, each time it does', () => {
+		const item = (completed: boolean) => (
+			<StepProgressItem
+				number={1}
+				label="One"
+				completed={completed}
+				completedLabel={COMPLETED}
+			/>
+		);
+		const { container, rerender } = render(item(false));
+		const entering = () =>
+			container.querySelectorAll(`.${styles.tickEntering}`);
+
+		rerender(item(true));
+		expect(entering()).toHaveLength(1);
+		expect(entering()[0].querySelector('svg')).not.toBeNull();
+
+		rerender(item(false));
+		expect(container.querySelector('svg')).toBeNull();
+
+		rerender(item(true));
+		expect(entering()).toHaveLength(1);
+	});
+
+	it('should take the on-dark completed look only when completed on a dark surface', () => {
+		const item = (onDark: boolean, completed: boolean) => (
+			<StepProgressItem
+				number={1}
+				label="One"
+				completed={completed}
+				completedLabel={COMPLETED}
+				onDark={onDark}
+			/>
+		);
+		const { container, rerender } = render(item(true, true));
+		const onDarkCircles = () =>
+			container.querySelectorAll(`.${styles.circleCompletedOnDark}`);
+
+		expect(onDarkCircles()).toHaveLength(1);
+
+		rerender(item(false, true));
+		expect(onDarkCircles()).toHaveLength(0);
+
+		rerender(item(true, false));
+		expect(onDarkCircles()).toHaveLength(0);
 	});
 
 	it('should warn when a ticked step has no completed label', () => {

@@ -5,9 +5,12 @@
 **StepProgress**: add an opt-in completed tick and vertical group labels.
 
 - `completedIndicator="tick"` swaps the number of every step behind `activeStep`
-  for a tick on a tinted circle. The default, `number`, keeps today's look,
-  where a completed step is drawn like an upcoming one. The circle keeps its
-  size, so moving through the flow shifts nothing.
+  for a green tick on a tinted circle ringed in green, the way `StageStatusList`
+  draws a finished stage. With `onDark` it is a white tick on a solid green
+  circle. The default, `number`, keeps today's look, where a completed step is
+  drawn like an upcoming one. The circle keeps its size, so moving through the
+  flow shifts nothing. A tick that replaces a number fades in as it grows to
+  size, except under `prefers-reduced-motion: reduce`.
 - `completedLabel` is the completed state in words for assistive technology. It
   is not drawn. Pass translated text with the tick; the component has no English
   default.
@@ -22,5 +25,11 @@
 - `activeStep` one past the last step leaves no step current, with every step
   behind it.
 
-Nothing changes unless a new prop is set: the markup, the class names and the
-look of existing sequences are the same.
+One change to an existing default: in the `vertical` layout, a step label that
+wraps onto a second line now starts each line at the leading edge. It used to
+centre each line beside the circle. One-line labels are as wide as their text,
+so they do not move, and labels under the circle in the `horizontal` layout stay
+centred.
+
+Nothing else changes unless a new prop is set: the markup and the class names of
+existing sequences are the same.

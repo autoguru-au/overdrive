@@ -60,8 +60,10 @@ export interface StepProgressProps extends TestIdProp {
 	/**
 	 * What the circle of a step behind `activeStep` shows. `number` keeps the
 	 * step's number, so a step the user has been through looks like one
-	 * still to come. `tick` swaps the number for a tick on a tinted circle;
-	 * the circle keeps its size, so moving through the flow shifts nothing.
+	 * still to come. `tick` swaps the number for a green tick on a tinted
+	 * circle ringed in green, or with `onDark` a white tick on a solid green
+	 * circle. The circle keeps its size, so moving through the flow shifts
+	 * nothing.
 	 * Pass `completedLabel` with it. `steps` variant only.
 	 * @default 'number'
 	 */
