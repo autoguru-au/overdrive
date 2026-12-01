@@ -53,7 +53,8 @@ describe('<StandardModal />', () => {
 			expect(getByRole('button', { name: 'close' })).toBeInTheDocument();
 		});
 
-		it('should name the close button from lang', () => {
+		it('should name the close button from lang', async () => {
+			const user = userEvent.setup();
 			const mockCloseReq = vi.fn();
 
 			const { getByRole, queryByRole } = render(
@@ -69,7 +70,7 @@ describe('<StandardModal />', () => {
 				queryByRole('button', { name: 'close' }),
 			).not.toBeInTheDocument();
 
-			fireEvent.click(getByRole('button', { name: 'Schließen' }));
+			await user.click(getByRole('button', { name: 'Schließen' }));
 
 			expect(mockCloseReq).toHaveBeenCalledWith('button');
 		});

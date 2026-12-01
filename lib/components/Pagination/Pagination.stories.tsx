@@ -128,6 +128,9 @@ export const TranslatedLabelsInteractionTest: Story = {
 		onChange: fn(),
 		lang: japaneseLabels,
 	},
+	// Out of Chromatic and theme runs: `TranslatedLabels` already snapshots the
+	// translated labels, and this play function checks names and box sizes,
+	// which no theme changes.
 	tags: ['test', '!autodocs', 'skip-themes'],
 	parameters: { chromatic: { disableSnapshot: true } },
 	render: (args) => (

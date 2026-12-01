@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 
 import { Pagination } from './Pagination';
@@ -98,7 +99,8 @@ describe('<Pagination />', () => {
 			).toBeInTheDocument();
 		});
 
-		it('should take every label from lang', () => {
+		it('should take every label from lang', async () => {
+			const user = userEvent.setup();
 			const spyedCallback = vi.fn();
 
 			const { getByLabelText, getByRole } = render(
@@ -117,8 +119,10 @@ describe('<Pagination />', () => {
 
 			expect(getByLabelText('Seitennavigation').tagName).toBe('SPAN');
 
-			fireEvent.click(getByRole('button', { name: 'Eine Seite zurück' }));
-			fireEvent.click(getByRole('button', { name: 'Eine Seite vor' }));
+			await user.click(
+				getByRole('button', { name: 'Eine Seite zurück' }),
+			);
+			await user.click(getByRole('button', { name: 'Eine Seite vor' }));
 
 			expect(spyedCallback.mock.calls).toEqual([
 				[{ pageNumber: 6 }],

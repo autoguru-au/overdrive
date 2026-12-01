@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 
 import { EChangeDirection, SimplePagination } from './SimplePagination';
@@ -53,7 +54,8 @@ describe('<SimplePagination />', () => {
 			).toBeInTheDocument();
 		});
 
-		it('should take every label from lang', () => {
+		it('should take every label from lang', async () => {
+			const user = userEvent.setup();
 			const spyedCallback = vi.fn();
 
 			const { getByRole } = render(
@@ -73,8 +75,8 @@ describe('<SimplePagination />', () => {
 				getByRole('navigation', { name: 'Seitennavigation' }),
 			).toBeInTheDocument();
 
-			fireEvent.click(getByRole('button', { name: 'Vorherige Seite' }));
-			fireEvent.click(getByRole('button', { name: 'Nächste Seite' }));
+			await user.click(getByRole('button', { name: 'Vorherige Seite' }));
+			await user.click(getByRole('button', { name: 'Nächste Seite' }));
 
 			expect(spyedCallback.mock.calls).toEqual([
 				[EChangeDirection.Previous],
