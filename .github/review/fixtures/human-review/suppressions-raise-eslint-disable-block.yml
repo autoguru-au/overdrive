@@ -1,0 +1,5 @@
+area: suppressions
+expect: raise
+files:
+    - path: lib/styles/sprinkles.css.ts
+      added: ['/* eslint-disable sonarjs/no-duplicate-string */']
