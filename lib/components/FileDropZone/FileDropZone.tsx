@@ -1,4 +1,8 @@
-import { ProhibitIcon, UploadSimpleIcon } from '@autoguru/icons';
+import {
+	AlertCircleIcon,
+	ProhibitIcon,
+	UploadSimpleIcon,
+} from '@autoguru/icons';
 import type { ClassValue } from 'clsx';
 import React, {
 	useId,
@@ -73,7 +77,8 @@ export interface FileDropZoneProps extends TestIdProp {
 	/**
 	 * Shows `errorMessage` and marks the zone as holding an error. It does
 	 * nothing without `errorMessage`: the message is what is announced, and
-	 * an error is never shown by colour alone.
+	 * an error is never shown by colour alone. It does nothing while
+	 * `isDisabled` is set either.
 	 * @default false
 	 */
 	isInvalid?: boolean;
@@ -189,7 +194,9 @@ export const FileDropZone: FunctionComponent<FileDropZoneProps> = ({
 	const [dragState, setDragState] = useState<DragState>('idle');
 
 	const tokens = toTokens(accept);
-	const showError = isInvalid && Boolean(errorMessage);
+	// A disabled zone shows no error, as a disabled field shows no hint: the
+	// user cannot act on it there.
+	const showError = !isDisabled && isInvalid && Boolean(errorMessage);
 
 	const deliver = (files: File[]) => {
 		const accepted = files.filter((file) => isAccepted(file, tokens));
@@ -280,14 +287,17 @@ export const FileDropZone: FunctionComponent<FileDropZoneProps> = ({
 		<Root {...rootProps} ref={zoneRef}>
 			<div className={styles.content}>
 				<span className={styles.iconSlot}>
+					{/* `Icon` sizes itself with classes outside the cascade
+					    layers, which would beat the size set here. `100%` is
+					    not one of its sizes, so it applies none. */}
 					<Icon
 						icon={UploadSimpleIcon}
-						size="large"
+						size="100%"
 						className={styles.idleIcon}
 					/>
 					<Icon
 						icon={ProhibitIcon}
-						size="large"
+						size="100%"
 						className={styles.rejectedIcon}
 					/>
 				</span>
@@ -307,7 +317,7 @@ export const FileDropZone: FunctionComponent<FileDropZoneProps> = ({
 						display="block"
 						size={styles.BODY_TEXT_SIZE}
 						color="secondary"
-						className={styles.copy}
+						className={[styles.copy, styles.description]}
 					>
 						{description}
 					</Text>
@@ -339,13 +349,23 @@ export const FileDropZone: FunctionComponent<FileDropZoneProps> = ({
 				id={errorId}
 				display="block"
 				size={styles.BODY_TEXT_SIZE}
-				color="alertText"
+				color="alertForeground"
 				className={styles.error}
 				// Always mounted, so a message arriving is a change inside a
 				// live region and is announced.
 				aria-live="polite"
 			>
-				{showError ? errorMessage : null}
+				{showError ? (
+					<>
+						<Icon
+							icon={AlertCircleIcon}
+							size="100%"
+							display="inlineBlock"
+							className={styles.errorIcon}
+						/>
+						<span>{errorMessage}</span>
+					</>
+				) : null}
 			</Text>
 		</Root>
 	);

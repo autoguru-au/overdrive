@@ -426,5 +426,24 @@ describe('<FileDropZone />', () => {
 			expect(container.querySelector(LIVE_REGION)).toBeEmptyDOMElement();
 			expect(browse).toHaveAccessibleDescription(DESCRIPTION);
 		});
+
+		it('shows no error state while disabled, and shows it again once enabled', () => {
+			const { container, zone, browse, update } = setup({
+				description: DESCRIPTION,
+				errorMessage: ERROR,
+				isInvalid: true,
+				isDisabled: true,
+			});
+			const liveRegion = container.querySelector(LIVE_REGION);
+
+			expect(zone).not.toHaveAttribute(INVALID);
+			expect(liveRegion).toBeEmptyDOMElement();
+			expect(browse).toHaveAccessibleDescription(DESCRIPTION);
+
+			update({ isDisabled: false });
+
+			expect(zone).toHaveAttribute(INVALID);
+			expect(liveRegion).toHaveTextContent(ERROR);
+		});
 	});
 });

@@ -1,3 +1,4 @@
+import { FileCsvIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState, type ReactNode } from 'react';
 import {
@@ -9,8 +10,14 @@ import {
 	within,
 } from 'storybook/test';
 
+import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
+import { Field } from '../Field/Field';
+import { FlexInline } from '../Flex/FlexInline';
 import { FlexStack } from '../Flex/FlexStack';
+import { Icon } from '../Icon/Icon';
+import { Text } from '../Text/Text';
+import { TextInput } from '../TextInput/TextInput';
 
 import { FileDropZone, type FileDropZoneProps } from './FileDropZone';
 
@@ -27,6 +34,12 @@ browsing for them.
 - **Every state is the same box.** Dragging over the zone changes colours and
   swaps the icon in place, nothing that takes up room, and room for a
   two-line error is always reserved.
+- **It is as wide as its container.** Give it the width of the form column it
+  sits in. Its height comes from its content.
+- **No state is told by colour alone.** A drag turns the dashed border solid, a
+  rejected drag swaps the icon, and an error leads with an icon.
+- **It moves only a little.** The drag states fade in and a valid drag lifts
+  the icon. Nothing else animates, and with reduced motion nothing does.
 - **It holds no text of its own.** Heading, description, button label and error
   all arrive through props, already translated. Format sizes with
   \`Intl.NumberFormat\` before passing them in.
@@ -107,7 +120,7 @@ const zonesIn = (canvasElement: HTMLElement) =>
 	Array.from(canvasElement.querySelectorAll<HTMLElement>(ZONE_SELECTOR));
 
 const meta = {
-	title: 'Forms & Input Fields/FileDropZone',
+	title: 'Forms & Input Fields/File Drop Zone',
 	component: FileDropZone,
 	tags: ['new'],
 	parameters: {
@@ -115,6 +128,15 @@ const meta = {
 			description: { component: GUIDE },
 		},
 	},
+	// The zone is as wide as its container. A form column is the room it is
+	// given on a page, so the stories give it one.
+	decorators: [
+		(Story) => (
+			<Box maxWidth="small">
+				<Story />
+			</Box>
+		),
+	],
 	args: {
 		heading: HEADING,
 		description: DESCRIPTION,
@@ -140,21 +162,28 @@ export const Standard: Story = {};
 
 /**
  * With `multiple`, every accepted file is passed to `onFiles`. Without it,
- * only the first one is.
+ * only the first one is. The prop changes nothing the zone draws: the copy
+ * is the caller's, and should say how many files are welcome.
  */
 export const Multiple: Story = {
 	args: {
 		multiple: true,
 		heading: 'Drag and drop your documents here',
+		description: `Up to 5 files. CSV or XLSX, ${SIZE_LIMIT} each`,
 	},
 };
 
 /**
- * The description is optional. The zone is sized by its content, so it is
+ * The least the zone can hold: a short heading and the browse button. The
+ * description is optional, and the zone is sized by its content, so it is
  * shorter without it.
  */
-export const WithoutDescription: Story = {
-	args: { description: undefined },
+export const MinimalContent: Story = {
+	args: {
+		heading: 'Upload a file',
+		description: undefined,
+		browseLabel: 'Browse',
+	},
 };
 
 /**
@@ -204,11 +233,6 @@ export const DragOverRejected: Story = {
 	},
 };
 
-/** The browse button is disabled and the zone accepts no drops. */
-export const Disabled: Story = {
-	args: { isDisabled: true },
-};
-
 /**
  * `isInvalid` shows `errorMessage` in the room reserved for it and marks
  * the zone. It does nothing without a message. The message is announced when
@@ -216,6 +240,104 @@ export const Disabled: Story = {
  */
 export const Invalid: Story = {
 	args: { isInvalid: true, errorMessage: ERROR_MESSAGE },
+};
+
+/**
+ * A new drag outranks a standing error. The error is about the last files, so
+ * it fades out while these ones are over the zone, and its room stays.
+ */
+export const DragOverWhileInvalid: Story = {
+	args: { isInvalid: true, errorMessage: ERROR_MESSAGE },
+	play: async ({ canvasElement }) => {
+		for (const zone of zonesIn(canvasElement)) {
+			fireFileDrag(zone, 'dragenter', csvFile());
+			await waitFor(() =>
+				expect(zone).toHaveAttribute(DRAG_STATE, 'valid'),
+			);
+			await expect(zone).toHaveAttribute(INVALID);
+		}
+	},
+};
+
+/** The browse button is disabled and the zone accepts no drops. */
+export const Disabled: Story = {
+	args: { isDisabled: true },
+};
+
+const fileSize = new Intl.NumberFormat('en-AU', {
+	style: 'unit',
+	unit: 'kilobyte',
+	maximumFractionDigits: 0,
+});
+
+/**
+ * A form that owns the files it is given. The zone keeps none: the form lists
+ * what arrived, and would report an error the same way.
+ */
+const ImportForm = ({ onFiles, ...args }: FileDropZoneProps) => {
+	const [files, setFiles] = useState<File[]>(() => [
+		new File([new Uint8Array(48_128)], 'fleet-list-march.csv', {
+			type: CSV_TYPE,
+		}),
+	]);
+
+	return (
+		<FlexStack gap="5">
+			<Field label="List name" htmlFor="import-list-name">
+				<TextInput
+					id="import-list-name"
+					name="listName"
+					notch={false}
+					placeholder="March fleet list"
+				/>
+			</Field>
+			<FlexStack gap="3">
+				<FileDropZone
+					{...args}
+					onFiles={(next) => {
+						onFiles(next);
+						setFiles(next);
+					}}
+				/>
+				{files.length > 0 ? (
+					<FlexStack as="ul" gap="2">
+						{files.map((file) => (
+							<FlexInline
+								key={file.name}
+								as="li"
+								gap="2"
+								justify="center"
+							>
+								<Icon icon={FileCsvIcon} size="medium" />
+								<Text
+									color="primary"
+									size="3"
+									weight="semiBold"
+								>
+									{file.name}
+								</Text>
+								<Text color="secondary" size="3">
+									{fileSize.format(file.size / 1024)}
+								</Text>
+							</FlexInline>
+						))}
+					</FlexStack>
+				) : null}
+			</FlexStack>
+			<FlexInline align="flexEnd">
+				<Button variant="primary">Import fleet list</Button>
+			</FlexInline>
+		</FlexStack>
+	);
+};
+
+/**
+ * The zone between the other fields of a form. It holds no files of its own,
+ * so the form lists the ones it was given under the zone. The browse button is
+ * a secondary action, which leaves the form's own button as the primary one.
+ */
+export const InAForm: Story = {
+	render: (args) => <ImportForm {...args} />,
 };
 
 /**
@@ -250,9 +372,18 @@ const longCopyWraps: Story['play'] = async ({ canvasElement, step }) => {
 
 /**
  * German compounds are long and unbreakable. The copy wraps, and breaks inside
- * a word only when the word alone is wider than the zone.
+ * a word only when the word alone is wider than the zone. The error here runs
+ * past the two lines kept for it in a narrow column, so the zone grows to
+ * hold it.
  */
 export const LongCopyGerman: Story = {
+	decorators: [
+		(Story) => (
+			<Box lang="de">
+				<Story />
+			</Box>
+		),
+	],
 	args: {
 		heading:
 			'Ziehen Sie Ihre Fahrzeugbestandsliste hierher oder wählen Sie eine Datei aus',
@@ -266,8 +397,21 @@ export const LongCopyGerman: Story = {
 	play: longCopyWraps,
 };
 
-/** Japanese has no spaces between words, so lines break between characters. */
+/**
+ * Japanese has no spaces between words. The copy is marked as Japanese, as
+ * a page in that language is, so a browser that can breaks lines between
+ * phrases, and none starts a line with a character that may not start one.
+ * The error here runs past the two lines kept for it in a narrow column, so
+ * the zone grows to hold it.
+ */
 export const LongCopyJapanese: Story = {
+	decorators: [
+		(Story) => (
+			<Box lang="ja">
+				<Story />
+			</Box>
+		),
+	],
 	args: {
 		heading:
 			'車両リストをここにドラッグ＆ドロップするか、ファイルを選択してください',
