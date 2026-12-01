@@ -79,7 +79,11 @@ export type StyledBreadcrumbsProps = NonNullable<
 export const item = style({
 	'@layer': {
 		[cssLayerComponent]: {
-			alignItems: 'center',
+			// Top, not centre: a link crumb is 1px taller than a plain one
+			// (TextLink's underline is a border), so centring would set them
+			// half a pixel apart. Every line box starts at the top instead,
+			// and every crumb and separator shares one baseline.
+			alignItems: 'start',
 			// The list's own gap, so the space either side of a separator is
 			// the same.
 			columnGap: 'inherit',

@@ -122,7 +122,7 @@ export const Breadcrumbs: FunctionComponent<BreadcrumbsProps> = ({
 
 	return (
 		<Component {...componentProps}>
-			<FlexInline as="ol" gap={LIST_GAP[size]} justify="center" noWrap>
+			<FlexInline as="ol" gap={LIST_GAP[size]} justify="start" noWrap>
 				<SeparatorContext.Provider value={separator}>
 					{children}
 				</SeparatorContext.Provider>
