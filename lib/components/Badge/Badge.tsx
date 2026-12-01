@@ -19,7 +19,8 @@ export interface BadgeProps extends TestIdProp {
 	className?: string;
 	/**
 	 * The visual style of the badge. `outlined` draws a bordered badge on the
-	 * default surface, where `colour` sets the border
+	 * default surface, where `colour` sets the border. It is as tall as the
+	 * other looks and wider by its border
 	 */
 	look?: 'standard' | 'inverted' | 'outlined';
 	/** Select the badge size */

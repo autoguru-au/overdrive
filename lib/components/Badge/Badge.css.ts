@@ -127,11 +127,24 @@ export const styledBadge = recipe({
 
 export type StyledBadgeProps = NonNullable<RecipeVariants<typeof styledBadge>>;
 
-const OUTLINE_WIDTH = tokens.border.width['2'];
+/** The weight of Overdrive's resting borders; the heavier one is the focus ring's. */
+const OUTLINE_WIDTH = tokens.border.width['1'];
 
-/** Padding less the border, so an outlined badge fills the box a filled one does. */
+/**
+ * The padding of an outlined badge. On the block axis the border comes out of
+ * the padding, so the badge is as tall as a filled one and the two line up in
+ * a row. On the inline axis the padding keeps its full measure inside the
+ * border: a fill can end close to its label, a drawn line cannot.
+ */
 const insideOutline = (padding: string) =>
-	`calc(${padding} - ${OUTLINE_WIDTH})`;
+	`calc(${padding} - ${OUTLINE_WIDTH}) ${padding}`;
+
+/**
+ * The height of a badge: one line of its type and the block padding. As a
+ * least inline size it makes a one-character badge a square, never a box
+ * taller than it is wide.
+ */
+const heightOf = (padding: string) => `calc(1em + 2 * ${padding})`;
 
 const layered = (rule: StyleRule) => ({
 	'@layer': {
@@ -148,6 +161,10 @@ const layered = (rule: StyleRule) => ({
  * surface, which holds its contrast in every theme: `color.warning.text` is
  * red in the base theme, so a label in its own hue could not tell a warning
  * from a danger.
+ *
+ * Green takes the strong step of its intent, as the outlined primary button
+ * does: `color.success.foreground` is the colour of the focus ring, and a
+ * badge at rest must not look focused.
  */
 export const styledOutlinedBadge = recipe({
 	base: layered({
@@ -156,13 +173,17 @@ export const styledOutlinedBadge = recipe({
 		borderStyle: 'solid',
 		borderWidth: OUTLINE_WIDTH,
 		color: tokens.color.foreground.primary,
+		minInlineSize: heightOf(base.padding),
 		padding: insideOutline(base.padding),
+		textAlign: 'center',
 	}),
 	variants: {
 		colour: {
 			neutral: layered({ borderColor: tokens.color.border.strong }),
 			red: layered({ borderColor: tokens.color.alert.foreground }),
-			green: layered({ borderColor: tokens.color.success.foreground }),
+			green: layered({
+				borderColor: tokens.color.success.backgroundStrong,
+			}),
 			blue: layered({ borderColor: tokens.color.info.foreground }),
 			yellow: layered({ borderColor: tokens.color.warning.foreground }),
 		},
@@ -171,6 +192,7 @@ export const styledOutlinedBadge = recipe({
 			standard: layered(sizes.standard),
 			large: layered({
 				...sizes.large,
+				minInlineSize: heightOf(sizes.large.padding),
 				padding: insideOutline(sizes.large.padding),
 			}),
 		},

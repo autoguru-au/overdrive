@@ -4,6 +4,8 @@ import { expect, userEvent, within } from 'storybook/test';
 
 import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
+import { Stack } from '../Stack/Stack';
+import { Text } from '../Text/Text';
 
 import { Badge, type BadgeProps } from './Badge';
 
@@ -127,6 +129,11 @@ const looks = [
 	'outlined',
 ] as const satisfies ReadonlyArray<BadgeProps['look']>;
 
+/**
+ * The outlined look: a bordered badge on the default surface, with its label
+ * in body ink. It is the quiet one of the three looks, for a label that
+ * identifies a thing rather than reports on it, such as a registration plate.
+ */
 export const Outlined: Story = {
 	args: {
 		label: 'XQR482',
@@ -134,20 +141,26 @@ export const Outlined: Story = {
 	},
 };
 
+/**
+ * Every colour at every size, one size to a row. `colour` sets the border
+ * only: the label stays in body ink, which holds its contrast in every colour.
+ * Neutral is the default and suits an identifier. A colour ties the badge to a
+ * group drawn in that colour elsewhere; to report a status, use a filled look.
+ */
 export const OutlinedAllColours: Story = {
 	args: {
 		label: 'TITANIUM',
 		look: 'outlined',
 	},
 	render: (args) => (
-		<Box display="flex" flexDirection="column" gap="3">
+		<Box display="flex" flexDirection="column" gap="5">
 			{sizes.map((size) => (
 				<Box
 					key={size}
 					display="flex"
 					alignItems="center"
 					flexWrap="wrap"
-					gap="3"
+					gap="2"
 				>
 					{colours.map((colour) => (
 						<Badge
@@ -158,6 +171,179 @@ export const OutlinedAllColours: Story = {
 						/>
 					))}
 				</Box>
+			))}
+		</Box>
+	),
+};
+
+/** Story-only: vehicles of the kind a plate badge sits beside. */
+const VEHICLES = [
+	{
+		name: 'Toyota HiAce LWB',
+		detail: 'Van · Brisbane depot',
+		plate: 'XQR482',
+		status: 'In service',
+		colour: 'green',
+	},
+	{
+		name: 'Ford Ranger XLT',
+		detail: 'Ute · Gold Coast depot',
+		plate: '1FT9KQ',
+		status: 'Service due',
+		colour: 'yellow',
+	},
+	{
+		name: 'Isuzu NPR 45-155',
+		detail: 'Truck · Brisbane depot',
+		plate: 'YKB07M',
+		status: 'Off road',
+		colour: 'red',
+	},
+	{
+		name: 'Mercedes-Benz Sprinter 419 CDI LWB High Roof',
+		detail: 'Refrigerated van · Sunshine Coast depot',
+		plate: '883ZTW',
+		status: 'In service',
+		colour: 'green',
+	},
+] as const satisfies ReadonlyArray<{
+	name: string;
+	detail: string;
+	plate: string;
+	status: string;
+	colour: BadgeProps['colour'];
+}>;
+
+/**
+ * The same label in each look, at each size. An outlined badge is as tall as a
+ * filled one, so the looks sit on one line. It is wider by its border: the
+ * label keeps the full padding inside the line.
+ */
+export const OutlinedBesideTheOtherLooks: Story = {
+	args: {
+		label: 'XQR482',
+	},
+	render: (args) => (
+		<Box display="flex" flexDirection="column" gap="4">
+			{sizes.map((size) => (
+				<Box
+					key={size}
+					alignItems="center"
+					display="flex"
+					flexWrap="wrap"
+					gap="2"
+				>
+					{looks.map((look) => (
+						<Badge key={look} {...args} look={look} size={size} />
+					))}
+				</Box>
+			))}
+		</Box>
+	),
+};
+
+/**
+ * Where it is met: a list of vehicles. The status sits in a filled badge at
+ * the end of each name's row, and the plate is outlined on the row below,
+ * beside the depot. The plate identifies and the status reports, so the two
+ * looks do not compete. Neither badge gives up width: a long name or detail
+ * wraps beside it, as in the last row.
+ */
+export const OutlinedInAVehicleList: Story = {
+	args: {
+		look: 'outlined',
+	},
+	render: (args) => (
+		<Box
+			backgroundColor="default"
+			borderColor="default"
+			borderRadius="md"
+			borderStyle="solid"
+			borderWidth="1"
+			maxWidth="small"
+		>
+			<Stack dividers space="none">
+				{VEHICLES.map(({ name, detail, plate, status, colour }) => (
+					<Box key={plate} paddingX="4" paddingY="3">
+						<Stack space="2">
+							<Box
+								alignItems="center"
+								display="flex"
+								gap="3"
+								justifyContent="spaceBetween"
+							>
+								<Text
+									color="primary"
+									size="3"
+									weight="semiBold"
+								>
+									{name}
+								</Text>
+								{/* Holds its width, so the status shows in full. */}
+								<Box flexShrink="0">
+									<Badge
+										colour={colour}
+										label={status}
+										look="inverted"
+									/>
+								</Box>
+							</Box>
+							<Box alignItems="center" display="flex" gap="2">
+								{/* A plate never gives up width: the detail wraps. */}
+								<Box flexShrink="0">
+									<Badge {...args} label={plate} />
+								</Box>
+								<Text color="secondary" size="2">
+									{detail}
+								</Text>
+							</Box>
+						</Stack>
+					</Box>
+				))}
+			</Stack>
+		</Box>
+	),
+};
+
+/**
+ * An outlined badge carries its own surface, so it reads the same on a tinted
+ * panel as on a white one.
+ */
+export const OutlinedOnATintedSurface: Story = {
+	args: {
+		label: 'XQR482',
+		look: 'outlined',
+	},
+	render: (args) => (
+		<Box
+			alignItems="center"
+			backgroundColor="emphasisInactive"
+			borderRadius="md"
+			display="flex"
+			flexWrap="wrap"
+			gap="3"
+			padding="4"
+		>
+			{colours.map((colour) => (
+				<Badge key={colour} {...args} colour={colour} />
+			))}
+		</Box>
+	),
+};
+
+/**
+ * The least a badge holds: one character, at every size. The badge is never
+ * narrower than it is tall, so one character makes a square.
+ */
+export const OutlinedMinimalContent: Story = {
+	args: {
+		label: 'P',
+		look: 'outlined',
+	},
+	render: (args) => (
+		<Box alignItems="center" display="flex" gap="3">
+			{sizes.map((size) => (
+				<Badge key={size} {...args} size={size} />
 			))}
 		</Box>
 	),
@@ -205,7 +391,11 @@ const staysOnOneLine: Story['play'] = async ({ args, canvasElement, step }) => {
 	});
 };
 
-export const OutlinedLongCopyGerman: Story = {
+/**
+ * A long German label, free and then held to a narrow column. It stays on one
+ * line, and in the narrow column it ends in an ellipsis.
+ */
+export const OutlinedLongCopyInGerman: Story = {
 	tags: ['test'],
 	args: {
 		label: 'Hauptuntersuchung überfällig',
@@ -215,12 +405,32 @@ export const OutlinedLongCopyGerman: Story = {
 	play: staysOnOneLine,
 };
 
-export const OutlinedLongCopyJapanese: Story = {
-	...OutlinedLongCopyGerman,
+/** A long Japanese label, free and then held to a narrow column. */
+export const OutlinedLongCopyInJapanese: Story = {
+	...OutlinedLongCopyInGerman,
 	args: {
 		label: '自動車検査証の有効期間の満了する日',
 		look: 'outlined',
 	},
+};
+
+/**
+ * Arabic, set right to left: the label starts from the right, and in the
+ * narrow column the ellipsis falls at its left end.
+ */
+export const OutlinedRightToLeft: Story = {
+	...OutlinedLongCopyInGerman,
+	args: {
+		label: 'انتهت صلاحية تسجيل المركبة',
+		look: 'outlined',
+	},
+	decorators: [
+		(Story) => (
+			<div dir="rtl">
+				<Story />
+			</div>
+		),
+	],
 };
 
 interface LookSwitcherProps extends BadgeProps {
@@ -250,7 +460,11 @@ const LookSwitcher = ({ nextLookLabel, ...badgeProps }: LookSwitcherProps) => {
 
 type LookSwitcherStory = StoryObj<LookSwitcherProps>;
 
-const edges = ['x', 'y', 'width', 'height'] as const;
+/**
+ * What every look shares. Width is left out: an outlined badge keeps its full
+ * inline padding inside its border, so it is wider than a filled one.
+ */
+const edges = ['x', 'y', 'height'] as const;
 
 const boxOf = (element: HTMLElement) => {
 	const { x, y, width, height } = element.getBoundingClientRect();
@@ -361,7 +575,7 @@ export const ZeroLayoutShift: LookSwitcherStory = {
 
 		for (const [index, size] of sizes.entries()) {
 			await step(
-				`the ${size} badge keeps its box in every look`,
+				`the ${size} badge keeps its place and height in every look`,
 				async () => {
 					const before = boxOf(badges[index]);
 
