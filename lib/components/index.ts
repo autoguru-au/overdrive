@@ -100,7 +100,12 @@ export {
 	ThemeOverrideProvider,
 	ThemeOverrideDebugger,
 	ThemeAnalyser,
+	makeColorOverrideStyles,
 } from './OverdriveProvider';
+export {
+	OverdriveLiteProvider,
+	type OverdriveLiteProviderProps,
+} from './OverdriveLiteProvider';
 export { Pagination } from './Pagination';
 export { Portal } from './Portal';
 export { EPositionerAlignment, Positioner } from './Positioner';

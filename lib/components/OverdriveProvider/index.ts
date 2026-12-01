@@ -4,6 +4,7 @@ export {
 	useTheme,
 } from './OverdriveProvider';
 export type { ProviderProps } from './OverdriveProvider';
+export { makeColorOverrideStyles } from './useColorOverrides';
 
 export {
 	FallbackProvider as ThemeProvider,

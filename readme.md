@@ -72,6 +72,55 @@ You can also customise the theme colours using the provider props:
 </OverdriveProvider>
 ```
 
+## Lite provider
+
+`OverdriveLiteProvider` is a lighter `OverdriveProvider` for apps whose colours
+are fixed when they are built. It supplies the same contexts, theme class and
+markup, so components render identically under it, but it does not import the
+theme's token values or the colour library behind `colorOverrides`: theme
+colours come from the CSS variables the theme already ships. In a minimal app
+that saves about 9 kB of gzipped JavaScript on first load.
+
+```jsx
+import { OverdriveLiteProvider } from '@autoguru/overdrive/components/OverdriveLiteProvider';
+import { Button } from '@autoguru/overdrive/components/Button';
+
+<OverdriveLiteProvider>
+  <Button variant="primary">Hello World</Button>
+</OverdriveLiteProvider>;
+```
+
+- Use it when the app has no brand colours, or knows them when it is built. Keep
+  `OverdriveProvider` when brand colours arrive at runtime, for example per
+  tenant from an API.
+- It takes the same `theme`, `breakpoints`, `locale`, `portalMountPoint` and
+  `noBodyLevelTheming` props. In place of `colorOverrides` it takes
+  `colorOverrideStyles`, the output of `makeColorOverrideStyles`.
+- Run `makeColorOverrideStyles` at build time or on the server, not in the
+  browser, or the colour library comes back. In a vanilla-extract `.css.ts`
+  file, import it from `@autoguru/overdrive/themes/colorOverrides`: a style file
+  pulls in the CSS of everything it imports, and through the main entry that is
+  every component.
+
+  ```ts
+  // brand.css.ts
+  import { makeColorOverrideStyles } from '@autoguru/overdrive/themes/colorOverrides';
+
+  export const brandStyles = makeColorOverrideStyles({
+    primaryBackground: '#6d39a8',
+  });
+  ```
+
+  ```jsx
+  <OverdriveLiteProvider colorOverrideStyles={brandStyles}>
+  ```
+
+- The saving needs your bundler to leave the full provider out. Vite and Rollup
+  do so from the main entry; elsewhere, import from deep paths such as
+  `components/OverdriveLiteProvider`. Importing `OverdriveProvider` or
+  `ThemeOverrideDebugger` anywhere in the app brings the colour code back, and
+  importing a theme's index brings back its token values.
+
 ## Precompiled CSS entry
 
 `@autoguru/overdrive` ships vanilla-extract style files that compile in your

@@ -1,6 +1,6 @@
 import { RefObject, useLayoutEffect, useRef, useState } from 'react';
 
-import { useTheme } from '../../components/OverdriveProvider';
+import { useTheme } from '../../components/OverdriveProvider/OverdriveContext';
 import type { ThemeTokens as Tokens } from '../../themes';
 import { overdriveTokens } from '../../themes/theme.css';
 import { getThemeTokenValue } from '../../utils/css';

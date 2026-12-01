@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 
-import { useRuntimeTokens } from '../../components/OverdriveProvider';
+import { useRuntimeTokens } from '../../components/OverdriveProvider/OverdriveContext';
 import type { BreakPoints } from '../../themes';
 import { isBrowser } from '../../utils';
 
