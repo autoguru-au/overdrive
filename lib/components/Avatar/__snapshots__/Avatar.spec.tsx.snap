@@ -7,14 +7,14 @@ exports[`<Avatar /> > should match the snapshot 1`] = `
 >
   <span
     aria-label="Jordan Lee"
-    class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  Avatar_root__1yv8qi90 Avatar_bareSize_md__1yv8qi92"
+    class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  Avatar_root__1yv8qi90 Avatar_bareSize_medium__1yv8qi92"
     data-image-state="loading"
     data-od-component="avatar"
     data-testid="avatar"
     role="img"
   >
     <span
-      class="Avatar_frame__1yv8qi97 Avatar_frame_size_md__1yv8qi99 Avatar_frame_shape_circle__1yv8qi9b"
+      class="Avatar_frame__1yv8qi97 Avatar_frame_size_medium__1yv8qi99 Avatar_frame_shape_circle__1yv8qi9b"
     >
       <span
         class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_h3_mobile__onxwjuku sprinkles_lineHeight_h3_mobile__onxwjuiy sprinkles_color_secondary__onxwju8k sprinkles_fontWeight_bold__onxwjueb Avatar_initials__1yv8qi9e"

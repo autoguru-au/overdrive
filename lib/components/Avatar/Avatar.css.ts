@@ -8,19 +8,19 @@ globalLayer(LAYER_ORDER);
 
 /**
  * The DS-2026 Avatar boxes are 24, 48 and 72 pixels. The space scale has no
- * step of 72, so `lg` is the sum of two steps it does have, not a literal.
+ * step of 72, so `large` is the sum of two steps it does have, not a literal.
  */
 const BOX_SIZE = {
-	sm: vars.space['6'],
-	md: vars.space['9'],
-	lg: `calc(${vars.space['9']} + ${vars.space['6']})`,
+	small: vars.space['6'],
+	medium: vars.space['9'],
+	large: `calc(${vars.space['9']} + ${vars.space['6']})`,
 };
 
 /** The clear space a `padded` avatar keeps on each side: 8, 12 and 16 pixels. */
 const PADDING = {
-	sm: vars.space['2'],
-	md: vars.space['3'],
-	lg: vars.space['4'],
+	small: vars.space['2'],
+	medium: vars.space['3'],
+	large: vars.space['4'],
 };
 
 /**
@@ -90,27 +90,27 @@ export const frame = recipe({
 
 	variants: {
 		size: {
-			sm: {
+			small: {
 				'@layer': {
 					[cssLayerComponent]: {
-						blockSize: BOX_SIZE.sm,
-						inlineSize: BOX_SIZE.sm,
+						blockSize: BOX_SIZE.small,
+						inlineSize: BOX_SIZE.small,
 					},
 				},
 			},
-			md: {
+			medium: {
 				'@layer': {
 					[cssLayerComponent]: {
-						blockSize: BOX_SIZE.md,
-						inlineSize: BOX_SIZE.md,
+						blockSize: BOX_SIZE.medium,
+						inlineSize: BOX_SIZE.medium,
 					},
 				},
 			},
-			lg: {
+			large: {
 				'@layer': {
 					[cssLayerComponent]: {
-						blockSize: BOX_SIZE.lg,
-						inlineSize: BOX_SIZE.lg,
+						blockSize: BOX_SIZE.large,
+						inlineSize: BOX_SIZE.large,
 					},
 				},
 			},
@@ -136,7 +136,7 @@ export const frame = recipe({
 
 	compoundVariants: [
 		{
-			variants: { shape: 'square', size: 'sm' },
+			variants: { shape: 'square', size: 'small' },
 			style: {
 				'@layer': {
 					[cssLayerComponent]: {
@@ -148,7 +148,7 @@ export const frame = recipe({
 	],
 
 	defaultVariants: {
-		size: 'md',
+		size: 'medium',
 		shape: 'circle',
 	},
 });
@@ -189,7 +189,7 @@ export const icon = recipe({
 
 	variants: {
 		size: {
-			sm: {
+			small: {
 				'@layer': {
 					[cssLayerComponent]: {
 						blockSize: vars.icon.size.small,
@@ -197,7 +197,7 @@ export const icon = recipe({
 					},
 				},
 			},
-			md: {
+			medium: {
 				'@layer': {
 					[cssLayerComponent]: {
 						blockSize: vars.icon.size.large,
@@ -205,7 +205,7 @@ export const icon = recipe({
 					},
 				},
 			},
-			lg: {
+			large: {
 				'@layer': {
 					[cssLayerComponent]: {
 						blockSize: vars.space['8'],
@@ -217,7 +217,7 @@ export const icon = recipe({
 	},
 
 	defaultVariants: {
-		size: 'md',
+		size: 'medium',
 	},
 });
 

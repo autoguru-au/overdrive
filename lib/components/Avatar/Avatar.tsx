@@ -15,22 +15,22 @@ import type { AvatarVariants } from './Avatar.css';
  * What an avatar can show, richest first: a profile image, initials, or an
  * icon.
  */
-export type AvatarType = 'profilePic' | 'initial' | 'icon';
+export type AvatarType = 'profilePic' | 'initials' | 'icon';
 
 type AvatarSize = NonNullable<AvatarVariants['size']>;
 
 export interface AvatarProps extends TestIdProp {
 	/**
 	 * The richest content the avatar may show. An avatar falls back from
-	 * `profilePic` to `initial` to `icon` whenever the richer content is
+	 * `profilePic` to `initials` to `icon` whenever the richer content is
 	 * missing or the image fails to load, so the default suits most uses. Set
-	 * `initial` or `icon` to skip the richer content even when it is supplied.
+	 * `initials` or `icon` to skip the richer content even when it is supplied.
 	 * @default 'profilePic'
 	 */
 	type?: AvatarType;
 	/**
 	 * The size of the avatar: a square of 24, 48 or 72 pixels.
-	 * @default 'md'
+	 * @default 'medium'
 	 */
 	size?: AvatarVariants['size'];
 	/**
@@ -144,9 +144,9 @@ const useImageStatus = (src: string | undefined) => {
 };
 
 const initialsSize: Record<AvatarSize, TextProps['size']> = {
-	sm: 'p3',
-	md: 'h3',
-	lg: 'h2',
+	small: 'p3',
+	medium: 'h3',
+	large: 'h2',
 };
 
 /**
@@ -159,7 +159,7 @@ const initialsSize: Record<AvatarSize, TextProps['size']> = {
  */
 export const Avatar = ({
 	type = 'profilePic',
-	size = 'md',
+	size = 'medium',
 	shape = 'circle',
 	padded = false,
 	initials,

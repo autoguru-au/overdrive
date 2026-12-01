@@ -231,13 +231,13 @@ describe('<Avatar />', () => {
 	});
 
 	describe('type', () => {
-		it('should skip the image when the type is initial', () => {
+		it('should skip the image when the type is initials', () => {
 			render(
 				<Avatar
 					initials={INITIALS}
 					src={SRC}
 					testId="avatar"
-					type="initial"
+					type="initials"
 				/>,
 			);
 
@@ -262,13 +262,13 @@ describe('<Avatar />', () => {
 			expect(screen.getByTestId('test-icon')).toBeInTheDocument();
 		});
 
-		it('should show the icon when the type is initial and there are no initials', () => {
+		it('should show the icon when the type is initials and there are no initials', () => {
 			render(
 				<Avatar
 					icon={TestIcon}
 					src={SRC}
 					testId="avatar"
-					type="initial"
+					type="initials"
 				/>,
 			);
 

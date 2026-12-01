@@ -25,7 +25,7 @@ Give the avatar what you have and it shows the richest thing it can:
 | \`initials\` | The initials |
 | neither | The \`icon\`, which is a person unless you pass another |
 
-\`type\` caps that. \`type="initial"\` never shows the image and \`type="icon"\`
+\`type\` caps that. \`type="initials"\` never shows the image and \`type="icon"\`
 shows only the icon, whatever else is passed. Leave it out unless you need to
 hold an avatar back.
 
@@ -41,9 +41,9 @@ single full-width character. Anything wider than the frame is clipped.
 
 | \`size\` | Frame | \`padded\` adds |
 | --- | --- | --- |
-| \`sm\` | 24 | 8 on each side |
-| \`md\` *(default)* | 48 | 12 on each side |
-| \`lg\` | 72 | 16 on each side |
+| \`small\` | 24 | 8 on each side |
+| \`medium\` *(default)* | 48 | 12 on each side |
+| \`large\` | 72 | 16 on each side |
 
 \`shape="circle"\` is for people. \`shape="square"\` is for organisations and
 items, and is meant to serve as the DS-2026 Thumbnail.
@@ -70,12 +70,12 @@ An avatar is not interactive. To make one a link or a button, wrap it in that
 element and name the element.
 `;
 
-const SIZES = ['sm', 'md', 'lg'] as const;
+const SIZES = ['small', 'medium', 'large'] as const;
 const SHAPES = ['circle', 'square'] as const;
-const FRAME_SIZE = { sm: 24, md: 48, lg: 72 };
-const PADDING = { sm: 8, md: 12, lg: 16 };
-const ICON_SIZE = { sm: 16, md: 32, lg: 40 };
-const INITIALS_SIZE = { sm: 12, md: 24, lg: 32 };
+const FRAME_SIZE = { small: 24, medium: 48, large: 72 };
+const PADDING = { small: 8, medium: 12, large: 16 };
+const ICON_SIZE = { small: 16, medium: 32, large: 40 };
+const INITIALS_SIZE = { small: 12, medium: 24, large: 32 };
 const IMAGE_STATE = 'data-image-state';
 const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 
@@ -132,7 +132,7 @@ const meta = {
 	argTypes: {
 		type: {
 			control: 'select',
-			options: ['profilePic', 'initial', 'icon'],
+			options: ['profilePic', 'initials', 'icon'],
 		},
 		size: { control: 'inline-radio', options: SIZES },
 		shape: { control: 'inline-radio', options: SHAPES },
@@ -216,7 +216,7 @@ export const Types: Story = {
 	render: (args) => (
 		<FlexInline gap="4" justify="center">
 			<Avatar {...args} type="profilePic" />
-			<Avatar {...args} type="initial" />
+			<Avatar {...args} type="initials" />
 			<Avatar {...args} type="icon" />
 		</FlexInline>
 	),
@@ -224,13 +224,13 @@ export const Types: Story = {
 };
 
 /**
- * `sm`, `md` and `lg`. The initials and the icon step up with the frame.
+ * `small`, `medium` and `large`. The initials and the icon step up with the frame.
  */
 export const Sizes: Story = {
 	args: { src: PORTRAIT },
 	render: (args) => (
 		<Stack space="4">
-			{(['profilePic', 'initial', 'icon'] as const).map((type) => (
+			{(['profilePic', 'initials', 'icon'] as const).map((type) => (
 				<FlexInline key={type} gap="4" justify="center">
 					{SIZES.map((size) => (
 						<Avatar key={size} {...args} size={size} type={type} />
@@ -295,7 +295,7 @@ export const Sizes: Story = {
 
 /**
  * A circle for people and a square for organisations and items. The corners of
- * a square `sm` avatar are tighter than those of the two larger sizes.
+ * a square `small` avatar are tighter than those of the two larger sizes.
  */
 export const Shapes: Story = {
 	args: { src: PORTRAIT },
@@ -309,7 +309,7 @@ export const Shapes: Story = {
 							{...args}
 							shape={shape}
 							size={size}
-							type="initial"
+							type="initials"
 						/>
 					))}
 					{SIZES.map((size) => (
@@ -348,24 +348,27 @@ export const Shapes: Story = {
 			}
 		});
 
-		await step('gives a square small corners, tighter at sm', async () => {
-			const squares = ofShape('square');
-			const [sm, md, lg] = SIZES.map((_size, index) =>
-				corner(squares[index]),
-			);
-
-			for (const avatar of squares) {
-				await expect(corner(avatar)).toBeLessThan(
-					sizeOf(avatar).width / 2,
+		await step(
+			'gives a square small corners, tighter at small',
+			async () => {
+				const squares = ofShape('square');
+				const [small, medium, large] = SIZES.map((_size, index) =>
+					corner(squares[index]),
 				);
-			}
 
-			await expect(sm).toBeLessThanOrEqual(md);
-			await expect(md).toBe(lg);
-			// A theme may square every corner off. Where it rounds
-			// them, sm is the tighter.
-			await expect(sm === md).toBe(md === 0);
-		});
+				for (const avatar of squares) {
+					await expect(corner(avatar)).toBeLessThan(
+						sizeOf(avatar).width / 2,
+					);
+				}
+
+				await expect(small).toBeLessThanOrEqual(medium);
+				await expect(medium).toBe(large);
+				// A theme may square every corner off. Where it rounds
+				// them, small is the tighter.
+				await expect(small === medium).toBe(medium === 0);
+			},
+		);
 	},
 };
 
@@ -537,7 +540,7 @@ export const Decorative: StoryObj<DecorativeArgs> = {
 	args: {
 		label: undefined,
 		name: 'Jordan Lee',
-		size: 'sm',
+		size: 'small',
 	},
 	render: ({ name, ...args }) => (
 		<FlexInline gap="2" justify="center">
@@ -781,9 +784,9 @@ const ImageSwitcher = ({
 				<Text>{caption}</Text>
 			</Box>
 			<Box display="flex" gap="2">
-				<Avatar {...avatar} padded size="sm" />
-				<Avatar {...avatar} size="md" />
-				<Avatar {...avatar} size="lg" />
+				<Avatar {...avatar} padded size="small" />
+				<Avatar {...avatar} size="medium" />
+				<Avatar {...avatar} size="large" />
 			</Box>
 			<FlexInline gap="2">
 				{buttons.map(([label, onClick]) => (
@@ -860,13 +863,13 @@ export const ZeroLayoutShift: StoryObj<ZeroLayoutShiftArgs> = {
 		});
 
 		await step('is not stretched by the row it sits in', async () => {
-			const [sm, md, lg] = avatars.slice(-SIZES.length);
+			const [small, medium, large] = avatars.slice(-SIZES.length);
 
-			await expect(sizeOf(sm)).toEqual(
-				square(FRAME_SIZE.sm + 2 * PADDING.sm),
+			await expect(sizeOf(small)).toEqual(
+				square(FRAME_SIZE.small + 2 * PADDING.small),
 			);
-			await expect(sizeOf(md)).toEqual(square(FRAME_SIZE.md));
-			await expect(sizeOf(lg)).toEqual(square(FRAME_SIZE.lg));
+			await expect(sizeOf(medium)).toEqual(square(FRAME_SIZE.medium));
+			await expect(sizeOf(large)).toEqual(square(FRAME_SIZE.large));
 		});
 
 		await step('holds every box while the image loads', async () => {
