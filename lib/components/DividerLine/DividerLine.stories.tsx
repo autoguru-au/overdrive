@@ -372,10 +372,12 @@ export const InteractionTest: Story = {
 			async () => {
 				for (const element of [divider, bareDivider]) {
 					await expect(element).not.toHaveAttribute('role');
-					await expect(
-						within(element).queryAllByRole('separator'),
-					).toHaveLength(0);
 				}
+				// Queried from the canvas so the divider roots count too: an
+				// `<hr>` root would take the implicit separator role.
+				await expect(canvas.queryAllByRole('separator')).toHaveLength(
+					0,
+				);
 			},
 		);
 
