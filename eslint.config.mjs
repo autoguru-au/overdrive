@@ -59,7 +59,7 @@ export default [
 	// (Wave-3 folded repoints for Button/CheckBox/Radio/Switch/StarRating/
 	// Tabs/Pagination/TextLink/ProgressSpinner/AutoSuggest/DropDown/
 	// CheckableBase/InputBase/Alert are still pending) — flipping to `error`
-	// today would fail `yarn lint` on dozens of legitimate, already-tracked,
+	// today would fail `bun run lint` on dozens of legitimate, already-tracked,
 	// not-yet-migrated sites that are NOT documented retentions. Flip to
 	// `error` once the Track C per-component burn-down table in
 	// docs/ds2026-plan/track-c.md shows zero pending batches.
