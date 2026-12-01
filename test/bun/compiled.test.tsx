@@ -1,7 +1,7 @@
 /**
  * Proves the precompiled entry works in a bundler and test runner with no
  * vanilla-extract plugin. Run with `bun test ./test/bun` after
- * `yarn build:compiled` (Bun has no vanilla-extract plugin, which is the point).
+ * `bun run build:compiled` (Bun has no vanilla-extract plugin, which is the point).
  */
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
