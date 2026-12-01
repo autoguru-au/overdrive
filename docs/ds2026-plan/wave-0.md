@@ -19,7 +19,7 @@
 
 **Release-independence note (coupling check).** All three packages publish under the single `@autoguru/overdrive` npm package (master §2.1) — a "release" is independent only if its changeset reaches `publish.yml` on its own. Do **not** open/merge W0-P2's PR to `main` until W0-P1's **Version Packages PR has been merged and published**, not merely W0-P1's feature PR landing on `main`. Otherwise a second changeset queued behind an unmerged Version Packages PR silently collapses into the same npm minor (master Appendix A step 5: "multiple minor changesets merged before the Version Packages PR is merged collapse into one minor bump"), which would make W0-P1 impossible to post-publish-verify in the MFE in isolation. This precondition is repeated in W0-P2's own release section below.
 
-**Independence guarantee.** Each Wave-0 package that ships (W0-P1, W0-P2) publishes as its own minor version and is MFE-verifiable in isolation — pre-publish via the local-link build (`yarn overdrive:local`) and post-publish via a throwaway version bump — via the "Post-release MFE verification" procedure in each package's section below.
+**Independence guarantee.** Each Wave-0 package that ships (W0-P1, W0-P2) publishes as its own minor version and is MFE-verifiable in isolation — pre-publish via the local-link build (`bun run overdrive:local`) and post-publish via a throwaway version bump — via the "Post-release MFE verification" procedure in each package's section below.
 
 **Headline finding that shapes this wave (see § Deviations item D1).** An in-memory 3-way merge of the two feature branches — `git merge-tree --write-tree HEAD AG-19972-typography` (merge base `d429dfc5` = current `main`) — returns **exit 0 with no conflict markers**. The two branches touch **disjoint regions** of both shared files, so there is **no textual git conflict**. The master's W0-P2 phrasing ("which hunks conflict and how to resolve each") does not match reality: the real reconciliation work is (a) **snapshot re-generation** (Vanilla-Extract `__hash` churn, because both branches change the emitted CSS) and (b) **behavioural verification of a default-prop refactor** in `Text.tsx`/`Heading.tsx` that the typography branch introduces. Both are handled explicitly in W0-P2 below.
 
@@ -122,7 +122,7 @@ Acceptable alternative if the Builder prefers not to add a public-module export:
 
 > **⚠️ VISUAL BLAST-RADIUS WARNING — CONSCIOUS SIGN-OFF REQUIRED.** Landing AG-19959 changes the legacy ramp **HEX VALUES** (grey/green/blue/yellow/red 100–900 move to the 2026 palette). This **WILL shift rendering across the MFE's 297 `vars.colours.gamut.*` references — plus every component that resolves through those ramps — on the monorepo's next overdrive version bump.** This is an intended, Tima-owned OU-3 decision that predates the additive rule (which binds from Wave 1 onward), but it is the single largest intentional visual change in the whole plan and must not ship as an aside.
 >
-> **Done-criterion: "Confirm with Tima before merging W0-P1."** Record the sign-off in the PR description. Recommend pairing the merge with an MFE smoke-check of high-traffic screens via `yarn overdrive:local` (`.scripts/copy-overdrive.js`) before the monorepo bumps overdrive.
+> **Done-criterion: "Confirm with Tima before merging W0-P1."** Record the sign-off in the PR description. Recommend pairing the merge with an MFE smoke-check of high-traffic screens via `bun run overdrive:local` (`.scripts/copy-overdrive.js`) before the monorepo bumps overdrive.
 
 ### Done-criteria
 
@@ -130,7 +130,7 @@ Acceptable alternative if the Builder prefers not to add a public-module export:
 - Guard spec passes (`black900` === `gray900` token value).
 - `.changeset/ds-2026-colour-ramps.md` deprecation wording matches real behaviour; type **minor**.
 - The two named MFE files (`apps/fcp-booking/.../supplier-list/Badge.tsx:16`, `packages/supported-browser-boundary/.../SupportedBrowsersBoundary.tsx:64`) would still type-check against the alias (Reviewer confirms `black900` is a valid `backgroundColour` value).
-- `yarn lint` clean; `yarn test run` green (ramp-story visual diffs acknowledged as intended); `yarn test:a11y` pass.
+- `bun run lint` clean; `bun run test run` green (ramp-story visual diffs acknowledged as intended); `bun run test:a11y` pass.
 - PR carries Tima's explicit sign-off note.
 
 ### Rollback note
@@ -169,8 +169,8 @@ TASK — three edits only (the colour branch is already built):
 
 CONTEXT — do NOT re-fetch Figma; the ramp values are already committed. buildColourGamut (lib/themes/makeTheme.ts:51) flattens gray.900 -> gray900, so tokens.colours.gamut.gray900 is a valid flat key.
 
-Then run gates yourself: `yarn lint`; `yarn test run Box`; `yarn test run Slider`; `yarn test run OptionGrid`; `yarn test run DateTimeField`; `yarn test run Table`; `yarn test:a11y`.
-The colour branch's black->gray css.ts repoints (DateTimeField/OptionGrid/Slider/Table) may churn those components' snapshots. Follow the stripped-__hash procedure from master §4.0.1: `git diff -- '**/__snapshots__/**' | sed -E 's/__[a-z0-9]{6,7}[0-9]?//g'` — if empty, run `yarn test run <Comp> -u` and note "hash-only churn"; if it shows real declaration changes, STOP and report (colour repoint changes those pixels — expected but must be confirmed intended).
+Then run gates yourself: `bun run lint`; `bun run test run Box`; `bun run test run Slider`; `bun run test run OptionGrid`; `bun run test run DateTimeField`; `bun run test run Table`; `bun run test:a11y`.
+The colour branch's black->gray css.ts repoints (DateTimeField/OptionGrid/Slider/Table) may churn those components' snapshots. Follow the stripped-__hash procedure from master §4.0.1: `git diff -- '**/__snapshots__/**' | sed -E 's/__[a-z0-9]{6,7}[0-9]?//g'` — if empty, run `bun run test run <Comp> -u` and note "hash-only churn"; if it shows real declaration changes, STOP and report (colour repoint changes those pixels — expected but must be confirmed intended).
 Report what you changed, gate results, and the snapshot triage outcome. Do NOT merge; note that Tima sign-off is required first.
 ```
 
@@ -192,33 +192,33 @@ FAIL the review if 1, 2, 3, 5, or 6 is violated.
 **VERIFY — `sonnet`**
 ```
 You are the Verify agent for W0-P1. On branch feature/AG-19959-overdrive-colour run and report objective results (do not fix):
-  yarn lint
-  yarn test run Box
-  yarn test run Slider
-  yarn test run OptionGrid
-  yarn test run DateTimeField
-  yarn test run Table
-  yarn test run sprinkles
-  yarn test:a11y
+  bun run lint
+  bun run test run Box
+  bun run test run Slider
+  bun run test run OptionGrid
+  bun run test run DateTimeField
+  bun run test run Table
+  bun run test run sprinkles
+  bun run test:a11y
 Interpret snapshot failures with the stripped-__hash procedure from master §4.0.1 and state, per component, whether churn is style-identical (hash-only) or a real declaration change. Confirm the R12 guard spec (black900 === gray900) passes. Confirm the CI Chromatic (visual_test) status once the PR is open — expect INTENDED diffs on ramp/palette/theme stories (these are reviewed, NOT auto-accepted; the branch is NOT main so autoAcceptChanges does not apply). Report PASS/FAIL per gate. Do NOT run `-u`. Do NOT start a dev server.
 ```
 
 ### Gates & release
 
 Commands + expected outcomes:
-- `yarn lint` → **clean** (eslint + tsc).
-- `yarn test run <Box|Slider|OptionGrid|DateTimeField|Table|sprinkles>` → **green**. Snapshot churn on the 4 repointed components is expected; triage with the stripped-`__hash` procedure. The new `sprinkles` guard spec passes.
-- `yarn test:a11y` → **pass**.
+- `bun run lint` → **clean** (eslint + tsc).
+- `bun run test run <Box|Slider|OptionGrid|DateTimeField|Table|sprinkles>` → **green**. Snapshot churn on the 4 repointed components is expected; triage with the stripped-`__hash` procedure. The new `sprinkles` guard spec passes.
+- `bun run test:a11y` → **pass**.
 - **Chromatic (CI `visual_test`):** **intended diffs** on ramp/palette/theme/contrast-guide stories (the 2026 ramp change). **Reviewed and accepted deliberately — NOT auto-accepted.** Branch ≠ `main`, so `autoAcceptChanges:'main'` does not fire; `exitZeroOnChanges` keeps CI green while a human reviews.
 - **Changeset:** type **minor**; summary equivalent to *"Adopt DS-2026 colour ramps + 2026 contrast guide; retain `black900` as a deprecated alias of `gray900`."* (align the existing file's wording per step 4).
 
-Release walk-through (master Appendix A): merge PR → `main` (only after Tima sign-off) → `release.yml` opens/updates the **"Version Packages" PR** (bumps `4.59.0`→`4.60.0` if first this cycle) → merge Version Packages PR → `publish.yml` runs `yarn changeset publish` → npm (OIDC) + git tag + GitHub release + Storybook to Pages. The minor does **not** auto-flow to MFEs (single `bun.lock`, manual bump); apps pick it up on the next monorepo-wide overdrive bump. **Merge and publish this Version Packages PR before opening W0-P2's PR** (see wave overview "Release-independence note") so W0-P1 ships as its own minor.
+Release walk-through (master Appendix A): merge PR → `main` (only after Tima sign-off) → `release.yml` opens/updates the **"Version Packages" PR** (bumps `4.59.0`→`4.60.0` if first this cycle) → merge Version Packages PR → `publish.yml` runs `bun run changeset publish` → npm (OIDC) + git tag + GitHub release + Storybook to Pages. The minor does **not** auto-flow to MFEs (single `bun.lock`, manual bump); apps pick it up on the next monorepo-wide overdrive bump. **Merge and publish this Version Packages PR before opening W0-P2's PR** (see wave overview "Release-independence note") so W0-P1 ships as its own minor.
 
 ### Post-release MFE verification
 
 **Pre-publish smoke (before merging the Version Packages PR).** Repo: `/Users/timamehro/grit/github.com/autoguru/mfe`.
-1. In `overdrive`, on `feature/AG-19959-overdrive-colour`: `yarn build` — must exit 0 (this is also what `overdrive:local` invokes under the hood).
-2. In `mfe`, on a scratch branch: `yarn overdrive:local` — runs `node .scripts/copy-overdrive.js`, which shells `yarn build` inside the overdrive checkout and copies `overdrive/dist` + `package.json` into `mfe/node_modules/@autoguru/overdrive/dist`.
+1. In `overdrive`, on `feature/AG-19959-overdrive-colour`: `bun run build` — must exit 0 (this is also what `overdrive:local` invokes under the hood).
+2. In `mfe`, on a scratch branch: `bun run overdrive:local` — runs `node .scripts/copy-overdrive.js`, which shells `bun run build` inside the overdrive checkout and copies `overdrive/dist` + `package.json` into `mfe/node_modules/@autoguru/overdrive/dist`.
 3. Check:
    - `apps/fcp-booking/src/features/fcp-booking-draft-supplier/components/supplier-list/Badge.tsx:16` and `packages/supported-browser-boundary/SupportedBrowsersBoundary/SupportedBrowsersBoundary.tsx:64` still compile (`turbo run lint:mfe --filter=@autoguru/fcp-booking --filter=@autoguru/supported-browser-boundary`) and render `black900` as the same colour as `gray900`.
    - **REVIEWED visual pass on high-traffic screens for the intended 2026 ramp shift** — this is the one intentional visual change in Wave 0 (the "⚠️ VISUAL BLAST-RADIUS WARNING" above). This visual pass is evidence *for* that same "Confirm with Tima before merging W0-P1" done-criterion, not a separate approval.
@@ -277,9 +277,9 @@ Preconditions: W0-P1 merged to `main`. Choose **rebase** (keeps the single-commi
 2. Create a safety copy of the branch pointer: `git branch AG-19972-typography-prerebase-backup`.
 3. `git rebase main`. **Expect it to apply cleanly** (the merge-tree proved no conflict). If — contrary to the verification — a conflict surfaces in `base/tokens.ts` or `theme.css.ts`, resolve by **keeping both sides**: W0-P1's black-ramp removal + `content.*` repoint AND AG-19972's `typography.size.{h1..p4}` additions (they never overlap; a conflict would only be spurious context). Never drop the colour branch's ramp/contrast work and never drop the typography additions.
 4. Build the suite and reconcile snapshots (they were baked on old `main`):
-   - `yarn test run` (full) → capture failures.
+   - `bun run test run` (full) → capture failures.
    - `git diff -- '**/__snapshots__/**' | sed -E 's/__[a-z0-9]{6,7}[0-9]?//g' > /private/tmp/claude-501/.../scratchpad/stripped.diff` (or any scratch path).
-   - If `stripped.diff` has no meaningful `+/-` declaration lines → churn is hash-only → `yarn test run <Scope> -u` to regenerate; note "hash-only churn from colour+typography contract vars" in the PR.
+   - If `stripped.diff` has no meaningful `+/-` declaration lines → churn is hash-only → `bun run test run <Scope> -u` to regenerate; note "hash-only churn from colour+typography contract vars" in the PR.
    - If `stripped.diff` shows a real declaration change on any component → it must be explained by the intended default refactor (task 2) on Text/Heading-derived output only; anything else → STOP and report.
 5. Confirm `lib/index.ts` / `lib/styles/index.ts` export `TEXT_STYLES`, `NamedTextStyle`, `namedTextStyleMap` (they do on the branch — verify they survived the rebase).
 6. Force-push the rebased branch (`git push --force-with-lease`). Keep the changeset `.changeset/design-system-2026-typography.md` (type **minor**).
@@ -292,7 +292,7 @@ Preconditions: W0-P1 merged to `main`. Choose **rebase** (keeps the single-commi
 - `<Text>` (no props) renders size 4 / normal; `<Heading>` (no weight) renders **bold** — proven byte-identical to pre-refactor (Reviewer + snapshot).
 - All snapshot churn is either hash-only or the intended, listed default-refactor parity; base-theme Chromatic zero-diff.
 - New `TEXT_STYLES` / `NamedTextStyle` / `namedTextStyleMap` exported publicly.
-- `yarn lint` clean; `yarn test run` green; `yarn test:a11y` pass.
+- `bun run lint` clean; `bun run test run` green; `bun run test:a11y` pass.
 
 ### Rollback note
 
@@ -315,16 +315,16 @@ GIT MECHANICS:
 1. git fetch; git checkout AG-19972-typography; git branch AG-19972-typography-prerebase-backup.
 2. git rebase main. It WILL apply cleanly — verified via `git merge-tree --write-tree HEAD AG-19972-typography` = exit 0, no conflict markers. The two branches touch DISJOINT regions: W0-P1 changed base/tokens.ts lines ~49-56 (content.info/danger/success) and removed the black block in theme.css.ts (~lines 7-17); AG-19972 ADDS typography.size.{h1..p4} to base/tokens.ts (~lines 238-278) and theme.css.ts (~lines 316-355). If a conflict spuriously appears, KEEP BOTH SIDES (colour ramp/contrast work AND the typography additions) — never drop either.
 3. The 43 committed __snapshots__ were baked on OLD main (pre-colour). After rebase they will mismatch because both branches renumber Vanilla-Extract __hash suffixes. Reconcile:
-   - yarn test run  (full suite) to capture failures.
+   - bun run test run  (full suite) to capture failures.
    - git diff -- '**/__snapshots__/**' | sed -E 's/__[a-z0-9]{6,7}[0-9]?//g' > /tmp/stripped.diff
-   - If stripped.diff has no real declaration +/- lines -> hash-only churn -> yarn test run <Scope> -u to regenerate; note "hash-only churn (colour + typography contract vars)" in the PR.
+   - If stripped.diff has no real declaration +/- lines -> hash-only churn -> bun run test run <Scope> -u to regenerate; note "hash-only churn (colour + typography contract vars)" in the PR.
    - If stripped.diff shows a REAL declaration change on any component, it must be explained ONLY by the intended Text/Heading default refactor being render-identical. Anything else -> STOP and report.
 4. Confirm lib/index.ts and lib/styles/index.ts still export TEXT_STYLES, NamedTextStyle, namedTextStyleMap.
 5. git push --force-with-lease. Keep .changeset/design-system-2026-typography.md (type minor).
 
 VERIFY THE DEFAULT REFACTOR (do not skip): read lib/styles/typography.ts — `typography()` applies fallback `text = namedStyle?.size ?? size ?? DEFAULT_TEXT_SIZE` and `fontWeight = weight ?? (strong ? 'bold' : namedStyle?.weight ?? DEFAULT_TEXT_WEIGHT)`; `textStyles()` sets `weight = isHeadingTag(as) ? 'bold' : undefined`. Confirm Heading.tsx routes through textStyles with `as` so headings stay bold, and Text with no size/weight stays 4/normal.
 
-Then run: `yarn lint`; `yarn test run` (full); `yarn test:a11y`. Report what changed, gate results, snapshot triage per component, and the default-parity proof.
+Then run: `bun run lint`; `bun run test run` (full); `bun run test:a11y`. Report what changed, gate results, snapshot triage per component, and the default-parity proof.
 ```
 
 **REVIEWER — `opus`**
@@ -344,17 +344,17 @@ FAIL if 1, 2, 3, or 6 is violated. Base-theme Chromatic must be zero-diff (this 
 **VERIFY — `sonnet`**
 ```
 You are the Verify agent for W0-P2. On the rebased branch AG-19972-typography run and report objective results (do not fix):
-  yarn lint
-  yarn test run           (full unit + storybook)
-  yarn test:a11y
+  bun run lint
+  bun run test run           (full unit + storybook)
+  bun run test:a11y
 Interpret snapshot failures with the stripped-__hash procedure (master §4.0.1): `git diff -- '**/__snapshots__/**' | sed -E 's/__[a-z0-9]{6,7}[0-9]?//g'` — state whether the churn across the ~43 affected components is style-identical (hash-only) or contains real declaration changes, and list any real ones. Confirm base-theme Chromatic (visual_test) is ZERO-diff once the PR is open (additive package). Report PASS/FAIL per gate. Do NOT run `-u`. Do NOT start a dev server.
 ```
 
 ### Gates & release
 
-- `yarn lint` → clean.
-- `yarn test run` (full) → green after snapshot reconciliation (hash-only churn + intended default parity).
-- `yarn test:a11y` → pass.
+- `bun run lint` → clean.
+- `bun run test run` (full) → green after snapshot reconciliation (hash-only churn + intended default parity).
+- `bun run test:a11y` → pass.
 - **Chromatic:** **base-theme zero-diff** (additive; opt-in named styles have no existing consumer). New typography stories establish new baselines only.
 - **Changeset:** keep `.changeset/design-system-2026-typography.md`, type **minor**, summary *"Add opt-in named text styles (h1–h4, p1–p4)."* (the on-branch wording already matches).
 
@@ -363,8 +363,8 @@ Release walk-through (master Appendix A): **precondition — W0-P1's Version Pac
 ### Post-release MFE verification
 
 **Pre-publish smoke (before merging the Version Packages PR).** Repo: `/Users/timamehro/grit/github.com/autoguru/mfe`.
-1. On the rebased `AG-19972-typography` branch: `yarn build` in `overdrive`.
-2. In `mfe`, on a scratch branch: `yarn overdrive:local` (`.scripts/copy-overdrive.js` builds `overdrive` and copies `dist` + `package.json` into `mfe/node_modules/@autoguru/overdrive`).
+1. On the rebased `AG-19972-typography` branch: `bun run build` in `overdrive`.
+2. In `mfe`, on a scratch branch: `bun run overdrive:local` (`.scripts/copy-overdrive.js` builds `overdrive` and copies `dist` + `package.json` into `mfe/node_modules/@autoguru/overdrive`).
 3. Check:
    - `<Text>` / `<Heading>` default rendering is unchanged on 2–3 text-heavy screens (Text 2,443 / Heading 473 usages — spot-check, not exhaustive; pick screens with dense body copy plus headings, e.g. a booking-detail/summary screen and a settings/profile screen).
    - The new `size="h1"…"p4"` values are accepted by `tsc`: add a throwaway usage such as `<Text size="p2">x</Text>` / `<Heading size="h1">x</Heading>` in a scratch file inside `mfe` and confirm it compiles (`turbo run lint:mfe --filter=<the app the scratch file lives in>`), then delete the scratch file.

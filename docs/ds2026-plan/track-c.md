@@ -231,9 +231,9 @@ Update the `valueArrays` export (`:348-362`) additively if Storybook controls ne
 2. **No existing semantic key changes value.** `semantic*` maps are strict supersets of the current inline maps. Collision check: `color.border.default` (W1-P1, `#D4D9DD`) is spread after `color.interactive.border` (`gray300 #d4d9dd`) — **same hex**, zero drift. No other key collides (`content`↔`foreground`, `surface`↔`background`, gamut keys are all disjoint).
 3. **Snapshot churn is total and expected.** Adding value keys to a sprinkles `defineProperties` block **renumbers every Vanilla-Extract `__hash` suffix** across the whole library (all `*.css.ts`). Expect mass snapshot diffs that are **style-identical**. Apply the master §4.0.1 procedure:
    ```bash
-   yarn test run   # capture failures
+   bun run test run   # capture failures
    git diff -- '**/__snapshots__/**' | sed -E 's/__[a-z0-9]{6,7}[0-9]?//g' > /tmp/stripped.diff
-   # stripped.diff empty of meaningful +/- ⇒ hash-only churn ⇒ safe to `yarn test run -u`
+   # stripped.diff empty of meaningful +/- ⇒ hash-only churn ⇒ safe to `bun run test run -u`
    ```
    The stripped diff MUST be empty (no declaration changes) — C-P1 adds no consumer, so no rendered rule changes, only class-name hashes move. Chromatic base-theme must be **zero-diff**.
 4. **No new peer dependency.** `buildColourGamut` and `mapValues` are already imported.
@@ -242,7 +242,7 @@ Update the `valueArrays` export (`:348-362`) additively if Storybook controls ne
 ### 2.4 Done-criteria (C-P1)
 
 - Every legacy colour value has a semantic equivalent at the **identical base value**: the flat ramp (`gray900`…`red100`, `white`) on `color`/`backgroundColor`/`border*Color`; the Wave-1 namespaces on the semantically-appropriate prop.
-- `yarn lint` clean; `yarn test run` churn is hash-only (stripped diff empty); `yarn test:a11y` passes; Chromatic base-theme zero-diff.
+- `bun run lint` clean; `bun run test run` churn is hash-only (stripped diff empty); `bun run test:a11y` passes; Chromatic base-theme zero-diff.
 - Legacy props + `sprinklesLegacyText` still exported and unchanged.
 - No `base/tokens.ts` / `theme.css.ts` value edited (C-P1 touches only `sprinkles.css.ts`; the token *values* it references were assigned in W1-P1).
 
@@ -263,7 +263,7 @@ DATA (use verbatim — do NOT fetch Figma): the W1-P1 semantic tokens already ex
 STEPS: 1) confirm W1-P1 tokens (color.foreground/background/border/info/success/warning/alert) exist in theme.css.ts + base/tokens.ts; if absent, STOP (C-P1 depends on W1-P1). 2) add the three maps + semanticGamut. 3) rebind the four semantic props. 4) run gates.
 DONE-CRITERIA: Track C plan §2.4 — every legacy colour value has a semantic equivalent at identical base value; legacy props unchanged; lint clean; snapshot churn hash-only (stripped diff empty); Chromatic base zero-diff.
 
-Then run gates yourself before handing off: `yarn lint`; `yarn test run`; `yarn test:a11y`.
+Then run gates yourself before handing off: `bun run lint`; `bun run test run`; `bun run test:a11y`.
 For snapshot churn follow the stripped-suffix procedure in the plan §2.3 — the stripped diff MUST be empty (do not blanket -u without confirming). Report what changed, gate results, and any assumption.
 ```
 
@@ -283,9 +283,9 @@ FAIL if any of 1–6 is violated or the stripped diff shows real declaration cha
 **VERIFY — `sonnet`**
 ```
 You are the Verify agent for C-P1. On branch feat/track-c-p1-sprinkles-parity, run and report objective results (do not fix):
-  yarn lint
-  yarn test run
-  yarn test:a11y
+  bun run lint
+  bun run test run
+  bun run test:a11y
 Interpret snapshot failures with the stripped-__hash procedure (plan §2.3 / master §4.0.1): git diff -- '**/__snapshots__/**' | sed -E 's/__[a-z0-9]{6,7}[0-9]?//g' — state whether the churn is style-identical (empty stripped diff) or a real diff. Confirm CI Chromatic (visual_test) base-theme status once the PR is open. Report PASS/FAIL per gate.
 ```
 
@@ -439,7 +439,7 @@ Only components **without** a Wave-3 restyle are batched here (the rest fold int
 
 **`useColorOverrides.ts` decision:** stays in **C-P8** (not moved into C-P9). Justification: it is component-scoped runtime code inside the `OverdriveProvider` component dir — not a `lib/styles` shared utility — and it has no cross-component build-time consumers and zero MFE usage (`ThemeOverrideProvider` 0 hits), so it does not share C-P9's multi-consumer blast-radius profile that motivated this batch. Deviations item 9 unchanged.
 
-**Chromatic / test scope (widened — hard requirement):** because these utilities render through other components, the zero-diff gate for C-P9 covers **ALL consumers' stories, not just the touched files**: **Badge, Alert, IntentStripe** (per the ratified decision) **plus** the focusOutline consumer set (Button, Tabs, Calendar, SearchBar, Slider, Switch, CheckBox/Radio via CheckableBase, OptionList, OptionGrid, ToggleButtons, DateTimeField, Anchor) — in practice run the **full** suite (`yarn test run` unscoped) and review the whole base-theme Chromatic build, not a TurboSnap subset. Reviewer must additionally verify the recipe variant keys (`intention`, `inverted`) and `StyledIntentionalContainerProps` are type-identical before/after.
+**Chromatic / test scope (widened — hard requirement):** because these utilities render through other components, the zero-diff gate for C-P9 covers **ALL consumers' stories, not just the touched files**: **Badge, Alert, IntentStripe** (per the ratified decision) **plus** the focusOutline consumer set (Button, Tabs, Calendar, SearchBar, Slider, Switch, CheckBox/Radio via CheckableBase, OptionList, OptionGrid, ToggleButtons, DateTimeField, Anchor) — in practice run the **full** suite (`bun run test run` unscoped) and review the whole base-theme Chromatic build, not a TurboSnap subset. Reviewer must additionally verify the recipe variant keys (`intention`, `inverted`) and `StyledIntentionalContainerProps` are type-identical before/after.
 
 **Agents:** Builder **`opus`** (shared blast radius), Reviewer `opus`, Verify `sonnet` — use the shared triad prompts below with: FILES = `lib/styles/intentColorset.css.ts`, `lib/styles/focusOutline.css.ts`; the mapping = the per-intent table above; SCOPE = full suite + all-consumer Chromatic; and the extra Reviewer check "recipe variant keys + exported types unchanged; grep confirms Badge.css.ts compiles against the unchanged recipe API".
 **Release:** minor. Changeset: *"Internalise Track C: repoint shared style utilities (intent colour sets, focus outline) onto semantic `color.*` tokens (pixel-identical; consumed by Badge and all focus-ring components)."*
@@ -477,7 +477,7 @@ DATA (verbatim — no Figma): plan §1.6 equalities + the sprinkles semantic voc
 STEPS: 1) confirm C-P1 landed (semantic props expose the flat ramp + Wave-1 namespaces). 2) apply the mapping per file. 3) leave legacy props/keys defined. 4) run gates; expect hash-only snapshot churn (stripped diff empty) since values are identical.
 DONE-CRITERIA: each component renders byte-identical under base theme (Chromatic zero-diff); no legacy colour ref remains in the listed files; legacy colours.* keys still exported.
 
-Then run: `yarn lint`; `yarn test run <COMPONENT LIST>`; `yarn test:a11y`. Follow the stripped-__hash procedure; the stripped diff MUST be empty. Report per-file old→new applied, gate results, assumptions.
+Then run: `bun run lint`; `bun run test run <COMPONENT LIST>`; `bun run test:a11y`. Follow the stripped-__hash procedure; the stripped diff MUST be empty. Report per-file old→new applied, gate results, assumptions.
 ```
 
 **REVIEWER — `opus`**
@@ -496,9 +496,9 @@ FAIL if any of 1–6 is violated.
 **VERIFY — `sonnet`**
 ```
 You are the Verify agent for C-P<N>. On branch feat/track-c-p<N>-<slug>, run and report (do not fix):
-  yarn lint
-  yarn test run <COMPONENT LIST>
-  yarn test:a11y
+  bun run lint
+  bun run test run <COMPONENT LIST>
+  bun run test:a11y
 Interpret snapshot failures with the stripped-__hash procedure (plan §2.3): the churn MUST be style-identical (empty stripped diff) for a standalone repoint. Confirm CI Chromatic (visual_test) base-theme zero-diff on the PR. Report PASS/FAIL per gate.
 ```
 
@@ -565,7 +565,7 @@ Once DoD 1-4 hold, hand W4-P4 a checklist: delete (1) `colours` + `intent` + leg
 
 ## Gates, release, OU mapping, dependencies
 
-- **Gates (every C package):** master §4.0.1 suite — `yarn lint`; `yarn test run <Scope>`; `yarn test:a11y`; CI Chromatic. **Base-theme Chromatic zero-diff is the hard gate.** Snapshot churn resolved via the stripped-`__hash` procedure; never blanket `-u`.
+- **Gates (every C package):** master §4.0.1 suite — `bun run lint`; `bun run test run <Scope>`; `bun run test:a11y`; CI Chromatic. **Base-theme Chromatic zero-diff is the hard gate.** Snapshot churn resolved via the stripped-`__hash` procedure; never blanket `-u`.
 - **Release:** **minor** per package (C-P1, each C-Pn). Folded repoints ship inside their Wave-3 package's minor (no separate C changeset). Changeset texts inlined per package above. Appendix A of the master governs the mechanical release.
 - **OU mapping:** Track C = **OU-3 / OU-13** (colour internalisation) throughout (master §8.1). Folded repoints inherit their Wave-3 package's OU additionally (e.g. Button repoint → OU-8/OU-34 via W3a-P1).
 - **Dependencies (master §5.2):** `C-P1 ← W1-P1` (W3-P0 dropped — ratified relaxation). `C-P2…n ← C-P1` (+ paired W3 package for folded repoints). `C-P9 ← C-P1`; **`W3c-P1 (Badge) ← C-P9`** (shared intent colourset must be repointed first — orchestrator decision). `W3a/3b/3c ← W3-P0 + paired C repoint + relevant W1 tokens`. `C-final ⊂ W4-P4 ← all C-Pn + all folded repoints complete`. Lint-rule flip-to-error is gated on burn-down = zero (feeds W4-P2 deprecation + G-P1 governance).
@@ -575,14 +575,14 @@ Once DoD 1-4 hold, hand W4-P4 a checklist: delete (1) `colours` + `intent` + leg
 Product-owner requirement (applies to all wave files). One shared checklist — do **not** duplicate per batch. Runnable by an agent in the MFE monorepo at `/Users/timamehro/grit/github.com/autoguru/mfe` (single `bun.lock`, **mfe is bun-managed** — `bun run overdrive:local`, not `yarn` — manual overdrive bumps, local-link via `.scripts/copy-overdrive.js`; the mfe repo-wide type-check is `bun run lint:tsgo`).
 
 > **Two verified procedure corrections (2026-07-07, from the `cded6390` pre-publish A/B):**
-> (a) **`.scripts/copy-overdrive.js` runs `yarn build` only (Babel) and never refreshes `.d.ts`.** A meaningful type-level check requires first running `yarn typeEmit` in overdrive and syncing the freshly-emitted `.d.ts` into the linked `node_modules/@autoguru/overdrive` — otherwise step 1's type-check silently type-checks against a **stale** `.d.ts`. (Filed as a future fix for `copy-overdrive.js` itself.)
+> (a) **`.scripts/copy-overdrive.js` runs `yarn build` only (Babel) and never refreshes `.d.ts`.** A meaningful type-level check requires first running `bun run typeEmit` in overdrive and syncing the freshly-emitted `.d.ts` into the linked `node_modules/@autoguru/overdrive` — otherwise step 1's type-check silently type-checks against a **stale** `.d.ts`. (Filed as a future fix for `copy-overdrive.js` itself.)
 > (b) **turbo's task cache is insensitive to `node_modules` swaps.** The repo-wide type-check MUST be invoked with `--force` — `./node_modules/.bin/turbo run lint:mfe --force` — or turbo replays a stale cached log and reports a **false PASS** even when the linked build changed.
 
 1. **Pre-publish smoke (local link, before the Version Packages PR merges):**
    ```bash
    # in overdrive, on the package branch
-   yarn build
-   yarn typeEmit                 # required — copy-overdrive.js does not refresh .d.ts on its own
+   bun run build
+   bun run typeEmit              # required — copy-overdrive.js does not refresh .d.ts on its own
    # in the mfe monorepo
    cd /Users/timamehro/grit/github.com/autoguru/mfe
    bun run overdrive:local       # copies the local overdrive build in (.scripts/copy-overdrive.js) — bun-managed, not yarn

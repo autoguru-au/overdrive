@@ -1,0 +1,5 @@
+area: suppressions
+expect: raise
+files:
+    - path: lib/components/DonutChart/DonutChart.stories.tsx
+      added: ["\t\tchromatic: { diffThreshold: 0.4 },"]

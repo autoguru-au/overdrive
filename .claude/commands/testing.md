@@ -1,7 +1,7 @@
 ---
 name: testing
 description: Improve test coverage for an Overdrive component
-allowed-tools: Bash(yarn test *), Bash(yarn test:a11y), Bash(yarn lint*), Read, Glob, Grep, Edit, MultiEdit, Write
+allowed-tools: Bash(bun run test *), Bash(bun run test:a11y), Bash(bun run lint*), Read, Glob, Grep, Edit, MultiEdit, Write
 arguments:
   - name: componentName
     description: Name of the component to improve testing for (e.g., "Button", "DatePicker")
@@ -175,13 +175,13 @@ Always run these commands after implementing tests:
 
 ```bash
 # Run component tests
-yarn test {{componentName}}
+bun run test {{componentName}}
 
 # Run linting to catch style issues
-yarn lint
+bun run lint
 
 # Run accessibility tests via Storybook
-yarn test:a11y
+bun run test:a11y
 ```
 
 Remember: Quality testing means **testing the right things well**, not testing everything exhaustively.
