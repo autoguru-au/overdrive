@@ -6,6 +6,7 @@ import { useBox } from '../Box/useBox/useBox';
 
 import * as styles from './DescriptionList.css';
 import type { DescriptionListVariants } from './DescriptionList.css';
+import { DescriptionListContext } from './context';
 
 /** Where a value sits relative to its term. */
 export type DescriptionListLayout = NonNullable<
@@ -41,8 +42,9 @@ export interface DescriptionListProps extends TestIdProp {
 	 */
 	columns?: DescriptionListColumns;
 	/**
-	 * The type scale and spacing. `small` is for dense panels and side
-	 * sheets.
+	 * The type scale and spacing, from the theme's text sizes: terms at size
+	 * `3` and values at `4`, or `2` and `3` when `small`. `small` is for
+	 * dense panels and side sheets.
 	 * @default 'standard'
 	 */
 	size?: DescriptionListSize;
@@ -84,7 +86,11 @@ export const DescriptionList: FunctionComponent<DescriptionListProps> = ({
 		testId,
 	});
 
-	return <Component {...componentProps}>{children}</Component>;
+	return (
+		<DescriptionListContext.Provider value={size}>
+			<Component {...componentProps}>{children}</Component>
+		</DescriptionListContext.Provider>
+	);
 };
 
 DescriptionList.displayName = 'DescriptionList';

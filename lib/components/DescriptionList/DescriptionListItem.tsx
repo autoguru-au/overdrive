@@ -1,9 +1,22 @@
-import React, { type FunctionComponent, type ReactNode } from 'react';
+import clsx from 'clsx';
+import React, {
+	type FunctionComponent,
+	type ReactNode,
+	useContext,
+} from 'react';
 
+import { typography } from '../../styles/typography';
 import type { TestIdProp } from '../../types';
 import { useBox } from '../Box/useBox/useBox';
 
 import * as styles from './DescriptionList.css';
+import { DescriptionListContext } from './context';
+
+/** The theme text size of a term and of a value, at each list size. */
+const TEXT_SIZE = {
+	standard: { term: '3', value: '4' },
+	small: { term: '2', value: '3' },
+} as const;
 
 export interface DescriptionListItemProps extends TestIdProp {
 	/**
@@ -25,12 +38,14 @@ export interface DescriptionListItemProps extends TestIdProp {
  *
  * It renders the `div` that HTML allows around a `dt` and `dd` pair, and
  * takes its layout and size from the list around it — there is nothing to
- * repeat on each item. Outside a `DescriptionList` it is not laid out
- * as a term and value pair.
+ * repeat on each item. Terms are secondary and values primary text, set
+ * with the same `typography()` utility as `Text`. Outside a
+ * `DescriptionList` it is not laid out as a term and value pair.
  */
 export const DescriptionListItem: FunctionComponent<
 	DescriptionListItemProps
 > = ({ term, children, testId }) => {
+	const size = useContext(DescriptionListContext);
 	const { Component, componentProps } = useBox({
 		as: 'div',
 		className: styles.item,
@@ -40,8 +55,28 @@ export const DescriptionListItem: FunctionComponent<
 
 	return (
 		<Component {...componentProps}>
-			<dt className={styles.term}>{term}</dt>
-			<dd className={styles.details}>{children}</dd>
+			<dt
+				className={clsx(
+					styles.term,
+					typography({
+						color: 'secondary',
+						size: TEXT_SIZE[size].term,
+					}),
+				)}
+			>
+				{term}
+			</dt>
+			<dd
+				className={clsx(
+					styles.details,
+					typography({
+						color: 'primary',
+						size: TEXT_SIZE[size].value,
+					}),
+				)}
+			>
+				{children}
+			</dd>
 		</Component>
 	);
 };

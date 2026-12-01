@@ -198,7 +198,7 @@ export const Small: Story = {
 	args: { size: 'small' },
 };
 
-/** `small` in the `inline` layout, where the term column narrows with it. */
+/** `small` in the `inline` layout. The term column keeps its width. */
 export const InlineSmall: Story = {
 	args: { layout: 'inline', size: 'small' },
 };
@@ -361,15 +361,15 @@ const sharedContainer = (first: Element, second: Element) => {
 /**
  * A regression guard for `columns`, not a usage example. It narrows the
  * lists' container and counts the columns: never more than asked for, fewer
- * as the room runs out, one at the `standard` size in a phone-width
- * container, and never a sideways scroll.
+ * as the room runs out, one in a container too narrow for two, and never a
+ * sideways scroll.
  *
- * The widths come from the base theme's space scale, where the `standard`
- * term width is 160, the gap beside a term 16 and the column gap 24. A
- * stacked item is at least a term wide, so three columns need
- * 3 × 160 + 2 × 24 = 528 and two need 2 × 160 + 24 = 344. An inline item is
- * at least 2 × 160 + 16 = 336 wide, so three columns need
- * 3 × 336 + 2 × 24 = 1056 and two need 2 × 336 + 24 = 696. Below 336 an
+ * The widths come from the base theme's space scale, where the term width
+ * is space step 12 (96), the gap beside a term step 4 (16) and the column
+ * gap step 6 (24). A stacked item is at least a term wide, so three columns
+ * need 3 × 96 + 2 × 24 = 336 and two need 2 × 96 + 24 = 216. An inline item
+ * is at least 2 × 96 + 16 = 208 wide, so three columns need
+ * 3 × 208 + 2 × 24 = 672 and two need 2 × 208 + 24 = 440. Below 208 an
  * inline item has no room for a value as wide as its term, and the value
  * drops beneath. A theme that changes those steps changes these numbers.
  *
@@ -419,35 +419,35 @@ export const ResponsiveColumnsTest: Story = {
 				await at(stacked, 1000, 3);
 				await at(stacked, 1001, 3);
 				await at(stacked, 777, 3);
-				await at(stacked, 528, 3);
+				await at(stacked, 336, 3);
 			});
 
 			await step('two, then one, as the container narrows', async () => {
-				await at(stacked, 527, 2);
-				await at(stacked, 344, 2);
-				await at(stacked, 343, 1);
-				await at(stacked, 320, 1);
+				await at(stacked, 335, 2);
+				await at(stacked, 216, 2);
+				await at(stacked, 215, 1);
+				await at(stacked, 160, 1);
 			});
 
 			await step(
 				'one column in a container narrower than a term',
 				async () => {
-					await at(stacked, 120, 1);
-					await at(inline, 120, 1);
+					await at(stacked, 80, 1);
+					await at(inline, 80, 1);
 				},
 			);
 
 			await step(
 				'the inline term column is the same width throughout',
 				async () => {
-					await at(inline, 1056, 3);
+					await at(inline, 672, 3);
 					const fullWidth = termWidth();
 
 					for (const [width, columns] of [
-						[1055, 2],
-						[696, 2],
-						[695, 1],
-						[336, 1],
+						[671, 2],
+						[440, 2],
+						[439, 1],
+						[208, 1],
 					]) {
 						await at(inline, width, columns);
 						await expect(termWidth()).toBe(fullWidth);
@@ -460,7 +460,7 @@ export const ResponsiveColumnsTest: Story = {
 			await step(
 				'an inline value drops beneath its term in a narrow item',
 				async () => {
-					await at(inline, 335, 1);
+					await at(inline, 207, 1);
 					await expect(valueIsBeside()).toBe(false);
 					await expect(valueFillsItem()).toBe(true);
 					await expect(inlineStarts(valuesOf(inline))).toEqual(
@@ -493,10 +493,11 @@ const STAGE_LABELS: Record<Stage, string> = {
 
 const STAGES = Object.keys(STAGE_LABELS) as Stage[];
 
+/** Each term fits one line of the term column. */
 const LOADED: Pair[] = [
 	{ term: 'Registration', value: '1ABC 234' },
 	{ term: 'Odometer', value: formatDistance(EN, ODOMETER_KM) },
-	{ term: 'Next service due', value: formatDate(EN, SERVICE_DUE) },
+	{ term: 'Service due', value: formatDate(EN, SERVICE_DUE) },
 	{ term: 'Fuel type', value: 'Diesel' },
 ];
 
@@ -506,9 +507,9 @@ const STAGE_PAIRS: Record<Stage, Pair[]> = {
 	loaded: LOADED,
 	translated: [
 		{ term: 'Kennzeichen', value: 'B AG 1234' },
-		{ term: 'Kilometerstand', value: formatDistance(DE, ODOMETER_KM) },
-		{ term: 'Nächste Inspektion', value: formatDate(DE, SERVICE_DUE) },
-		{ term: 'Kraftstoffart', value: 'Diesel' },
+		{ term: 'Laufleistung', value: formatDistance(DE, ODOMETER_KM) },
+		{ term: 'Inspektion', value: formatDate(DE, SERVICE_DUE) },
+		{ term: 'Kraftstoff', value: 'Diesel' },
 	],
 	longTerms: [
 		{

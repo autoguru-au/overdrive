@@ -6,16 +6,15 @@ import {
 	cssLayerComponent,
 	cssLayerReset,
 } from '../../styles/layers.css';
-import { common as textSelection } from '../../styles/typography.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
 
 /*
  * The list sets these on the `dl` and every item reads them. An item
- * therefore follows its list's layout and size through the cascade alone: no
- * props to repeat on each pair, no React context, and nothing that needs the
- * client — the markup a server renders is already laid out.
+ * therefore follows its list's layout through the cascade alone, with no
+ * props to repeat on each pair. Its type size comes from the list through
+ * `DescriptionListContext`.
  */
 
 /** How an item lays out its pair: a grid when stacked, a wrapping row inline. */
@@ -24,15 +23,6 @@ const itemDisplay = createVar();
 const cellInlineSize = createVar();
 /** The narrowest an item may get before the list drops a column. */
 const itemMinWidth = createVar();
-/** The fixed inline-size of the term column in the `inline` layout. */
-const termWidth = createVar();
-const termFontSize = createVar();
-/** The term's line height from its own type step. */
-const termOwnLineHeight = createVar();
-/** The line height the term is drawn at — set by the layout. */
-const termLineHeight = createVar();
-const valueFontSize = createVar();
-const valueLineHeight = createVar();
 
 /** Between two columns of items. */
 const COLUMN_GAP = vars.space['6'];
@@ -43,15 +33,11 @@ const STACKED_GAP = vars.space['1'];
 
 /**
  * The term column is a fixed width so that a value starts at the same place
- * whatever the term says, in any language. There is no width step on the
- * token ladders, so it is the sum of two space steps rather than a magic
- * number: steps 12 and 10 for `standard`, 12 and 7 for `small`.
+ * whatever the term says, in any language. It is the theme's largest space
+ * step, at both sizes: the theme has no width scale, and a longer term wraps
+ * inside the column.
  */
-const TERM_WIDTH = {
-	// 160px and 128px, from the Fleet Foundry plan (N8); DS-2026 sets no width.
-	standard: `calc(${vars.space['12']} + ${vars.space['10']})`,
-	small: `calc(${vars.space['12']} + ${vars.space['7']})`,
-} as const;
+const TERM_WIDTH = vars.space['12'];
 
 /**
  * At most `count` equal columns, fewer when the container cannot give each
@@ -97,8 +83,7 @@ export const root = recipe({
 						vars: {
 							[cellInlineSize]: 'auto',
 							[itemDisplay]: 'grid',
-							[itemMinWidth]: termWidth,
-							[termLineHeight]: termOwnLineHeight,
+							[itemMinWidth]: TERM_WIDTH,
 						},
 					},
 				},
@@ -107,17 +92,11 @@ export const root = recipe({
 				'@layer': {
 					[cssLayerComponent]: {
 						vars: {
-							[cellInlineSize]: termWidth,
+							[cellInlineSize]: TERM_WIDTH,
 							[itemDisplay]: 'flex',
 							// Room for a value at least as wide as its term —
 							// the same width below which a pair stacks.
-							[itemMinWidth]: `calc(${termWidth} * 2 + ${TERM_GAP})`,
-							// The term takes the value's line height, so a
-							// one-line term and a one-line value sit level, to
-							// within a pixel, without baseline alignment —
-							// which would move the term when an empty value
-							// fills in.
-							[termLineHeight]: valueLineHeight,
+							[itemMinWidth]: `calc(${TERM_WIDTH} * 2 + ${TERM_GAP})`,
 						},
 					},
 				},
@@ -153,15 +132,6 @@ export const root = recipe({
 				'@layer': {
 					[cssLayerComponent]: {
 						rowGap: vars.space['4'],
-						vars: {
-							[termFontSize]: vars.typography.size['3'].fontSize,
-							[termOwnLineHeight]:
-								vars.typography.size['3'].lineHeight,
-							[termWidth]: TERM_WIDTH.standard,
-							[valueFontSize]: vars.typography.size['4'].fontSize,
-							[valueLineHeight]:
-								vars.typography.size['4'].lineHeight,
-						},
 					},
 				},
 			},
@@ -169,15 +139,6 @@ export const root = recipe({
 				'@layer': {
 					[cssLayerComponent]: {
 						rowGap: vars.space['3'],
-						vars: {
-							[termFontSize]: vars.typography.size['2'].fontSize,
-							[termOwnLineHeight]:
-								vars.typography.size['2'].lineHeight,
-							[termWidth]: TERM_WIDTH.small,
-							[valueFontSize]: vars.typography.size['3'].fontSize,
-							[valueLineHeight]:
-								vars.typography.size['3'].lineHeight,
-						},
 					},
 				},
 			},
@@ -227,53 +188,39 @@ export const item = style({
  * compound, a URL, an identifier — break inside the cell instead of pushing
  * its neighbour or overflowing the list. Words that fit are never broken.
  *
- * Both cells take the selection colours `Text` uses, so a selection across
- * plain values and `Text` values reads as one.
+ * Type size, weight, colour and selection colours come from `typography()`
+ * in `DescriptionListItem`, the same utility `Text` uses.
  *
  * In the inline layout the starting width is an `inline-size`, not a
  * `flex-basis`, because every browser counts it when a parent sizes the list
  * to its content. `min-inline-size: 0` lets a cell narrow with a container
  * narrower than that, even around a word that long.
  */
-export const term = style([
-	textSelection,
-	{
-		'@layer': {
-			[cssLayerComponent]: {
-				color: vars.color.foreground.secondary,
-				fontSize: termFontSize,
-				fontWeight: vars.typography.fontWeight.normal,
-				inlineSize: cellInlineSize,
-				lineHeight: termLineHeight,
-				margin: 0,
-				minInlineSize: 0,
-				overflowWrap: 'break-word',
-			},
+export const term = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			inlineSize: cellInlineSize,
+			margin: 0,
+			minInlineSize: 0,
+			overflowWrap: 'break-word',
 		},
 	},
-]);
+});
 
 /**
- * The value always holds at least one line box at the list's size, so a
- * one-line value that arrives late lands in the space already kept for it.
+ * The value always holds at least one line box of its own type (`1lh`), so
+ * a one-line value that arrives late lands in the space already kept for it.
  */
-export const details = style([
-	textSelection,
-	{
-		'@layer': {
-			[cssLayerComponent]: {
-				color: vars.color.foreground.primary,
-				// Inline, the value takes the room the term leaves.
-				flexGrow: 1,
-				fontSize: valueFontSize,
-				fontWeight: vars.typography.fontWeight.normal,
-				inlineSize: cellInlineSize,
-				lineHeight: valueLineHeight,
-				margin: 0,
-				minBlockSize: valueLineHeight,
-				minInlineSize: 0,
-				overflowWrap: 'break-word',
-			},
+export const details = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			// Inline, the value takes the room the term leaves.
+			flexGrow: 1,
+			inlineSize: cellInlineSize,
+			margin: 0,
+			minBlockSize: '1lh',
+			minInlineSize: 0,
+			overflowWrap: 'break-word',
 		},
 	},
-]);
+});
