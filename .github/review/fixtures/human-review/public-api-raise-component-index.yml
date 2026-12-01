@@ -1,0 +1,5 @@
+area: public-api
+expect: raise
+files:
+    - path: lib/components/Button/index.ts
+      added: ["export { Button, type ButtonProps } from './Button';"]
