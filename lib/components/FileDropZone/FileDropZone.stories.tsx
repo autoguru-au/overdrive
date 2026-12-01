@@ -324,9 +324,6 @@ const ImportForm = ({ onFiles, ...args }: FileDropZoneProps) => {
 					</FlexStack>
 				) : null}
 			</FlexStack>
-			<FlexInline align="flexEnd">
-				<Button variant="primary">Import fleet list</Button>
-			</FlexInline>
 		</FlexStack>
 	);
 };
@@ -334,7 +331,8 @@ const ImportForm = ({ onFiles, ...args }: FileDropZoneProps) => {
 /**
  * The zone between the other fields of a form. It holds no files of its own,
  * so the form lists the ones it was given under the zone. The browse button is
- * a secondary action, which leaves the form's own button as the primary one.
+ * a secondary action, so it does not compete with the form's own submit
+ * button.
  */
 export const InAForm: Story = {
 	render: (args) => <ImportForm {...args} />,
