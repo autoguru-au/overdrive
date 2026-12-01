@@ -347,6 +347,8 @@ export const TruncatedLabel: Story = {
 	play: async ({ canvas, canvasElement, step }) => {
 		// Widths are measured, so the web font has to be in.
 		await canvasElement.ownerDocument.fonts.ready;
+		// And every crumb has been measured before its flag is read.
+		await crumbsMeasured();
 
 		const home = canvas.getAllByRole('link', { name: 'Home' })[0];
 		const vehicles = canvas.getAllByRole('link', { name: 'Vehicles' })[0];
@@ -628,6 +630,8 @@ export const WrapsWithoutTruncating: Story = {
 	play: async ({ canvas, canvasElement, step }) => {
 		// Widths are measured, so the web font has to be in.
 		await canvasElement.ownerDocument.fonts.ready;
+		// And every crumb has been measured before its flag is read.
+		await crumbsMeasured();
 
 		const nav = canvas.getAllByRole('navigation')[0];
 		const items = canvas.getAllByRole('listitem');
@@ -726,9 +730,10 @@ export const CrumbChangesKind: Story = {
 	play: async ({ canvas, canvasElement, step }) => {
 		// Widths are measured, so the web font has to be in.
 		await canvasElement.ownerDocument.fonts.ready;
+		// And every crumb has been measured before its flag is read.
+		await crumbsMeasured();
 
 		await step('a crumb that fits is not marked truncated', async () => {
-			await crumbsMeasured();
 			await expect(
 				canvas.getAllByText('Vehicles')[0],
 			).not.toHaveAttribute('data-truncated');
