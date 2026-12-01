@@ -1,7 +1,7 @@
 import { UserSquareIcon, ArrowLeftIcon, MicrophoneIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import React, { useState, type ComponentProps } from 'react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import React, { useEffect, useState, type ComponentProps } from 'react';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Box } from '../Box/Box';
 import { FlexInline } from '../Flex/FlexInline';
@@ -228,6 +228,12 @@ const MicrophoneToggle = ({ onClick }: Pick<ButtonProps, 'onClick'>) => {
 	const [state, setState] = useState<DictationState>('idle');
 	const isListening = state === 'listening';
 
+	useEffect(() => {
+		if (state !== 'processing') return;
+		const timer = setTimeout(() => setState('idle'), 2000);
+		return () => clearTimeout(timer);
+	}, [state]);
+
 	return (
 		<Button
 			aria-label="Dictate"
@@ -239,7 +245,6 @@ const MicrophoneToggle = ({ onClick }: Pick<ButtonProps, 'onClick'>) => {
 			onClick={(event) => {
 				onClick?.(event);
 				setState(isListening ? 'processing' : 'listening');
-				if (isListening) setTimeout(() => setState('idle'), 2000);
 			}}
 		>
 			<Icon icon={MicrophoneIcon} />
@@ -252,9 +257,12 @@ const MicrophoneToggle = ({ onClick }: Pick<ButtonProps, 'onClick'>) => {
  * microphone for dictation. It is `secondary` when idle, `primary` with
  * `aria-pressed` true while listening, and `isLoading` while processing.
  * The name stays "Dictate" whether pressed or not; only the pressed state
- * changes. While processing, Button's own loading label takes over.
+ * changes. While processing, Button's own loading label takes over, and
+ * `isLoading` disables the button, so keyboard focus leaves it; return focus
+ * in your own code if the toggle must keep it.
  */
 export const MicrophoneToggleButton: Story = {
+	parameters: { controls: { disable: true } },
 	render: ({ onClick }) => <MicrophoneToggle onClick={onClick} />,
 	play: async ({ args, canvasElement, step }) => {
 		const canvas = within(canvasElement);
@@ -275,6 +283,14 @@ export const MicrophoneToggleButton: Story = {
 			await userEvent.click(button);
 			await expect(args.onClick).toHaveBeenCalledTimes(2);
 			await expect(button).toHaveAttribute(ARIA_PRESSED, 'false');
+		});
+
+		await step('Returns to idle after processing', async () => {
+			await waitFor(
+				() => expect(button).not.toHaveAttribute('data-loading'),
+				{ timeout: 3000 },
+			);
+			await expect(button).toHaveAccessibleName('Dictate');
 		});
 	},
 };

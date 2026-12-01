@@ -233,6 +233,17 @@ describe('<Button />', () => {
 		).not.toHaveAttribute(ARIA_PRESSED);
 	});
 
+	it('keeps the aria-pressed of an as element when the prop is unset', () => {
+		render(
+			<Button as={<button type="button" aria-pressed="true" />}>
+				Own toggle
+			</Button>,
+		);
+		expect(
+			screen.getByRole('button', { name: 'Own toggle' }),
+		).toHaveAttribute(ARIA_PRESSED, 'true');
+	});
+
 	it('is keyboard accessible', async () => {
 		const user = userEvent.setup();
 		const handleClick = vi.fn();
