@@ -105,15 +105,23 @@ export interface TypographyProps {
 export interface TypographyFontProps {
 	/**
 	 * The theme's sans-serif (`sans`) or monospace (`mono`) font family.
-	 * Inherited when unset. Set inline within text of the other family, it can
-	 * make that line taller by the difference in the two fonts' metrics
+	 * Inherited when unset. `mono` is for identifiers that are read character by
+	 * character, such as a registration or a VIN. Inline in a sentence, pair it
+	 * with `wrap="nowrap"` and `dir="ltr"`, so the identifier stays on one line
+	 * and keeps its order in right-to-left copy. Set inline within text of the
+	 * other family, it can make that line taller by the difference in the two
+	 * fonts' metrics
 	 */
 	family?: FontVariants['family'];
 	/**
 	 * Tabular (fixed-width) figures, so digits align in columns and a changing
-	 * number keeps its width. Needs a font that has tabular figures (OpenType
-	 * `tnum`); with any other font the figures are unchanged. Nested text
-	 * inherits it, and `false` does not turn it back off
+	 * number keeps its width. Set it on figures in a column and on figures that
+	 * update in place. It needs a font that has tabular figures (OpenType
+	 * `tnum`). AvertaStandard, the font of the themes shipped today, has none,
+	 * so there the figures are unchanged until the font carries them.
+	 * `family="mono"` aligns figures in every theme, but it is the face for
+	 * identifiers: keep it for figures that are compared digit by digit. Nested
+	 * text inherits it, and `false` does not turn it back off
 	 */
 	tabularNums?: FontVariants['tabularNums'];
 }

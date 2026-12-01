@@ -11,14 +11,16 @@ and `textStyles` style functions.
   difference in the fonts' metrics.
 - `tabularNums` sets `font-variant-numeric: tabular-nums`, so digits share one
   width: figures align in columns and a changing number does not shift what sits
-  beside it. It needs a font that has tabular figures (OpenType `tnum`). The
-  AvertaStandard web font of the base theme has none, so there use
-  `family="mono"` for aligned figures.
+  beside it. It needs a font that has tabular figures (OpenType `tnum`).
+  AvertaStandard, the font of the themes shipped today, has none, so there the
+  figures are unchanged until the font carries them. Set figures in the default
+  family with `tabularNums`. Keep `family="mono"` for identifiers, and for
+  figures that are compared digit by digit.
 
 ```tsx
 <Text family="mono">1FTFW1ET5DFC10312</Text>;
 
-// with a theme font that has tabular figures
+// figures: the default family, with tabular figures where the font has them
 <Text tabularNums>{formattedTotal}</Text>;
 ```
 
