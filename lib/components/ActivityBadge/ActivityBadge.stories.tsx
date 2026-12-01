@@ -26,10 +26,8 @@ active, pending or inactive, with the status in words beside it.
 ## Saying the status in words
 
 The dot is never the only signal. Every badge shows its status as text:
-\`label\` is required, and the dot beside it is decorative.
-
-\`aria-label\` is optional. Where it is passed, assistive technology reads it
-in place of the label, so keep that label to text.
+\`label\` is required, and the dot beside it is decorative. The label is the
+badge's only name for assistive technology, which does not see the dot.
 
 The type only sees that a label was passed. An empty string, such as a
 translation that has not loaded, still leaves a bare dot.
@@ -289,15 +287,13 @@ export const LongCopyJapanese: Story = {
 	play: playLongCopy,
 };
 
-const NAMED_LABEL = 'Online';
-const NAMED_ARIA_LABEL = 'Active: connected to the depot';
 const SURROUNDING_TEXT = 'Vehicle';
 
 /** Accepts only what the component's props accept. */
 const propsOf = (props: ActivityBadgeProps) => props;
 
 /**
- * What assistive technology gets in each of the labelling modes, the
+ * What assistive technology gets, an empty label or detail, the
  * `data-status` mirror, the type contract, and that the badge takes no part
  * in the tab order.
  */
@@ -311,18 +307,7 @@ export const InteractionTest: Story = {
 	render: (args) => (
 		<Stack space="3">
 			<ActivityBadge {...args} />
-			<ActivityBadge
-				aria-label={NAMED_ARIA_LABEL}
-				detail={DETAIL}
-				label={NAMED_LABEL}
-				status="active"
-			/>
-			<ActivityBadge
-				aria-label={COPY.inactive}
-				detail={false}
-				label=""
-				status="inactive"
-			/>
+			<ActivityBadge detail={false} label="" status="inactive" />
 			<Text as="p" size="3">
 				{SURROUNDING_TEXT}{' '}
 				<ActivityBadge label={COPY.active} status="active" />
@@ -335,12 +320,7 @@ export const InteractionTest: Story = {
 
 		const canvas = within(canvasElement);
 		const badges = badgesIn(canvasElement);
-		const [labelled, named, empty, inText] = [
-			badges[0],
-			badges[1],
-			badges[2],
-			badges[3],
-		];
+		const [labelled, empty, inText] = [badges[0], badges[1], badges[2]];
 
 		await step('reads a visible label and hides the dot', async () => {
 			await expect(
@@ -358,34 +338,18 @@ export const InteractionTest: Story = {
 			);
 		});
 
-		await step(
-			'reads the aria-label in place of a visible label, and keeps the detail',
-			async () => {
-				await expect(
-					within(named).getAllByRole('img', {
-						name: NAMED_ARIA_LABEL,
-					}),
-				).toHaveLength(1);
-				await expect(
-					within(named).getAllByText(NAMED_LABEL)[0],
-				).toHaveAttribute(ARIA_HIDDEN, 'true');
-				await expect(
-					within(named).getAllByText(DETAIL)[0],
-				).not.toHaveAttribute(ARIA_HIDDEN);
-			},
-		);
-
 		await step('draws nothing for an empty label or detail', async () => {
 			await expect(empty.children).toHaveLength(1);
-			await expect(
-				within(empty).getAllByRole('img', { name: COPY.inactive }),
-			).toHaveLength(1);
+			await expect(indicatorOf(empty)).toHaveAttribute(
+				ARIA_HIDDEN,
+				'true',
+			);
 		});
 
 		await step('mirrors the status in a data attribute', async () => {
 			await expect(labelled).toHaveAttribute(DATA_STATUS, 'pending');
-			await expect(named).toHaveAttribute(DATA_STATUS, 'active');
 			await expect(empty).toHaveAttribute(DATA_STATUS, 'inactive');
+			await expect(inText).toHaveAttribute(DATA_STATUS, 'active');
 		});
 
 		await step('sits on the baseline of the text around it', async () => {
@@ -425,15 +389,19 @@ export const InteractionTest: Story = {
 				propsOf({ status: 'active', label: COPY.active }),
 				propsOf({
 					status: 'active',
-					label: NAMED_LABEL,
-					'aria-label': NAMED_ARIA_LABEL,
+					label: COPY.active,
+					detail: DETAIL,
 				}),
 			];
 			const refused = [
 				// @ts-expect-error -- no label
 				propsOf({ status: 'active' }),
-				// @ts-expect-error -- an aria-label does not stand in for a label
-				propsOf({ status: 'active', 'aria-label': COPY.active }),
+				propsOf({
+					status: 'active',
+					label: COPY.active,
+					// @ts-expect-error -- no aria-label: the label is the only name
+					'aria-label': COPY.active,
+				}),
 				// @ts-expect-error -- a label that draws nothing
 				propsOf({ status: 'active', label: undefined }),
 				// @ts-expect-error -- a label that may draw nothing

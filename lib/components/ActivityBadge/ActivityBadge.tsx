@@ -26,16 +26,10 @@ export interface ActivityBadgeProps extends TestIdProp {
 	status: ActivityBadgeStatus;
 	/**
 	 * The status in words, shown beside the dot. Colour alone never carries
-	 * the status, so it is required and the dot is decorative. Keep it to text
-	 * when an `aria-label` is passed as well: the label is then hidden from
-	 * assistive technology, so a link or a button inside it would be lost.
+	 * the status, so it is required. It is the badge's only name for
+	 * assistive technology; the dot is decorative and hidden from it.
 	 */
 	label: ActivityBadgeLabel;
-	/**
-	 * The status in words for assistive technology, read in place of the
-	 * visible `label`.
-	 */
-	'aria-label'?: string;
 	/**
 	 * Secondary text after the label, such as how long ago the status
 	 * changed. Format it for the reader's locale before passing it in, for
@@ -57,8 +51,8 @@ const draws = (node: ReactNode) =>
  * ActivityBadge is a small coloured dot that reports whether something is
  * active, pending or inactive, with the status in words beside it.
  *
- * The dot is never the only signal. The type requires a visible `label`, and
- * the dot beside it is decorative. The type cannot see copy that draws
+ * The dot is never the only signal. The type requires a visible `label`, which
+ * is the badge's only name, and the dot beside it is decorative. The type cannot see copy that draws
  * nothing, such as an empty string, which still leaves a bare dot, so make
  * sure the copy is there.
  *
@@ -69,13 +63,11 @@ export const ActivityBadge: FunctionComponent<ActivityBadgeProps> = ({
 	status,
 	label,
 	detail,
-	'aria-label': ariaLabel,
 	className,
 	testId,
 }) => {
 	const hasLabel = draws(label);
 	const hasDetail = draws(detail);
-	const isNamed = Boolean(ariaLabel);
 
 	const { Component, componentProps } = useBox({
 		as: 'span',
@@ -87,23 +79,13 @@ export const ActivityBadge: FunctionComponent<ActivityBadgeProps> = ({
 
 	return (
 		<Component {...componentProps}>
-			<span
-				className={styles.indicator}
-				{...(isNamed
-					? { 'aria-label': ariaLabel, role: 'img' }
-					: { 'aria-hidden': true })}
-			>
+			<span aria-hidden className={styles.indicator}>
 				<span className={styles.dot({ status })} />
 			</span>
 			{hasLabel || hasDetail ? (
 				<span className={styles.content}>
 					{hasLabel ? (
-						<Text
-							aria-hidden={isNamed || undefined}
-							className={styles.text}
-							color="primary"
-							size="3"
-						>
+						<Text className={styles.text} color="primary" size="3">
 							{label}
 						</Text>
 					) : null}
