@@ -1,7 +1,7 @@
 import { CaretRightIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { type MouseEventHandler } from 'react';
-import { expect, fn, userEvent } from 'storybook/test';
+import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
 import { Icon } from '../Icon/Icon';
 
@@ -16,7 +16,9 @@ ancestors. Put the trail above the page heading.
 
 A \`nav\` landmark holding an ordered list. Each \`BreadcrumbItem\` is a link to an
 ancestor, except the one marked \`current\`: that is plain text carrying
-\`aria-current="page"\`. A crumb with neither \`href\` nor \`onClick\` is plain text
+\`aria-current="page"\`. Links take TextLink's linked-text
+appearance (\`variant="primary"\`): underlined in every state, so they do not
+rely on colour to stand apart from plain text. A crumb with neither \`href\` nor \`onClick\` is plain text
 too, for a level that has no page of its own.
 
 Separators are decorative and hidden from assistive technology. The default is
@@ -30,9 +32,10 @@ ellipsis. The first and the current crumb give up room only once the middle
 has none left, and then together.
 
 Hovering a truncated crumb, or moving keyboard focus to it, gives it as much of
-the line as the others can spare. A crumb that is plain text cannot take focus,
-and touch has no hover, so keep the current page's name in the page heading as
-well.
+the line as the others can spare. A crumb that is plain text, the current page
+included, takes keyboard focus only while it is truncated: it is a tab stop
+when there is more to read and none when it fits. Touch has no hover, so keep
+the current page's name in the page heading as well.
 
 No crumb gets narrower than 24px, so a link stays a usable target. That puts a
 floor under the trail. With the default separator, budget about 55px a level at
@@ -332,6 +335,77 @@ export const InteractionTest: Story = {
 
 const isTruncated = (element: Element) =>
 	element.scrollWidth > element.clientWidth;
+
+/**
+ * A plain-text crumb that is truncated takes keyboard focus and widens, so it
+ * can be read; one that fits stays out of the tab order.
+ */
+export const TruncatedPlainCrumb: Story = {
+	...LongTrail,
+	args: {
+		children: (
+			<>
+				<BreadcrumbItem href="#home">Home</BreadcrumbItem>
+				<BreadcrumbItem>
+					Reports and analytics for the whole fleet
+				</BreadcrumbItem>
+				<BreadcrumbItem current>Fuel spend</BreadcrumbItem>
+			</>
+		),
+	},
+	// Measures crumbs in the canvas, so it opts out of the Chromatic
+	// decorator that renders a story once per theme.
+	tags: ['skip-themes'],
+	play: async ({ canvas, canvasElement, step }) => {
+		// Widths are compared across the play, so the web font has to be in.
+		await canvasElement.ownerDocument.fonts.ready;
+
+		const home = canvas.getByRole('link', { name: 'Home' });
+		const reports = canvas.getByText(
+			'Reports and analytics for the whole fleet',
+		);
+		const current = canvas.getByText('Fuel spend');
+
+		await step('makes a truncated plain crumb a tab stop', async () => {
+			await expect(isTruncated(reports)).toBe(true);
+			await waitFor(() =>
+				expect(reports).toHaveAttribute('tabindex', '0'),
+			);
+		});
+
+		await step('widens the plain crumb when it takes focus', async () => {
+			const widthAtRest = reports.clientWidth;
+
+			home.focus();
+			await userEvent.tab();
+
+			await expect(reports).toHaveFocus();
+			await expect(reports.matches(':focus-visible')).toBe(true);
+			await expect(getComputedStyle(reports).outlineStyle).toBe('solid');
+			await expect(reports.clientWidth).toBeGreaterThan(widthAtRest);
+			// Still a tab stop while widened, though it no longer truncates.
+			await expect(reports).toHaveAttribute('tabindex', '0');
+		});
+
+		await step(
+			'leaves an untruncated crumb out of the tab order',
+			async () => {
+				await expect(isTruncated(current)).toBe(false);
+				await expect(current).not.toHaveAttribute('tabindex');
+				await expect(current).toHaveAttribute('aria-current', 'page');
+
+				await userEvent.tab();
+				await expect(current).not.toHaveFocus();
+			},
+		);
+
+		await step('returns to rest when focus leaves', async () => {
+			await expect(reports).not.toHaveFocus();
+			await waitFor(() => expect(isTruncated(reports)).toBe(true));
+			await expect(reports).toHaveAttribute('tabindex', '0');
+		});
+	},
+};
 
 /** WCAG 2.2 minimum target size (2.5.8), in CSS pixels. */
 const MINIMUM_TARGET_SIZE = 24;

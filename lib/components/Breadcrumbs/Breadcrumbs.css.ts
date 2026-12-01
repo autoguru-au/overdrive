@@ -2,8 +2,8 @@ import { globalLayer, style } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
-import { selectors } from '../../styles/selectors';
 import { overdriveTokens as vars } from '../../themes/theme.css';
+import { focusRing, linkedText } from '../TextLink/TextLink.css';
 
 globalLayer(LAYER_ORDER);
 
@@ -157,19 +157,11 @@ export const crumb = recipe({
 	},
 	variants: {
 		kind: {
-			link: {
-				'@layer': {
-					[cssLayerComponent]: {
-						color: 'inherit',
-						selectors: {
-							[`${selectors.hover}, ${selectors.focusVisible}`]: {
-								color: vars.color.foreground.primary,
-								textDecorationLine: 'underline',
-							},
-						},
-					},
-				},
-			},
+			// TextLink's linked-text appearance and focus ring: underlined in
+			// every state, so a link differs from a plain crumb by more than
+			// colour (WCAG 1.4.1). Importing TextLink's styles puts them ahead
+			// of these, so the base's block display and truncation win.
+			link: [linkedText({ variant: 'primary' }), focusRing],
 			text: {},
 		},
 	},
