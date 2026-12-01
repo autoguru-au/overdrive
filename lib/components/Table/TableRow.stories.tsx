@@ -5,6 +5,9 @@ import { expect, userEvent, within } from 'storybook/test';
 import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
 import { DataTable } from '../DataTable/DataTable';
+import { FlexStack } from '../Flex/FlexStack';
+import { Heading } from '../Heading/Heading';
+import { Text } from '../Text/Text';
 
 import { Table } from './Table';
 import { TableCell } from './TableCell';
@@ -464,6 +467,8 @@ interface IntentRow {
 	id: string;
 	intent?: Intent;
 	asset: string;
+	/** A second, quieter line under the asset */
+	detail?: string;
 	status: string;
 	amount: string;
 }
@@ -475,13 +480,24 @@ interface IntentTableArgs {
 	rows: IntentRow[];
 }
 
+/* The first and last columns hug their copy and the status takes the rest. */
+const HUG_COLUMNS = 'auto minmax(0, 1fr) auto';
+/* The first column takes the rest and wraps, for copy too long to hug. */
+const WRAP_COLUMNS = 'minmax(0, 1fr) auto auto';
+
+/*
+ * `strongStatus` sets the status of a row with an intent in strong text. That
+ * is the story's own choice, not something `intent` does.
+ */
 const IntentTable = ({
 	assetHeading,
 	statusHeading,
 	amountHeading,
 	rows,
-}: IntentTableArgs) => (
-	<Table columnTemplate="1.4fr 1fr auto">
+	columnTemplate = HUG_COLUMNS,
+	strongStatus = false,
+}: IntentTableArgs & { columnTemplate?: string; strongStatus?: boolean }) => (
+	<Table columnTemplate={columnTemplate}>
 		<TableRowGroup>
 			<TableRow>
 				<TableHeadCell>{assetHeading}</TableHeadCell>
@@ -492,8 +508,40 @@ const IntentTable = ({
 		<TableRowGroup>
 			{rows.map((row) => (
 				<TableRow key={row.id} intent={row.intent}>
-					<TableCell>{row.asset}</TableCell>
-					<TableCell>{row.status}</TableCell>
+					<TableCell>
+						<FlexStack>
+							<Text
+								as="span"
+								breakWord
+								color="primary"
+								display="block"
+								size="3"
+							>
+								{row.asset}
+							</Text>
+							{row.detail ? (
+								<Text
+									as="span"
+									color="secondary"
+									display="block"
+									size="2"
+								>
+									{row.detail}
+								</Text>
+							) : null}
+						</FlexStack>
+					</TableCell>
+					<TableCell>
+						<Text
+							as="span"
+							color="primary"
+							display="block"
+							size="3"
+							strong={strongStatus && Boolean(row.intent)}
+						>
+							{row.status}
+						</Text>
+					</TableCell>
 					<TableCell align="right">{row.amount}</TableCell>
 				</TableRow>
 			))}
@@ -502,43 +550,43 @@ const IntentTable = ({
 );
 
 const intentTableArgs: IntentTableArgs = {
-	assetHeading: 'Asset',
+	assetHeading: 'Intent',
 	statusHeading: 'Status',
-	amountHeading: 'Amount',
+	amountHeading: 'Jobs',
 	rows: [
 		{
-			id: 'DB40ZI',
+			id: 'danger',
 			intent: 'danger',
-			asset: 'Mitsubishi Triton DB40ZI',
-			status: 'Service overdue',
-			amount: '$1,284.00',
+			asset: 'danger',
+			status: 'Overdue',
+			amount: '3',
 		},
 		{
-			id: 'CX72RM',
+			id: 'warning',
 			intent: 'warning',
-			asset: 'Mitsubishi Outlander CX72RM',
-			status: 'Service due in 7 days',
-			amount: '$642.50',
+			asset: 'warning',
+			status: 'Due soon',
+			amount: '12',
 		},
 		{
-			id: 'FA18PQ',
+			id: 'information',
 			intent: 'information',
-			asset: 'Toyota HiLux FA18PQ',
-			status: 'Quote requested',
-			amount: '$918.25',
+			asset: 'information',
+			status: 'Quoted',
+			amount: '5',
 		},
 		{
-			id: 'EK55TW',
+			id: 'success',
 			intent: 'success',
-			asset: 'Isuzu D-Max EK55TW',
+			asset: 'success',
 			status: 'Serviced',
-			amount: '$455.00',
+			amount: '41',
 		},
 		{
-			id: 'BN31LC',
-			asset: 'Ford Ranger BN31LC',
-			status: 'No action needed',
-			amount: '$0.00',
+			id: 'none',
+			asset: 'none',
+			status: 'On track',
+			amount: '127',
 		},
 	],
 };
@@ -560,53 +608,146 @@ const firstVisibleStripes = (row: HTMLElement) =>
 
 /**
  * `intent` paints an `IntentStripe` along the left edge of the row's
- * first cell, one row per intent and a plain row for comparison. The stripe is
- * decorative, so each row also states its status as text in a cell: colour is
- * never the only signal.
+ * first cell. Here is one row for each value, named in its first cell, and a
+ * plain row for comparison. The stripe is all the prop adds: it is decorative,
+ * so each row also states its status as text in a cell, and colour is never
+ * the only signal.
  */
 export const Intents: StoryObj<IntentTableArgs> = {
 	parameters: intentControls,
 	args: intentTableArgs,
-	render: (args) => <IntentTable {...args} />,
+	render: (args) => (
+		<Box width="full" maxWidth="small">
+			<IntentTable {...args} />
+		</Box>
+	),
 };
 
 /**
- * Long German and Japanese copy, passed as args, wraps inside its own cells.
- * The stripe stretches with the row and still takes no space of its own.
+ * How the accent reads in a real table: most rows are plain, and only the
+ * ones that need attention carry an intent. Sorted with the most urgent
+ * first, the accents gather at the top and the eye lands there before
+ * reading a word. The status sits in the next column, one glance away from
+ * the accent. This table also sets it in strong text for the rows that need
+ * attention: that is the table's own choice, not part of `intent`.
  */
-export const IntentLongCopy: StoryObj<IntentTableArgs> = {
+export const IntentSchedule: StoryObj<IntentTableArgs> = {
 	parameters: intentControls,
 	args: {
-		assetHeading: 'Fahrzeug',
-		statusHeading: 'Wartungsstatus',
-		amountHeading: '金額',
+		assetHeading: 'Vehicle',
+		statusHeading: 'Status',
+		amountHeading: 'Due',
 		rows: [
 			{
-				id: 'de-danger',
+				id: 'DB40ZI',
 				intent: 'danger',
-				asset: 'Nutzfahrzeugflottenwartungsvereinbarung DB40ZI',
-				status: 'Hauptuntersuchung überfällig, Fahrzeug stilllegen',
-				amount: '1.284,00 €',
+				asset: 'Triton',
+				detail: 'DB40ZI',
+				status: 'Overdue',
+				amount: '19 Nov',
 			},
 			{
-				id: 'ja-warning',
+				id: 'FA18PQ',
 				intent: 'warning',
-				asset: '三菱トライトン 業務用車両 DB40ZI',
-				status: '定期点検の期限が近づいています。七日以内に予約してください',
-				amount: '¥128,400',
+				asset: 'HiLux',
+				detail: 'FA18PQ',
+				status: 'Due soon',
+				amount: '4 Dec',
 			},
 			{
-				id: 'de-success',
-				intent: 'success',
-				asset: 'Kraftfahrzeughaftpflichtversicherung CX72RM',
-				status: 'Wartung abgeschlossen',
-				amount: '642,50 €',
+				id: 'CX72RM',
+				intent: 'warning',
+				asset: 'Outlander',
+				detail: 'CX72RM',
+				status: 'Due soon',
+				amount: '10 Dec',
+			},
+			{
+				id: 'EK55TW',
+				asset: 'D-Max',
+				detail: 'EK55TW',
+				status: 'On track',
+				amount: '14 Jan',
+			},
+			{
+				id: 'BN31LC',
+				asset: 'Ranger',
+				detail: 'BN31LC',
+				status: 'On track',
+				amount: '2 Feb',
+			},
+			{
+				id: 'GH07KD',
+				asset: 'HiAce',
+				detail: 'GH07KD',
+				status: 'On track',
+				amount: '23 Feb',
+			},
+			{
+				id: 'JT64NV',
+				asset: 'Transit',
+				detail: 'JT64NV',
+				status: 'On track',
+				amount: '9 Mar',
 			},
 		],
 	},
 	render: (args) => (
 		<Box width="full" maxWidth="small">
-			<IntentTable {...args} />
+			<FlexStack gap="4">
+				<FlexStack gap="1">
+					<Heading as="h3" size="5">
+						Service schedule
+					</Heading>
+					<Text size="3" color="secondary">
+						3 of 7 vehicles need attention
+					</Text>
+				</FlexStack>
+				<IntentTable {...args} strongStatus />
+			</FlexStack>
+		</Box>
+	),
+};
+
+/**
+ * Long German and Japanese copy, passed as args. The first column takes the
+ * width that is left, so its copy wraps inside the cell and a word longer than
+ * the cell breaks. The stripe stretches with the row and still takes no space
+ * of its own. Soft hyphens in the long German words say where they may break.
+ */
+export const IntentLongCopy: StoryObj<IntentTableArgs> = {
+	parameters: intentControls,
+	args: {
+		assetHeading: 'Fahrzeug',
+		statusHeading: 'Status',
+		amountHeading: '金額',
+		rows: [
+			{
+				id: 'de-danger',
+				intent: 'danger',
+				asset: 'Nutz\u00ADfahr\u00ADzeug\u00ADflot\u00ADten\u00ADwar\u00ADtungs\u00ADver\u00ADein\u00ADba\u00ADrung DB40ZI',
+				status: 'Überfällig',
+				amount: '1.284 €',
+			},
+			{
+				id: 'ja-warning',
+				intent: 'warning',
+				asset: '三菱トライトン 業務用車両 定期点検の期限間近 DB40ZI',
+				status: '期限間近',
+				amount: '¥128,400',
+			},
+			{
+				id: 'de-success',
+				intent: 'success',
+				asset: 'Kraft\u00ADfahr\u00ADzeug\u00ADhaft\u00ADpflicht\u00ADver\u00ADsi\u00ADche\u00ADrung CX72RM',
+				status: 'Erledigt',
+				amount: '642 €',
+			},
+		],
+	},
+	render: (args) => (
+		<Box width="full" maxWidth="small">
+			<IntentTable {...args} columnTemplate={WRAP_COLUMNS} />
 		</Box>
 	),
 };
