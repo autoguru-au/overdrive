@@ -19,6 +19,8 @@ as a vehicle, a booking or an account.
   `typography()` utility as `Text`. `small` also narrows the term column.
 - Every value reserves one line at the list's size, so a one-line value that
   loads late does not change the height of the list.
+- Import it from `@autoguru/overdrive/components/DescriptionList`. It joins the
+  package barrels, and with them the precompiled entry, in a separate change.
 
 The component holds no text: terms and values arrive through
 `DescriptionListItem`, already translated and formatted.
