@@ -24,10 +24,12 @@ export type DescriptionListSize = NonNullable<DescriptionListVariants['size']>;
 export interface DescriptionListProps extends TestIdProp {
 	/**
 	 * `stacked` puts each value beneath its term. `inline` puts the value
-	 * beside its term, in a term column of fixed width: a long or translated
-	 * term wraps inside that column, so every value starts at the same place
-	 * whatever the terms say. Where an item is too narrow to give the value
-	 * as much room as the term, the value drops beneath its term instead.
+	 * beside its term, on the same baseline, in a term column of fixed
+	 * width. The column holds an everyday term of two or three words on one
+	 * line, and a longer or translated term wraps inside it, so every value
+	 * starts at the same place whatever the terms say. Where an item is too
+	 * narrow to give the value room for a date or an identifier on one line,
+	 * as on a narrow phone, the value drops beneath its term instead.
 	 * @default 'stacked'
 	 */
 	layout?: DescriptionListLayout;
@@ -44,7 +46,8 @@ export interface DescriptionListProps extends TestIdProp {
 	/**
 	 * The type scale and spacing, from the theme's text sizes: terms at size
 	 * `3` and values at `4`, or `2` and `3` when `small`. `small` is for
-	 * dense panels and side sheets.
+	 * dense panels and side sheets, and narrows the `inline` term column to
+	 * suit its smaller type.
 	 * @default 'standard'
 	 */
 	size?: DescriptionListSize;
