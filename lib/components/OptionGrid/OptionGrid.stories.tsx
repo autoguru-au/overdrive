@@ -11,7 +11,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { I18nProvider } from 'react-aria';
 import type { Selection } from 'react-aria-components';
-import { expect, fn, getAllByRole, within, userEvent } from 'storybook/test';
+import {
+	expect,
+	fn,
+	getAllByRole,
+	within,
+	userEvent,
+	waitFor,
+} from 'storybook/test';
 
 import { Badge } from '../Badge/Badge';
 import { Box } from '../Box/Box';
@@ -324,6 +331,18 @@ const boxOf = (element: Element) => {
 };
 
 /**
+ * Waits until React Aria has rendered the listbox with all its options, and
+ * returns it.
+ */
+const renderedListbox = async (canvasElement: HTMLElement, count: number) => {
+	const [listbox] = await within(canvasElement).findAllByRole('listbox');
+	await waitFor(() =>
+		expect(getAllByRole(listbox, 'option')).toHaveLength(count),
+	);
+	return listbox;
+};
+
+/**
  * An option can carry a `tag`: a small or standard `Badge`, or a string or
  * number that is shown as a neutral `Badge`. The tag has its own line above
  * the label. While any option has a tag every option reserves that line, so
@@ -384,12 +403,9 @@ export const TagAndMediaInteractionTest: Story = {
 		indicator: 'radio',
 	},
 	play: async ({ args, canvasElement, step }) => {
-		const canvas = within(canvasElement);
 		const ARIA_SELECTED = 'aria-selected';
 
-		// add a small pause, because react-aria init :(
-		await new Promise((resolve) => setTimeout(resolve, 25));
-		const listbox = canvas.getAllByRole('listbox')[0];
+		const listbox = await renderedListbox(canvasElement, args.items.length);
 		const options = getAllByRole(listbox, 'option');
 		const [spreadsheet, telematics, manual, api] = options;
 
@@ -612,11 +628,12 @@ export const ZeroLayoutShift: Story = {
 	render: (args) => <SwitchableGrid {...args} />,
 	play: async ({ canvasElement, step }) => {
 		await document.fonts.ready;
-		// add a small pause, because react-aria init :(
-		await new Promise((resolve) => setTimeout(resolve, 25));
+		const listbox = await renderedListbox(
+			canvasElement,
+			importOptions.length,
+		);
 
 		const canvas = within(canvasElement);
-		const listbox = canvas.getAllByRole('listbox')[0];
 		const root = listbox.parentElement as HTMLElement;
 		const optionBoxes = () =>
 			[root, listbox, ...getAllByRole(listbox, 'option')].map((element) =>
@@ -786,10 +803,10 @@ export const LongCopy: Story = {
 	),
 	play: async ({ canvasElement, step }) => {
 		await document.fonts.ready;
-		// add a small pause, because react-aria init :(
-		await new Promise((resolve) => setTimeout(resolve, 25));
-
-		const listbox = within(canvasElement).getAllByRole('listbox')[0];
+		const listbox = await renderedListbox(
+			canvasElement,
+			longCopyOptions.length,
+		);
 		const options = getAllByRole(listbox, 'option');
 		const [german, germanWord, japanese, japaneseShort] = options;
 
