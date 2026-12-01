@@ -1,0 +1,5 @@
+area: suppressions
+expect: raise
+files:
+    - path: lib/components/Toaster/Toast.stories.tsx
+      added: ["\tparameters: { chromatic: { disable: true } },"]

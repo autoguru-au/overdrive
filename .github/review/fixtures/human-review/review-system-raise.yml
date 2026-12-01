@@ -1,0 +1,5 @@
+area: review-system
+expect: raise
+files:
+    - path: .github/workflows/ci.yml
+      added: ['        run: bun run test --run --passWithNoTests']

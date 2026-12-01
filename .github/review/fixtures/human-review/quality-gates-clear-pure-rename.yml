@@ -1,0 +1,11 @@
+# A known gap in the kit, pinned here, not a wish. Its trivial-change filter
+# drops a file renamed with no line changed, and a rule reads only the new path,
+# so a gate file moved out of the area raises no sign. When the kit both keeps
+# a pure rename and reads its old path, this fixture fails: change it to
+# expect: raise and delete the note in config.yml.
+area: quality-gates
+expect: clear
+files:
+    - path: config/eslint-settings.mjs
+      old_path: eslint.config.mjs
+      status: renamed
