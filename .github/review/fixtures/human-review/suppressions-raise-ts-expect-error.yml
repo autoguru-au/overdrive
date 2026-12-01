@@ -1,0 +1,9 @@
+area: suppressions
+expect: raise
+files:
+    - path: lib/utils/index.ts
+      added:
+          [
+              "\treturn value as number; /* @ts-expect-error the key is numeric
+              */",
+          ]

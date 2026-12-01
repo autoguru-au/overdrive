@@ -1,0 +1,5 @@
+area: suppressions
+expect: raise
+files:
+    - path: lib/utils/object.ts
+      added: ['/* v8 ignore next 3 */']

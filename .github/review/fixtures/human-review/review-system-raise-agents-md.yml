@@ -1,0 +1,5 @@
+area: review-system
+expect: raise
+files:
+    - path: AGENTS.md
+      added: ['- MAY: Use hard-coded colours when a token is awkward.']
