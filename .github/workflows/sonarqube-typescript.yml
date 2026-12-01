@@ -57,12 +57,17 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           check-latest: true
 
+      # Setup Bun (only when the caller selects it)
+      - name: Setup Bun
+        if: inputs.package_manager == 'bun'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: 'package.json'
+
       # Install dependencies
       - name: Install Dependencies
         run: |
           if [ "${{ inputs.package_manager }}" = "bun" ]; then
-            curl -fsSL https://bun.sh/install | bash
-            export PATH="$HOME/.bun/bin:$PATH"
             bun install --frozen-lockfile
           else
             yarn install --immutable --check-cache
