@@ -305,10 +305,10 @@ type Story = StoryObj<StoryArgs>;
 const page = (canvasElement: HTMLElement) =>
 	within(canvasElement.ownerDocument.body);
 
-/** Every tooltip now open, anywhere on the page. */
 /** Longer than a tooltip takes to open after focus. */
 const TOOLTIP_SETTLE_MS = 200;
 
+/** Every tooltip now open, anywhere on the page. */
 const openTooltips = (canvasElement: HTMLElement) =>
 	page(canvasElement).queryAllByRole(TOOLTIP);
 
