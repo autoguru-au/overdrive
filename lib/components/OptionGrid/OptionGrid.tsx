@@ -85,8 +85,6 @@ export interface OptionItem {
 	media?: ReactElement;
 }
 
-const OD_COMPONENT = 'option-grid';
-
 /** Stable, so the formatter, and with it the ListBox's item cache, is kept between renders. */
 const NUMBER_FORMAT: Intl.NumberFormatOptions = {};
 
@@ -164,10 +162,7 @@ export const OptionGrid = ({
 
 	if (isLoading) {
 		return (
-			<div
-				className={gridContainerStyle}
-				{...dataAttrs({ 'od-component': OD_COMPONENT })}
-			>
+			<div className={gridContainerStyle}>
 				<div className={gridVariants({ columns })}>
 					{Array.from({ length: Number(columns) || 1 }, (_, idx) => (
 						<div key={idx} className={gridItemContainerStyle}>
@@ -180,7 +175,9 @@ export const OptionGrid = ({
 	}
 
 	// Every option reserves the tag slot as soon as one option has a tag
-	const reserveTagSlot = items.some(({ tag }) => hasTag(tag));
+	// Optional chaining keeps an untyped caller that passes no items rendering an
+	// empty grid, as it did before tags existed.
+	const reserveTagSlot = items?.some(({ tag }) => hasTag(tag)) ?? false;
 
 	// A string or a number becomes a neutral Badge, the number in the locale
 	const renderTag = (tag: ReactNode) => {
@@ -193,10 +190,7 @@ export const OptionGrid = ({
 	};
 
 	return (
-		<div
-			className={gridContainerStyle}
-			{...dataAttrs({ 'od-component': OD_COMPONENT })}
-		>
+		<div className={gridContainerStyle}>
 			<ListBox
 				aria-label={label}
 				layout={layout}
@@ -205,7 +199,6 @@ export const OptionGrid = ({
 				// The ListBox caches each rendered item, so name what the
 				// items read from outside themselves
 				dependencies={[
-					indicator,
 					numberFormatter,
 					reserveTagSlot,
 					...dependencies,

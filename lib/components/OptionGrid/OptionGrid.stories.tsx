@@ -617,10 +617,7 @@ export const ZeroLayoutShift: Story = {
 
 		const canvas = within(canvasElement);
 		const listbox = canvas.getAllByRole('listbox')[0];
-		const root = allWithin(
-			canvasElement,
-			'[data-od-component="option-grid"]',
-		)[0];
+		const root = listbox.parentElement as HTMLElement;
 		const optionBoxes = () =>
 			[root, listbox, ...getAllByRole(listbox, 'option')].map((element) =>
 				boxOf(element),

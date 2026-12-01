@@ -18,6 +18,4 @@ optional and must not be interactive.
   nothing moves when an image loads. It is decorative: hidden from assistive
   technology and inert.
 
-A grid that uses neither keeps its markup and classes, with two small changes
-that reach every grid: the root now carries `data-od-component="option-grid"`,
-and changing `indicator` now updates options that are already on screen.
+A grid that uses neither keeps its look, behaviour, markup and classes.
