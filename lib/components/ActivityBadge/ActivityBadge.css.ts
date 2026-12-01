@@ -1,4 +1,4 @@
-import { createVar, globalLayer, keyframes, style } from '@vanilla-extract/css';
+import { createVar, globalLayer, style } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
@@ -12,33 +12,6 @@ const DOT_SIZE = vars.space['3'];
 
 /** The label, the detail and the indicator's line all take this type size. */
 const TEXT_SIZE = vars.typography.size['3'];
-
-/**
- * The pulse is a ring the size of the badge box that grows out from the dot's
- * edge and fades. It starts scaled down to the dot's share of the box (12 of
- * 16) and ends at the box itself, so it never paints outside the space the
- * badge already holds.
- */
-const PULSE_START_SCALE = 0.75;
-const PULSE_START_OPACITY = 0.6;
-const PULSE_DURATION = '1.5s';
-/**
- * Three pulses, then the dot rests: 4.5 seconds in all. Motion that starts on
- * its own and runs past five seconds needs a pause control (WCAG 2.2.2), which
- * a status dot has no room for.
- */
-const PULSE_COUNT = 3;
-
-const pulse = keyframes({
-	from: {
-		opacity: PULSE_START_OPACITY,
-		transform: `scale(${PULSE_START_SCALE})`,
-	},
-	to: {
-		opacity: 0,
-		transform: 'scale(1)',
-	},
-});
 
 export const root = style({
 	'@layer': {
@@ -85,7 +58,6 @@ export const dot = recipe({
 				borderRadius: vars.border.radius.full,
 				flex: 'none',
 				inlineSize: DOT_SIZE,
-				position: 'relative',
 				'@media': {
 					// Forced-colours mode replaces an author background with
 					// the page's, which would hide the dot, so there the dot
@@ -113,26 +85,6 @@ export const dot = recipe({
 				'@layer': {
 					[cssLayerComponent]: {
 						vars: { [dotColour]: vars.color.warning.foreground },
-						'::after': {
-							backgroundColor: 'inherit',
-							borderRadius: 'inherit',
-							content: '""',
-							inset: `calc((${DOT_SIZE} - ${BOX_SIZE}) / 2)`,
-							opacity: 0,
-							pointerEvents: 'none',
-							position: 'absolute',
-						},
-						'@media': {
-							'(prefers-reduced-motion: no-preference)': {
-								'::after': {
-									animationDuration: PULSE_DURATION,
-									animationIterationCount: PULSE_COUNT,
-									animationName: pulse,
-									animationTimingFunction:
-										vars.animation.easing.decelerate,
-								},
-							},
-						},
 					},
 				},
 			},

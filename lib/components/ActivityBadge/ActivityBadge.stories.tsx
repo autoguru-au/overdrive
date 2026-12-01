@@ -20,7 +20,7 @@ active, pending or inactive, with the status in words beside it.
 | \`status\` | Dot | Token |
 | --- | --- | --- |
 | \`active\` | Green | \`color.success.foreground\` |
-| \`pending\` | Amber, with a short pulse | \`color.warning.foreground\` |
+| \`pending\` | Amber | \`color.warning.foreground\` |
 | \`inactive\` | Red | \`color.alert.foreground\` |
 
 ## Saying the status in words
@@ -60,13 +60,6 @@ fit on a line.
 Changing the status never moves the dot or the line. The badge is as wide as
 its copy, so where the label changes with the status, give the badge a place
 of fixed width, such as a table column.
-
-## Motion
-
-A pending dot pulses three times and then rests. The pulse stays inside the
-dot's box. People who have asked for reduced motion get a still dot. The pulse
-starts again each time a badge becomes pending, so a status that flips back
-and forth keeps it moving.
 `;
 
 const STATUSES = [
@@ -116,9 +109,6 @@ const meta = {
 	},
 	parameters: {
 		a11y: { test: 'error' },
-		// Snapshots take the still dot, so they do not depend on where the
-		// pulse is when the capture happens.
-		chromatic: { prefersReducedMotion: 'reduce' },
 		docs: {
 			description: {
 				component: GUIDE,
@@ -174,16 +164,10 @@ const lineOf = (node: Node) => {
 const ARIA_HIDDEN = 'aria-hidden';
 const DATA_STATUS = 'data-status';
 
-const motionIsReduced = () =>
-	globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /** Something is active: a green dot with the status beside it. */
 export const Standard: Story = {};
 
-/**
- * Something is on its way: an amber dot. It pulses three times when it
- * appears, then rests.
- */
+/** Something is on its way: an amber dot. */
 export const Pending: Story = {
 	args: {
 		status: 'pending',
@@ -319,6 +303,7 @@ const playLongCopy: Story['play'] = async ({ args, canvasElement, step }) => {
  * first line.
  */
 export const LongCopyGerman: Story = {
+	tags: ['test'],
 	render: renderBesideShortBadge,
 	args: {
 		status: 'pending',
@@ -330,6 +315,7 @@ export const LongCopyGerman: Story = {
 
 /** The same with Japanese copy, which has no spaces to break at. */
 export const LongCopyJapanese: Story = {
+	tags: ['test'],
 	render: renderBesideShortBadge,
 	args: {
 		status: 'pending',
@@ -597,10 +583,6 @@ StateStepper.displayName = 'StateStepper';
  * width follows its copy: with the same words it is the same box in every
  * status, and so is a dot on its own.
  *
- * While the pending dot pulses, it checks the pulse too: only `transform` and
- * `opacity` are animated, on a pseudo-element, for under five seconds, and
- * not at all for people who asked for reduced motion.
- *
  * It runs under `yarn test:a11y` (`--project=storybook`, real Chromium).
  * jsdom has neither layout nor stylesheets, so no unit test can reach this.
  */
@@ -656,48 +638,6 @@ export const ZeroLayoutShift: Story = {
 				) {
 					sameWordsWidths.push(boxOf(badge()).width);
 				}
-			});
-
-			if (props.status !== 'pending') continue;
-
-			await step(`pulses without moving anything: ${name}`, async () => {
-				const animations = dotOf(badge()).getAnimations({
-					subtree: true,
-				});
-
-				if (motionIsReduced()) {
-					await expect(animations).toHaveLength(0);
-
-					return;
-				}
-
-				await expect(animations).toHaveLength(1);
-
-				const effect = animations[0].effect as KeyframeEffect;
-				const animated = new Set(
-					effect
-						.getKeyframes()
-						.flatMap((keyframe) => Object.keys(keyframe)),
-				);
-
-				for (const key of [
-					'composite',
-					'computedOffset',
-					'easing',
-					'offset',
-				]) {
-					animated.delete(key);
-				}
-
-				await expect(effect.pseudoElement).toBe('::after');
-				await expect([...animated].toSorted()).toEqual([
-					'opacity',
-					'transform',
-				]);
-				await expect(
-					Number(effect.getComputedTiming().activeDuration),
-				).toBeLessThanOrEqual(5000);
-				await expect(measure()).toEqual(initial);
 			});
 		}
 
