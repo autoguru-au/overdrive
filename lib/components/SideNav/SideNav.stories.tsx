@@ -493,10 +493,16 @@ export const ItemStates: Story = {
 	play: async ({ canvasElement }) => {
 		// Every rail: a decorator may draw the story once per theme.
 		const canvas = within(canvasElement);
-		const rowsNamed = (name: string) => [
-			...canvas.queryAllByRole(LINK, { name }),
-			...canvas.queryAllByRole('button', { name }),
-		];
+		// A name that matches nothing would leave its state undrawn, and
+		// the story would still pass.
+		const rowsNamed = async (name: string) => {
+			const rows = [
+				...canvas.queryAllByRole(LINK, { name }),
+				...canvas.queryAllByRole('button', { name }),
+			];
+			await expect(rows.length).toBeGreaterThan(0);
+			return rows;
+		};
 
 		for (const name of [
 			STATE.hovered,
@@ -504,14 +510,16 @@ export const ItemStates: Story = {
 			STATE.headerHovered,
 			STATE.nestedHovered,
 		]) {
-			for (const row of rowsNamed(name)) row.dataset.hover = '';
+			for (const row of await rowsNamed(name)) row.dataset.hover = '';
 		}
 		for (const name of [
 			STATE.focused,
 			STATE.headerFocused,
 			STATE.nestedFocused,
 		]) {
-			for (const row of rowsNamed(name)) row.dataset.focusVisible = '';
+			for (const row of await rowsNamed(name)) {
+				row.dataset.focusVisible = '';
+			}
 		}
 	},
 };
