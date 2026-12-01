@@ -36,9 +36,10 @@ colour or shape. Format numbers in \`detail\` before passing them in, for
 example with \`Intl.NumberFormat\`.
 
 **Assistive technology.** The list is an ordered list named by \`aria-label\`,
-and a polite live region. Each stage is atomic, so a change to it is read out
-as the whole stage — its label, its status, then its detail — and a listener
-hears which stage moved on. Nothing is announced when the list is first drawn.
+and a polite live region. Each stage is atomic, so a change to it is meant to
+be read out as the whole stage — its label, its status, then its detail — so a
+listener hears which stage moved on. The list is not meant to be announced when
+it is first drawn. How each screen reader voices this varies.
 Draw the list with all its stages, keep each stage's \`key\` stable and change
 its props in place: a stage added later is announced as new. Do not put text
 that ticks, such as a running count, in \`detail\`: every change to it is

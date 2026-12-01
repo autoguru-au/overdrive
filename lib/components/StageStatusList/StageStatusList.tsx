@@ -30,9 +30,10 @@ export interface StageStatusListProps extends TestIdProp {
  * does not move as its stages progress.
  *
  * For assistive technology it is an ordered list named by `aria-label`, and a
- * polite live region. Each stage is atomic, so that a change to it is read
- * out as the whole stage — its label, its status in words, then its detail —
- * and the list as first drawn is not announced.
+ * polite live region. Each stage is atomic, so that a change to it is meant
+ * to be read out as the whole stage — its label, its status in words, then its
+ * detail — and the list as first drawn is not meant to be announced. How each
+ * screen reader voices this varies.
  */
 export const StageStatusList: FunctionComponent<StageStatusListProps> = ({
 	'aria-label': ariaLabel,

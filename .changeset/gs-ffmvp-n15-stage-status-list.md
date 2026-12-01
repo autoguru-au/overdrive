@@ -10,3 +10,6 @@ progress. It is an ordered list and a polite live region: each status is text
 for assistive technology through `statusLabel`, and each stage is atomic so that
 it is read out whole when it changes. All copy comes from props. Import them
 from `@autoguru/overdrive/components/StageStatusList`.
+
+The `@autoguru/icons` peer dependency floor rises from `>=2.0.0` to `>=2.1.0`,
+because the in-progress stage uses `SpinnerIcon`, which 2.0.x does not export.
