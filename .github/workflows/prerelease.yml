@@ -43,12 +43,12 @@ jobs:
             TZ: Australia/Brisbane
             CI: true
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
 
             - name: Setup Node
-              uses: actions/setup-node@v7
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
               with:
                   node-version-file: 'package.json'
                   cache: 'yarn'
@@ -95,12 +95,15 @@ jobs:
 
             - name: Check if version changed
               id: version_check
+              env:
+                  CURRENT_VERSION: ${{ steps.current_version.outputs.version }}
+                  NEW_VERSION: ${{ steps.new_version.outputs.version }}
               run: |
-                  if [ "${{ steps.current_version.outputs.version }}" = "${{ steps.new_version.outputs.version }}" ]; then
+                  if [ "$CURRENT_VERSION" = "$NEW_VERSION" ]; then
                     echo "No version changes detected. Exiting prerelease workflow."
                     echo "changed=false" >> $GITHUB_OUTPUT
                   else
-                    echo "Version changed from ${{ steps.current_version.outputs.version }} to ${{ steps.new_version.outputs.version }}"
+                    echo "Version changed from $CURRENT_VERSION to $NEW_VERSION"
                     echo "changed=true" >> $GITHUB_OUTPUT
                   fi
 
@@ -118,27 +121,35 @@ jobs:
             - name: Create GitHub prerelease
               if: steps.version_check.outputs.changed == 'true' && success()
               run: |
-                  gh release create "v${{ steps.version.outputs.version }}" \
-                    --title "v${{ steps.version.outputs.version }}" \
+                  gh release create "v$VERSION" \
+                    --title "v$VERSION" \
                     --prerelease \
                     --notes "### Prerelease version
 
-                  - Install with: \`yarn up @autoguru/overdrive@${{ steps.version.outputs.version }}\`"
+                  - Install with: \`yarn up @autoguru/overdrive@$VERSION\`"
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  VERSION: ${{ steps.version.outputs.version }}
 
             - name: Commit version changes
               if: steps.version_check.outputs.changed == 'true' && success()
               # purposely not checking in CHANGELOG.md to the working branch
+              # Branch and version reach the script through env, never inline
+              # ${{ }}, so a crafted branch name cannot inject shell commands.
+              env:
+                  BRANCH: ${{ github.head_ref || github.ref_name }}
+                  VERSION: ${{ steps.version.outputs.version }}
               run: |
                   git config --local user.email "action@github.com"
                   git config --local user.name "GitHub Action"
                   git add package.json yarn.lock .changeset
-                  git commit -m "Prerelease Version v${{ steps.version.outputs.version }}" || exit 0
-                  git push origin HEAD:${{ github.head_ref || github.ref_name }}
+                  git commit -m "Prerelease Version v$VERSION" || exit 0
+                  git push origin "HEAD:$BRANCH"
 
             - name: Post-publish Notifications
               if: steps.version_check.outputs.changed == 'true' && success()
+              env:
+                  VERSION: ${{ steps.version.outputs.version }}
               run: |
-                  echo "Prerelease Published: ${{ steps.version.outputs.version }}"
+                  echo "Prerelease Published: $VERSION"
                   echo "NPM URL: https://www.npmjs.com/package/@autoguru/overdrive"
