@@ -1,0 +1,5 @@
+area: quality-gates
+expect: raise
+files:
+    - path: .husky/pre-commit
+      removed: ['bunx lint-staged']
