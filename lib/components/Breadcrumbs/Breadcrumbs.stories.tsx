@@ -6,7 +6,6 @@ import { expect, fn, userEvent, waitFor } from 'storybook/test';
 import { Icon } from '../Icon/Icon';
 
 import { BreadcrumbItem, Breadcrumbs } from './Breadcrumbs';
-import { storyNarrowColumn } from './Breadcrumbs.css';
 
 const GUIDE = `
 Breadcrumbs show where a page sits in a hierarchy and link back to each of its
@@ -55,6 +54,13 @@ The component holds no copy of its own. Crumb text is children, and
 \`aria-label\` names the landmark: it defaults to "Breadcrumb", so pass a
 translated label in a localised product.
 `;
+
+/**
+ * A 320 CSS px column, the width WCAG 1.4.10 (Reflow) is tested at. It gives
+ * way to a narrower canvas, so the 320px Chromatic viewport shows the whole
+ * trail. A story fixture only: it never ships.
+ */
+const NARROW_COLUMN = { inlineSize: '320px', maxInlineSize: '100%' } as const;
 
 const onCrumbClick = fn();
 
@@ -188,7 +194,7 @@ export const WithRouterOnClick: Story = {
 export const LongTrail: Story = {
 	args: { children: longTrail },
 	render: (args) => (
-		<div className={storyNarrowColumn}>
+		<div style={NARROW_COLUMN}>
 			<Breadcrumbs {...args} />
 		</div>
 	),

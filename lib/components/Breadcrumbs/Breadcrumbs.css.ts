@@ -169,17 +169,3 @@ export const crumb = recipe({
 		kind: 'text',
 	},
 });
-
-/**
- * Story-only: a 320 CSS px column, the width WCAG 1.4.10 (Reflow) is tested
- * at, for showing that a trail stays on one line there. It gives way to a
- * narrower canvas, so the 320px Chromatic viewport shows the whole trail.
- */
-export const storyNarrowColumn = style({
-	'@layer': {
-		[cssLayerComponent]: {
-			inlineSize: `calc(${vars.space['11']} * 4)`,
-			maxInlineSize: '100%',
-		},
-	},
-});
