@@ -5,17 +5,26 @@ import type { TestIdProp } from '../../types';
 import { dataAttrs } from '../../utils/dataAttrs';
 import { useBox } from '../Box/useBox/useBox';
 import { Icon } from '../Icon/Icon';
+import { Text } from '../Text/Text';
+import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 
 import * as styles from './SideNav.css';
-import { SideNavShownContext, useSideNavShown } from './SideNavContext';
+import {
+	SideNavNestedContext,
+	SideNavShownContext,
+	useSideNavShown,
+	useSideNavType,
+} from './SideNavContext';
 import { SideNavRow } from './SideNavRow';
 
 export interface SideNavSectionProps extends TestIdProp {
 	/** Text for the section header, also its accessible name. Pass a translated string. */
 	label: string;
 	/**
-	 * Leading icon for the header. Give every section an icon if the rail
-	 * can be shown as `iconOnly`.
+	 * Leading icon for the header of a collapsible section. Give every such
+	 * section an icon if the rail can be shown as `iconOnly`. A section that
+	 * is not collapsible has a small group label for a header, which draws
+	 * no icon.
 	 */
 	icon?: IconType;
 	/**
@@ -29,7 +38,7 @@ export interface SideNavSectionProps extends TestIdProp {
 	onOpenChange?: (open: boolean) => void;
 	/**
 	 * Whether the header toggles the section. When false the header is a
-	 * plain heading and the items are always shown.
+	 * small group label and the items are always shown.
 	 * @default true
 	 */
 	collapsible?: boolean;
@@ -43,7 +52,8 @@ export interface SideNavSectionProps extends TestIdProp {
  * A labelled group of `SideNavItem`s inside a `SideNav`. A collapsible section
  * follows the disclosure pattern: its header is a button carrying
  * `aria-expanded` and `aria-controls`, directly followed by the list it shows
- * and hides.
+ * and hides. A closed section that holds the current page carries that page's
+ * mark on its header.
  */
 export const SideNavSection = ({
 	label,
@@ -59,6 +69,7 @@ export const SideNavSection = ({
 	const panelId = useId();
 
 	const isShown = useSideNavShown();
+	const type = useSideNavType();
 	const [internalOpen, setInternalOpen] = useState(true);
 	const isControlled = controlledOpen !== undefined;
 	const isOpen =
@@ -71,14 +82,23 @@ export const SideNavSection = ({
 
 	const { Component: Section, componentProps: sectionProps } = useBox({
 		as: 'li',
-		className,
+		className: [
+			styles.item,
+			styles.section,
+			styles.sectionGap,
+			!collapsible && styles.group,
+			collapsible && type === 'iconOnly' && styles.sectionRules,
+			className,
+		],
 		odComponent: 'side-nav-section',
 		testId,
 		...dataAttrs({ open: isOpen }),
 	});
 	const { Component: Panel, componentProps: panelProps } = useBox({
 		as: 'ul',
-		className: styles.panel,
+		className: styles.panel({
+			indented: collapsible && type === 'textIcon',
+		}),
 		id: panelId,
 		'aria-labelledby': headerId,
 		hidden: !isOpen,
@@ -91,15 +111,14 @@ export const SideNavSection = ({
 					as="button"
 					label={label}
 					icon={icon}
-					open={isOpen}
 					trailing={
 						<Icon
 							icon={CaretRightIcon}
 							size="100%"
-							className={[
-								styles.icon,
-								styles.caret({ open: isOpen }),
-							].join(' ')}
+							className={styles.caret({
+								compact: type === 'iconOnly',
+								open: isOpen,
+							})}
 						/>
 					}
 					rowProps={{
@@ -111,17 +130,26 @@ export const SideNavSection = ({
 					}}
 				/>
 			) : (
-				<SideNavRow
-					as="span"
-					label={label}
-					icon={icon}
-					interactive={false}
-					rowProps={{ id: headerId }}
-				/>
+				<span id={headerId} className={styles.groupLabel({ type })}>
+					{type === 'iconOnly' ? (
+						<VisuallyHidden as="span">{label}</VisuallyHidden>
+					) : (
+						<Text
+							as="span"
+							size="2"
+							weight="semiBold"
+							color="secondary"
+						>
+							{label}
+						</Text>
+					)}
+				</span>
 			)}
 			<Panel {...panelProps}>
 				<SideNavShownContext.Provider value={isShown && isOpen}>
-					{children}
+					<SideNavNestedContext.Provider value={collapsible}>
+						{children}
+					</SideNavNestedContext.Provider>
 				</SideNavShownContext.Provider>
 			</Panel>
 		</Section>

@@ -10,8 +10,8 @@ import { SideNavContext, type SideNavType } from './SideNavContext';
 export interface SideNavProps extends TestIdProp {
 	/**
 	 * Layout of the rail: icons with labels, or icons alone. The expanded rail
-	 * fills the column its shell gives it; the icon-only rail is one icon and
-	 * its padding wide. Set it from a stored preference on the server so the
+	 * fills the column its shell gives it, and is never narrower than four
+	 * icon-only rails; the icon-only rail is one icon and its padding wide. Set it from a stored preference on the server so the
 	 * first paint is already the right width; SideNav stores nothing itself.
 	 * @default 'textIcon'
 	 */
@@ -34,12 +34,20 @@ export interface SideNavProps extends TestIdProp {
  *
  * Place it in a sized column of a flex or grid shell: the shell's track
  * stretches the rail to full height. Placed straight in a flex row with no
- * sized column, the expanded rail takes the whole row. Give that shell a definite height, the viewport's say, and the
- * rail scrolls when its items outgrow it.
+ * sized column, the expanded rail takes the whole row. Give that shell a
+ * definite height, the viewport's say, and the rail scrolls when its items
+ * outgrow it. The rail draws a border on its trailing edge, so it reads as a
+ * rail on a page of any colour.
  *
  * The shell also owns the width. The expanded (`textIcon`) rail fills the
  * inline size of the column it is placed in, a grid track or a wrapper the
- * shell sizes. The icon-only rail sizes itself, so let the column follow it.
+ * shell sizes. It has a floor, four icon-only rails wide, because under that
+ * a label has no room. The icon-only rail sizes itself, so let the column
+ * follow it.
+ *
+ * The current page is tinted, carries a bar on its leading edge and has a
+ * heavier label. A section's items hang from a rule under its icon and start
+ * where its label starts.
  *
  * The rail is a `nav` landmark holding a list. Items stay in the Tab order and
  * are activated natively; no arrow-key handling is added.

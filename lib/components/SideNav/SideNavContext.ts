@@ -15,3 +15,9 @@ export const SideNavShownContext = createContext(true);
 
 /** Whether the rows here are shown, or hidden inside a closed section. */
 export const useSideNavShown = () => useContext(SideNavShownContext);
+
+/** True for the rows of a collapsible section. */
+export const SideNavNestedContext = createContext(false);
+
+/** Whether the row here sits inside a collapsible section. */
+export const useSideNavNested = () => useContext(SideNavNestedContext);

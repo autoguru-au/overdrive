@@ -18,7 +18,11 @@ import { useTooltip } from '../Tooltip/useTooltip/useTooltip';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 
 import * as styles from './SideNav.css';
-import { useSideNavShown, useSideNavType } from './SideNavContext';
+import {
+	useSideNavNested,
+	useSideNavShown,
+	useSideNavType,
+} from './SideNavContext';
 
 type RowElementProps = Omit<
 	HTMLAttributes<HTMLElement>,
@@ -39,21 +43,24 @@ const POINTER_GRACE_MS = 500;
  */
 let lingering: { owner: object; close: () => void } | undefined;
 
+/**
+ * The first two characters of a label, each whole: a letter, an ideograph or
+ * an emoji. Two tell more rows apart than one does.
+ */
+const monogramOf = (label: string) =>
+	Array.from(label.trim()).slice(0, 2).join('');
+
 export interface SideNavRowProps {
 	/** The element the row renders as */
-	as: 'a' | 'button' | 'span';
+	as: 'a' | 'button';
 	/** Text for the row, also its accessible name */
 	label: string;
 	/** Leading icon */
 	icon?: IconType;
-	/** Content pinned to the end of the row, hidden in the icon-only rail */
+	/** Content pinned to the end of the row: a section's caret */
 	trailing?: ReactNode;
 	/** Draws the row in its disabled state */
 	disabled?: boolean;
-	/** Whether the row responds to the pointer. False for a plain heading. */
-	interactive?: boolean;
-	/** Draws the row as the header of an open section */
-	open?: boolean;
 	/** Draws the row as the current page */
 	selected?: boolean;
 	/** Attributes and handlers for the row element */
@@ -71,14 +78,15 @@ export const SideNavRow = ({
 	icon,
 	trailing,
 	disabled = false,
-	interactive,
-	open,
 	selected,
 	rowProps,
 }: SideNavRowProps) => {
-	const isIconOnly = useSideNavType() === 'iconOnly';
-	const isLabelHidden = isIconOnly && Boolean(icon);
+	// The icon-only rail never draws a label, cut short or otherwise: a row
+	// with no icon shows the start of its label in the icon's place.
+	const isLabelHidden = useSideNavType() === 'iconOnly';
+	const isIconOnly = isLabelHidden;
 	const isShown = useSideNavShown();
+	const isNested = useSideNavNested();
 
 	const labelRef = useRef<HTMLElement>(null);
 	const isHovered = useRef(false);
@@ -182,6 +190,7 @@ export const SideNavRow = ({
 	}, [dismissTooltip, isTooltipOpen]);
 
 	const Row = as as ElementType;
+	const labelColor = disabled ? 'tertiary' : 'primary';
 
 	return (
 		<>
@@ -192,8 +201,7 @@ export const SideNavRow = ({
 				ref={triggerRef}
 				className={styles.row({
 					disabled,
-					interactive,
-					open,
+					hanging: isNested && !isIconOnly,
 					selected,
 				})}
 				onBlur={handleBlur}
@@ -209,23 +217,40 @@ export const SideNavRow = ({
 						<Icon icon={icon} size="100%" className={styles.icon} />
 					</span>
 				) : null}
+				{isLabelHidden && !icon ? (
+					<span aria-hidden className={styles.iconBox}>
+						<Text
+							as="span"
+							size="2"
+							weight="semiBold"
+							color={labelColor}
+							className={styles.monogram}
+						>
+							{monogramOf(label)}
+						</Text>
+					</span>
+				) : null}
 				{isLabelHidden ? (
 					<VisuallyHidden as="span">{label}</VisuallyHidden>
 				) : (
 					<Text
 						as="span"
 						ref={labelRef}
-						size="p1"
-						color={disabled ? 'tertiary' : 'primary'}
-						className={styles.label({ compact: isIconOnly })}
+						size={isNested ? 'p2' : 'p1'}
+						weight={selected ? 'semiBold' : 'normal'}
+						color={labelColor}
+						className={styles.label({ leading: Boolean(icon) })}
 					>
 						{label}
 					</Text>
 				)}
-				{isIconOnly ? null : trailing}
+				{trailing}
 			</Row>
 			{isTooltipOpen ? (
 				<PositionedTooltip
+					// Beside the row, over the page, so it never covers the
+					// rows above and below. A label is only cut where the
+					// rail is a column, which has the page beside it.
 					alignment={EAlignment.RIGHT}
 					content={
 						// The standard tooltip surface, drawn here so that it can

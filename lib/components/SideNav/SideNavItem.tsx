@@ -5,6 +5,7 @@ import type { TestIdProp } from '../../types';
 import { dataAttrs } from '../../utils/dataAttrs';
 import { useBox } from '../Box/useBox/useBox';
 
+import * as styles from './SideNav.css';
 import { SideNavRow } from './SideNavRow';
 
 export interface SideNavItemProps extends TestIdProp {
@@ -12,7 +13,8 @@ export interface SideNavItemProps extends TestIdProp {
 	label: string;
 	/**
 	 * Leading icon. Give every item an icon if the rail can be shown as
-	 * `iconOnly`: without one the item falls back to its label, cut short.
+	 * `iconOnly`: without one the item shows the first character of its label
+	 * there.
 	 */
 	icon?: IconType;
 	/**
@@ -50,7 +52,7 @@ export const SideNavItem = ({
 }: SideNavItemProps) => {
 	const { Component: Item, componentProps: itemProps } = useBox({
 		as: 'li',
-		className,
+		className: [styles.item, className],
 		odComponent: 'side-nav-item',
 		testId,
 		...dataAttrs({ disabled, selected }),

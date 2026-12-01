@@ -268,6 +268,29 @@ describe('<SideNav />', () => {
 			).toBeInTheDocument();
 		});
 
+		it('should stand the first two characters of the label in for a missing icon, hidden from assistive technology', () => {
+			render(
+				<SideNav type="iconOnly">
+					<SideNavItem label=" Übersicht" href="/overview" />
+				</SideNav>,
+			);
+
+			const link = screen.getByRole('link', { name: 'Übersicht' });
+			const monogram = link.querySelector('[aria-hidden]');
+			expect(monogram).toHaveTextContent(/^Üb$/);
+		});
+
+		it('should draw no monogram in the expanded rail, where the label shows', () => {
+			render(
+				<SideNav>
+					<SideNavItem label={HOME} href="/" />
+				</SideNav>,
+			);
+
+			const link = screen.getByRole('link', { name: HOME });
+			expect(link.querySelector('[aria-hidden]')).toBeNull();
+		});
+
 		it('should show the label in a tooltip on focus, without describing the item with it', () => {
 			render(
 				<SideNav type="iconOnly">
