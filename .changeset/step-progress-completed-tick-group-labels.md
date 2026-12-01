@@ -25,11 +25,11 @@
 - `activeStep` one past the last step leaves no step current, with every step
   behind it.
 
-One change to an existing default: in the `vertical` layout, a step label that
-wraps onto a second line now starts each line at the leading edge. It used to
-centre each line beside the circle. One-line labels are as wide as their text,
-so they do not move, and labels under the circle in the `horizontal` layout stay
-centred.
+One visual fix that changes an existing default: in the `vertical` layout, a
+step label that wraps onto a second line now starts each line at the leading
+edge. It used to centre each line beside the circle, which read as broken.
+One-line labels are as wide as their text, so they do not move, and labels under
+the circle in the `horizontal` layout stay centred. No existing story changes.
 
 Nothing else changes unless a new prop is set: the markup and the class names of
 existing sequences are the same.
