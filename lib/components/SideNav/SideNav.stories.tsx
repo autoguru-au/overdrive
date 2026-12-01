@@ -919,6 +919,8 @@ export const LongCopy: Story = {
 
 		await step('a label that fits gets no tooltip', async () => {
 			short.focus();
+			// let the focus update render before checking nothing opened
+			await new Promise(requestAnimationFrame);
 			await expect(openTooltips(canvasElement)).toHaveLength(0);
 		});
 
