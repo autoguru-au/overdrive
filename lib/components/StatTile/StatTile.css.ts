@@ -5,34 +5,51 @@ import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
 
-/**
- * One line box for each of the four lines, read off the type scale the line
- * is set in: the label at size `2`, the value at size `7`, the delta and the
- * caption at size `3`.
- */
-const LABEL_LINE = vars.typography.size['2'].lineHeight;
-const VALUE_LINE = vars.typography.size['7'].lineHeight;
-const DETAIL_LINE = vars.typography.size['3'].lineHeight;
+/** One line of the delta's type: the height of the slot its arrow sits in. */
+const DELTA_LINE = vars.typography.size['3'].lineHeight;
+
+/** A parent whose every child is a tile: a row or a grid of figures. */
+const AMONG_TILES_ONLY = ':not(:has(> :not([data-od-component="stat-tile"])))';
 
 /**
- * The tile is a four-row grid: label, value, delta, caption. Each row is at
- * least one line of its own type, whether or not anything is placed in it, so
- * a tile with no delta or caption is the same size as one with both. That is
- * also what fixes the tile's minimum block size: it is the sum of the four
- * lines, the gaps and the padding, with nothing measured at run time.
+ * The tile is a single column of four rows: label, value, delta, caption.
+ * Only the lines that are passed take up room, so a tile with a label and a
+ * value alone is a compact one, with no hollow under the figure.
  *
- * The rows are minimums, not fixed heights. A row grows when its own copy
- * wraps to a second line, or when the reader raises the line height, so text
- * is never clipped.
+ * In a grid that holds nothing but tiles, the four rows become the grid's
+ * own: every tile in a row of the grid shares them. A label that wraps in one
+ * tile lowers the figure in all of them, so figures and the lines under them
+ * stay on common lines across the row. Anywhere else (a flex row, a stack, a
+ * grid with other things in it) the tile keeps its rows to itself.
+ *
+ * A line that is not passed leaves no empty row behind: the last line the
+ * tile has takes the rows left over (see `value`, `delta` and `caption`).
+ * An empty row would otherwise cost one of the grid's gaps.
+ *
+ * A line grows when its own copy wraps, or when the reader raises the line
+ * height, so text is never clipped.
  */
 export const root = style({
 	'@layer': {
 		[cssLayerComponent]: {
+			'@supports': {
+				'(grid-template-rows: subgrid)': {
+					selectors: {
+						[`${AMONG_TILES_ONLY} > &`]: {
+							gridRow: 'span 4',
+							gridTemplateRows: 'subgrid',
+							// The grid's own gap belongs between tiles, not
+							// between the lines of one.
+							rowGap: 0,
+						},
+					},
+				},
+			},
 			// Spare block size, given by a parent that stretches the tile,
 			// goes under the last line rather than between the lines.
 			alignContent: 'start',
 			borderColor: vars.color.border.default,
-			borderRadius: vars.border.radius.medium,
+			borderRadius: vars.border.radius.md,
 			borderStyle: 'solid',
 			borderWidth: vars.border.width['1'],
 			boxSizing: 'border-box',
@@ -40,9 +57,6 @@ export const root = style({
 			// A zero minimum, so the column can be narrower than the longest
 			// word in it and that word wraps instead of widening the tile.
 			gridTemplateColumns: 'minmax(0, 1fr)',
-			gridTemplateRows: [LABEL_LINE, VALUE_LINE, DETAIL_LINE, DETAIL_LINE]
-				.map((line) => `minmax(${line}, auto)`)
-				.join(' '),
 			// Without this a flex or grid parent could not shrink the tile
 			// below its longest word.
 			minInlineSize: 0,
@@ -51,16 +65,20 @@ export const root = style({
 			// where a neighbour could cover it or a parent clip it. A word
 			// that fits on a line of its own is never broken.
 			overflowWrap: 'anywhere',
-			padding: vars.space['4'],
-			// The smallest step of the space scale, which is not zero.
-			rowGap: vars.space['0'],
+			paddingBlock: vars.space['3'],
+			paddingInline: vars.space['4'],
 		},
 	},
 });
 
+/**
+ * The label names the figure and sits tight above it. Where a neighbour's
+ * longer label makes the shared row taller, this one stays seated on its
+ * figure and the spare room goes above it.
+ */
 export const label = style({
 	'@layer': {
-		[cssLayerComponent]: { gridRow: 1 },
+		[cssLayerComponent]: { alignSelf: 'end', gridRow: 1 },
 	},
 });
 
@@ -80,6 +98,13 @@ export const value = style({
 			fontVariantNumeric: 'tabular-nums',
 			gridRow: 2,
 		},
+	},
+});
+
+/** With no delta and no caption, the value line takes their rows too. */
+export const valueIsLastLine = style({
+	'@layer': {
+		[cssLayerComponent]: { gridRow: '2 / span 3' },
 	},
 });
 
@@ -109,7 +134,15 @@ export const delta = style({
 			columnGap: vars.space['1'],
 			display: 'flex',
 			gridRow: 3,
+			marginBlockStart: vars.space['1'],
 		},
+	},
+});
+
+/** With no caption, the delta line takes its row too. */
+export const deltaIsLastLine = style({
+	'@layer': {
+		[cssLayerComponent]: { gridRow: '3 / span 2' },
 	},
 });
 
@@ -127,7 +160,9 @@ export const deltaText = style({
 /**
  * The arrow sits in a slot one line of the delta's type tall and is centred
  * in it, the way `Alert` holds its icon. So the arrow stays on the first line
- * when the text wraps, and keeps its size whatever the text does.
+ * when the text wraps, and keeps its size whatever the text does. The slot is
+ * pulled back by the blank edge inside the icon, so the arrow's ink starts on
+ * the same edge as the label and the figure.
  */
 export const trendIconSlot = style({
 	'@layer': {
@@ -135,13 +170,36 @@ export const trendIconSlot = style({
 			alignItems: 'center',
 			display: 'flex',
 			flex: 'none',
-			height: DETAIL_LINE,
+			height: DELTA_LINE,
+			marginInlineStart: `calc(${vars.space['0']} * -1)`,
 		},
 	},
 });
 
+/** The level arrow points the way the text runs, so it turns round right to left. */
+export const levelTrend = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			selectors: {
+				'&:dir(rtl)': { transform: 'scaleX(-1)' },
+			},
+		},
+	},
+});
+
+/** The caption is the last and quietest line. */
 export const caption = style({
 	'@layer': {
-		[cssLayerComponent]: { gridRow: 4 },
+		[cssLayerComponent]: {
+			gridRow: 4,
+			marginBlockStart: vars.space['1'],
+		},
+	},
+});
+
+/** With no delta, the caption moves up to sit under the figure. */
+export const captionFollowsValue = style({
+	'@layer': {
+		[cssLayerComponent]: { gridRow: '3 / span 2' },
 	},
 });

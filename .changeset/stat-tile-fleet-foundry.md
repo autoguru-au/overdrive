@@ -14,12 +14,16 @@ average.
   the arrow and `tone` (`positive`, `negative` or `neutral`, the default) picks
   the colour. They are separate because a falling cost is good news. The arrow
   is hidden from assistive technology, so `delta.text` carries the meaning.
-- `caption` is a line of supporting copy.
-- One line each is reserved for the delta and the caption whether or not they
-  are passed, so the tile is the same size either way while each fits on one
-  line. There is no loading prop: pass a placeholder as `value`, such as a
-  `LoadingBox` in an inline-block wrapper, and the tile stays still when the
-  figure arrives.
+  Leave `trend` out and no arrow is drawn, for a delta that is still loading.
+- `caption` is a line of supporting copy, the quietest line of the tile.
+- The figure leads: it is the largest, heaviest line, with its name set quietly
+  above it. Only the lines that are passed take up room.
+- Tiles placed straight into a CSS grid, with nothing else in it, share their
+  lines across each row of the grid, so the figures line up even where one label
+  wraps. Anywhere else a tile keeps to itself.
+- There is no loading prop: pass a placeholder as `value`, such as a
+  `LoadingBox` in an inline-block wrapper, and as `delta.text`, and the tile
+  stays still when the figures arrive.
 - `as` is `div` (default), a group named by its label, or `li` for a tile in a
   list of figures.
 

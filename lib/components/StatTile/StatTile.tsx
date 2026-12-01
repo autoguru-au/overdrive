@@ -1,5 +1,5 @@
-import { ArrowDownIcon, ArrowUpIcon, MinusIcon } from '@autoguru/icons';
-import type { ClassValue } from 'clsx';
+import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon } from '@autoguru/icons';
+import clsx, { type ClassValue } from 'clsx';
 import React, { type FunctionComponent, type ReactNode, useId } from 'react';
 
 import type { TestIdProp } from '../../types';
@@ -24,8 +24,12 @@ export interface StatTileDelta {
 	 * technology, so say which way the figure moved here.
 	 */
 	text: ReactNode;
-	/** The way the arrow points: `up`, `down`, or a level dash for `flat`. */
-	trend: StatTileTrend;
+	/**
+	 * The way the arrow points: `up`, `down`, or level for `flat`.
+	 * Leave it out and no arrow is drawn, for a delta that has no direction
+	 * or is still loading.
+	 */
+	trend?: StatTileTrend;
 	/**
 	 * The colour of the delta line. It is separate from `trend` because the
 	 * direction does not say whether a change is welcome: a falling cost is
@@ -71,14 +75,15 @@ export interface StatTileProps extends TestIdProp {
 	 */
 	unit?: ReactNode;
 	/**
-	 * How the figure changed: a trend arrow and a line of text. One line is
-	 * reserved for it whether or not it is passed. Nothing is drawn, arrow
-	 * included, while `text` is `null`, `undefined`, a boolean or `''`.
+	 * How the figure changed: a trend arrow and a line of text. Nothing is
+	 * drawn, arrow included, while `text` is `null`, `undefined`, a boolean
+	 * or `''`. While the change loads, pass a placeholder as `text` and leave
+	 * `trend` out: the line keeps its place with no arrow to mislead.
 	 */
 	delta?: StatTileDelta;
 	/**
 	 * A line of supporting copy under the figure, such as the period it
-	 * covers. One line is reserved for it whether or not it is passed.
+	 * covers. It is the quietest line of the tile.
 	 */
 	caption?: ReactNode;
 	/**
@@ -100,7 +105,7 @@ export interface StatTileProps extends TestIdProp {
 const TREND_ICON = {
 	up: ArrowUpIcon,
 	down: ArrowDownIcon,
-	flat: MinusIcon,
+	flat: ArrowRightIcon,
 } as const satisfies Record<StatTileTrend, unknown>;
 
 const TONE_COLOR = {
@@ -127,10 +132,13 @@ const hasContent = (node: ReactNode) =>
  * and translates them. The component holds no state and renders the same
  * markup on the server and the client.
  *
- * One line each is reserved for the delta and the caption, so the tile is the
- * same size with or without them while each fits on one line. Copy that wraps
- * makes the tile taller rather than be cut off. There is no loading prop: pass
- * a placeholder as `value` and the tile stays still when the figure arrives.
+ * The figure is the loudest thing in the tile, its name sits quietly above
+ * it, and the delta and caption follow in smaller type. Only the lines that
+ * are passed take up room. In a grid that holds only tiles, the lines of a
+ * row of tiles share one set of rows, so the figures line up across the row
+ * even when a label wraps, and so do the lines under them. Copy that wraps makes the tile
+ * taller rather than be cut off. There is no loading prop: pass a placeholder
+ * as `value` and the tile stays still when the figure arrives.
  *
  * Each slot is rendered in a `span`, so pass text and inline content. Marked-up
  * text, such as a figure with its cents set smaller, stays one run of text.
@@ -146,6 +154,8 @@ export const StatTile: FunctionComponent<StatTileProps> = ({
 	testId,
 }) => {
 	const labelId = useId();
+	const hasDelta = delta !== undefined && hasContent(delta.text);
+	const hasCaption = hasContent(caption);
 
 	const { Component: Root, componentProps: rootProps } = useBox({
 		as,
@@ -167,16 +177,18 @@ export const StatTile: FunctionComponent<StatTileProps> = ({
 				className={styles.label}
 				color="secondary"
 				id={labelId}
-				size="2"
-				weight="bold"
+				size="3"
 			>
 				{label}
 			</Text>
 			<Text
-				className={styles.value}
+				className={[
+					styles.value,
+					!hasDelta && !hasCaption && styles.valueIsLastLine,
+				]}
 				color="primary"
 				size="7"
-				weight="semiBold"
+				weight="bold"
 			>
 				{value}
 				{hasContent(unit) ? (
@@ -186,27 +198,45 @@ export const StatTile: FunctionComponent<StatTileProps> = ({
 							className={styles.unit}
 							color="secondary"
 							size="3"
+							weight="normal"
 						>
 							{unit}
 						</Text>
 					</>
 				) : null}
 			</Text>
-			{delta && hasContent(delta.text) ? (
+			{hasDelta ? (
 				<Text
-					className={styles.delta}
+					className={[
+						styles.delta,
+						!hasCaption && styles.deltaIsLastLine,
+					]}
 					color={TONE_COLOR[delta.tone ?? 'neutral']}
 					size="3"
 					weight="medium"
 				>
-					<span className={styles.trendIconSlot}>
-						<Icon icon={TREND_ICON[delta.trend]} size="small" />
-					</span>
+					{delta.trend ? (
+						<span
+							className={clsx(
+								styles.trendIconSlot,
+								delta.trend === 'flat' && styles.levelTrend,
+							)}
+						>
+							<Icon icon={TREND_ICON[delta.trend]} size="small" />
+						</span>
+					) : null}
 					<span className={styles.deltaText}>{delta.text}</span>
 				</Text>
 			) : null}
-			{hasContent(caption) ? (
-				<Text className={styles.caption} color="secondary" size="3">
+			{hasCaption ? (
+				<Text
+					className={[
+						styles.caption,
+						!hasDelta && styles.captionFollowsValue,
+					]}
+					color="secondary"
+					size="2"
+				>
 					{caption}
 				</Text>
 			) : null}
