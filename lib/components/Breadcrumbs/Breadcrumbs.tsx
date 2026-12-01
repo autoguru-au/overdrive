@@ -7,15 +7,16 @@ import React, {
 	type RefObject,
 	useContext,
 	useEffect,
-	useRef,
 	useState,
 } from 'react';
 
 import type { TestIdProp } from '../../types';
 import { dataAttrs } from '../../utils/dataAttrs';
 import { useBox } from '../Box/useBox/useBox';
-import { FlexInline } from '../Flex/FlexInline';
+import { EAlignment } from '../Positioner/alignment';
 import { focusRing } from '../TextLink/TextLink.css';
+import { root as tooltipSurface } from '../Tooltip/Tooltip.css';
+import { useTooltip } from '../Tooltip/useTooltip/useTooltip';
 
 import * as styles from './Breadcrumbs.css';
 import type { StyledBreadcrumbsProps } from './Breadcrumbs.css';
@@ -24,11 +25,6 @@ type BreadcrumbsSize = NonNullable<StyledBreadcrumbsProps['size']>;
 
 /** A glyph, not copy: it is hidden from assistive technology. */
 const DEFAULT_SEPARATOR = '/';
-
-const LIST_GAP = { large: '3', small: '2' } as const satisfies Record<
-	BreadcrumbsSize,
-	string
->;
 
 const SeparatorContext = createContext<ReactNode>(DEFAULT_SEPARATOR);
 
@@ -83,19 +79,19 @@ export interface BreadcrumbItemProps extends TestIdProp {
  * Breadcrumbs show where a page sits in a hierarchy and link back to each of
  * its ancestors.
  *
- * Link crumbs take TextLink's linked-text appearance (`variant="primary"`),
- * underlined in every state, so they read as links without relying on colour.
+ * The current page is the emphasis: body ink and a heavier weight. Link
+ * crumbs take TextLink's quieter linked-text appearance
+ * (`variant="secondary"`), underlined in every state, so they read as links
+ * without relying on colour and without outweighing the current page.
  *
- * The trail always stays on one line. When it does not fit, the crumbs
- * between the first and the last truncate with an ellipsis first; hovering or
- * focusing a truncated crumb gives it as much of the line as the others can
- * spare. A plain-text crumb, the current page included, takes keyboard focus
- * only while it is truncated, so it can be read in full without adding a tab
- * stop when it fits.
+ * Every label shows in full. A trail that does not fit wraps onto another
+ * row; it never squeezes its crumbs. Only a crumb longer than a whole row
+ * truncates, with an ellipsis at the end of that row, and then a tooltip
+ * gives the full label on hover, on keyboard focus and on tap. A plain-text
+ * crumb, the current page included, takes focus only while it is truncated,
+ * so it adds no tab stop when it fits.
  *
- * No crumb truncates below the 24px minimum target size, so a trail has a
- * minimum width and runs past a container narrower than that. Pass fewer
- * levels where space is tight.
+ * An icon separator is mirrored in a right-to-left trail.
  *
  * @example
  * <Breadcrumbs aria-label={t('breadcrumb')}>
@@ -122,11 +118,11 @@ export const Breadcrumbs: FunctionComponent<BreadcrumbsProps> = ({
 
 	return (
 		<Component {...componentProps}>
-			<FlexInline as="ol" gap={LIST_GAP[size]} justify="start" noWrap>
+			<ol className={styles.list({ size })}>
 				<SeparatorContext.Provider value={separator}>
 					{children}
 				</SeparatorContext.Provider>
-			</FlexInline>
+			</ol>
 		</Component>
 	);
 };
@@ -134,32 +130,33 @@ export const Breadcrumbs: FunctionComponent<BreadcrumbsProps> = ({
 Breadcrumbs.displayName = 'Breadcrumbs';
 
 /**
- * Whether a plain-text crumb is cut short by its ellipsis, measured on the
- * client. It starts `false`, so server and first client render agree, and
- * stays `true` while the crumb holds focus: widening removes the truncation,
- * and dropping the tab stop then would take focus away.
+ * The full text of a crumb while its ellipsis cuts it short, else `null`.
+ * Measured on the client: it starts `null`, so server and first client
+ * render agree. It holds its value while the crumb has focus, so a tab stop
+ * given for the truncation is not taken away from under the keyboard.
  */
-const useIsTruncated = (
-	ref: RefObject<HTMLElement | null>,
-	enabled: boolean,
-) => {
-	const [isTruncated, setIsTruncated] = useState(false);
+const useTruncatedText = (ref: RefObject<HTMLElement | null>) => {
+	const [truncatedText, setTruncatedText] = useState<string | null>(null);
 
 	useEffect(() => {
 		const element = ref.current;
-		if (!enabled || !element || typeof ResizeObserver === 'undefined') {
+		if (!element || typeof ResizeObserver === 'undefined') {
 			return;
 		}
 
 		const measure = () => {
 			if (element === element.ownerDocument.activeElement) return;
-			setIsTruncated(element.scrollWidth > element.clientWidth);
+			setTruncatedText(
+				element.scrollWidth > element.clientWidth
+					? element.textContent
+					: null,
+			);
 		};
 
 		const observer = new ResizeObserver(measure);
 		observer.observe(element);
-		// A crumb held at its minimum keeps its box when its text changes or
-		// a web font arrives, so no resize fires: watch for both directly.
+		// A crumb held at the full row keeps its box when its text changes
+		// or a web font arrives, so no resize fires: watch for both directly.
 		const textObserver = new MutationObserver(measure);
 		textObserver.observe(element, {
 			characterData: true,
@@ -179,9 +176,9 @@ const useIsTruncated = (
 			fonts?.removeEventListener('loadingdone', measure);
 			element.removeEventListener('blur', measure);
 		};
-	}, [enabled, ref]);
+	}, [ref]);
 
-	return isTruncated;
+	return truncatedText;
 };
 
 const activateOnEnter = (event: KeyboardEvent<HTMLAnchorElement>) => {
@@ -193,8 +190,9 @@ const activateOnEnter = (event: KeyboardEvent<HTMLAnchorElement>) => {
 
 /**
  * One crumb in a `Breadcrumbs` trail: a link to an ancestor page, or the
- * current page as plain text. A plain-text crumb is focusable only while its
- * text is truncated, so a keyboard user can widen it to read it.
+ * current page as plain text. A crumb longer than a whole row truncates and
+ * gives its full label in a tooltip; a plain-text crumb is focusable only
+ * while it is truncated, so a keyboard user can reach that tooltip.
  */
 export const BreadcrumbItem: FunctionComponent<BreadcrumbItemProps> = ({
 	href,
@@ -211,8 +209,9 @@ export const BreadcrumbItem: FunctionComponent<BreadcrumbItemProps> = ({
 	// technology, so a crumb driven by `onClick` alone is given both.
 	const isActionOnly = isLink && href === undefined;
 
-	const textRef = useRef<HTMLSpanElement>(null);
-	const isTruncated = useIsTruncated(textRef, !isLink);
+	const { PositionedTooltip, triggerRef, triggerProps } = useTooltip({});
+	const truncatedText = useTruncatedText(triggerRef);
+	const isTruncated = truncatedText !== null;
 
 	const { Component: Item, componentProps: itemProps } = useBox({
 		as: 'li',
@@ -225,7 +224,7 @@ export const BreadcrumbItem: FunctionComponent<BreadcrumbItemProps> = ({
 		isLink
 			? {
 					as: 'a',
-					className: styles.crumb({ kind: 'link' }),
+					className: [styles.crumb({ kind: 'link' }), focusRing],
 					href,
 					onClick,
 					...(isActionOnly && {
@@ -239,19 +238,35 @@ export const BreadcrumbItem: FunctionComponent<BreadcrumbItemProps> = ({
 					'aria-current': current ? 'page' : undefined,
 					className: [styles.crumb({ kind: 'text' }), focusRing],
 					// A tab stop only while there is more to read, which
-					// focusing reveals by widening the crumb.
+					// focusing reveals in the tooltip.
 					tabIndex: isTruncated ? 0 : undefined,
 				},
 	);
 
 	return (
 		<Item {...itemProps} {...dataAttrs({ current })}>
+			<Crumb
+				{...crumbProps}
+				{...(isTruncated && triggerProps)}
+				{...dataAttrs({ truncated: isTruncated })}
+				ref={triggerRef}
+			>
+				{isLink ? (
+					<span className={styles.linkLabel}>{children}</span>
+				) : (
+					children
+				)}
+			</Crumb>
 			<span aria-hidden="true" className={styles.separator}>
 				{separator}
 			</span>
-			<Crumb {...crumbProps} ref={isLink ? undefined : textRef}>
-				{children}
-			</Crumb>
+			{isTruncated ? (
+				<PositionedTooltip
+					alignment={EAlignment.BOTTOM_LEFT}
+					className={tooltipSurface}
+					label={truncatedText}
+				/>
+			) : null}
 		</Item>
 	);
 };

@@ -1,9 +1,13 @@
 import { CaretRightIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import React, { useState, type MouseEventHandler } from 'react';
+import React, { type MouseEventHandler } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
+import { Button } from '../Button/Button';
+import { Heading } from '../Heading/Heading';
 import { Icon } from '../Icon/Icon';
+import { Stack } from '../Stack/Stack';
+import { Text } from '../Text/Text';
 
 import { BreadcrumbItem, Breadcrumbs } from './Breadcrumbs';
 
@@ -15,32 +19,46 @@ ancestors. Put the trail above the page heading.
 
 A \`nav\` landmark holding an ordered list. Each \`BreadcrumbItem\` is a link to an
 ancestor, except the one marked \`current\`: that is plain text carrying
-\`aria-current="page"\`. Links take TextLink's linked-text
-appearance (\`variant="primary"\`): underlined in every state, so they do not
-rely on colour to stand apart from plain text. A crumb with neither \`href\` nor \`onClick\` is plain text
+\`aria-current="page"\`. A crumb with neither \`href\` nor \`onClick\` is plain text
 too, for a level that has no page of its own.
 
 Separators are decorative and hidden from assistive technology. The default is
 a slash; pass \`separator\` for anything else.
 
-## One line, always
+## Hierarchy
 
-The trail never wraps and always reserves the same height. When it does not
-fit, the crumbs between the first and the last truncate first, each down to an
-ellipsis. The first and the current crumb give up room only once the middle
-has none left, and then together.
+The current page is where the eye lands: body ink and a heavier weight. Links
+take TextLink's quieter linked-text appearance (\`variant="secondary"\`): body
+ink at regular weight, underlined in every state, so they do not rely on
+colour to stand apart from plain text, and the underline takes the link
+colour on hover. A level with no page of its own is plain and quieter still.
+Separators are the quietest of all.
 
-Hovering a truncated crumb, or moving keyboard focus to it, gives it as much of
-the line as the others can spare. A crumb that is plain text, the current page
-included, takes keyboard focus only while it is truncated: it is a tab stop
-when there is more to read and none when it fits. Touch has no hover, so keep
-the current page's name in the page heading as well.
+Above a page heading, use the small size and let the heading name the page in
+its own words, so the heading and the current crumb do not say the same thing
+twice.
 
-No crumb gets narrower than 24px, so a link stays a usable target. That puts a
-floor under the trail. With the default separator, budget about 55px a level at
-the large size and 45px at the small one: six large levels need 300px. A trail
-that needs more than its container has runs past it rather than wrap, so pass
-fewer levels where space is tight.
+## Every label in full
+
+A trail that does not fit wraps onto another row. It never squeezes its
+crumbs, so no label is cut down to a letter or two. A row that wraps starts
+on a label, and its separator stays at the end of the row above.
+
+Only a crumb longer than a whole row truncates, with an ellipsis at the end
+of that row. A tooltip then gives the full label on hover, on keyboard focus
+and on tap. A crumb that is plain text, the current page included, takes
+focus only while it is truncated: it is a tab stop when there is more to read
+and none when it fits.
+
+Every crumb reserves 24px of height, so a link stays a usable target and
+wrapped rows keep an even rhythm. A deep trail takes several rows on a narrow
+screen: pass the levels that help the reader, not every level there is.
+
+A label that truncates keeps a whole row, so lead it with the words that tell
+it apart.
+
+In a right-to-left trail an icon separator is mirrored, so a chevron points
+the way the trail reads.
 
 ## Routing
 
@@ -83,10 +101,12 @@ const longTrail = (
 	<>
 		<BreadcrumbItem href="#home">Home</BreadcrumbItem>
 		<BreadcrumbItem href="#fleet">Fleet management</BreadcrumbItem>
+		<BreadcrumbItem href="#vehicles">Vehicles</BreadcrumbItem>
+		<BreadcrumbItem href="#abc-123">ABC-123</BreadcrumbItem>
 		<BreadcrumbItem href="#history">
 			Service and repair history
 		</BreadcrumbItem>
-		<BreadcrumbItem current>ABC-123</BreadcrumbItem>
+		<BreadcrumbItem current>Invoice 522698</BreadcrumbItem>
 	</>
 );
 
@@ -120,10 +140,19 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const isTruncated = (element: Element) =>
+	element.scrollWidth > element.clientWidth;
+
+const renderInNarrowColumn: Story['render'] = (args) => (
+	<div style={NARROW_COLUMN}>
+		<Breadcrumbs {...args} />
+	</div>
+);
+
 export const Standard: Story = {};
 
 /** The smaller size, for dense screens. Both sizes reserve the same height. */
-export const Small: Story = {
+export const SmallSize: Story = {
 	args: { size: 'small' },
 };
 
@@ -143,11 +172,306 @@ export const CrumbKinds: Story = {
 	},
 };
 
-/** Any node can stand in for the slash. It stays hidden from screen readers. */
+/** The least a trail holds: one ancestor and the current page. */
+export const TwoLevels: Story = {
+	args: {
+		children: (
+			<>
+				<BreadcrumbItem href="#vehicles">Vehicles</BreadcrumbItem>
+				<BreadcrumbItem current>ABC-123</BreadcrumbItem>
+			</>
+		),
+	},
+};
+
+/**
+ * Any node can stand in for the slash, here an icon at both sizes. It stays
+ * hidden from screen readers, and the trail keeps the same rhythm.
+ */
 export const CustomSeparator: Story = {
 	args: {
 		separator: <Icon icon={CaretRightIcon} size="small" />,
 	},
+	render: (args) => (
+		<Stack space="3">
+			<Breadcrumbs {...args} />
+			{/* Two landmarks on one page need a name each. */}
+			<Breadcrumbs
+				{...args}
+				aria-label="Breadcrumb, small"
+				size="small"
+			/>
+		</Stack>
+	),
+};
+
+/**
+ * A link under the pointer: its underline takes the link colour. `:hover`
+ * cannot be set from an arg, so the story sets `data-hover`, the attribute
+ * Overdrive's shared hover selector already matches.
+ */
+export const Hover: Story = {
+	play: async ({ canvas }) => {
+		for (const link of canvas.getAllByRole('link', { name: 'Fleet' })) {
+			link.firstElementChild?.setAttribute('data-hover', '');
+		}
+	},
+};
+
+const playKeyboardFocus: Story['play'] = async ({ canvas, step }) => {
+	const vehicles = canvas.getAllByRole('link', { name: 'Vehicles' })[0];
+	const registration = canvas.getAllByRole('link', { name: 'ABC-123' })[0];
+
+	await step('moves focus along the trail with Tab', async () => {
+		vehicles.focus();
+		await userEvent.tab();
+
+		await expect(registration).toHaveFocus();
+		await expect(getComputedStyle(registration).outlineStyle).toBe('solid');
+	});
+};
+
+/**
+ * Keyboard focus in a trail that wraps, here in a 320px column. The ring
+ * belongs to one crumb: it stays clear of the separators beside it and of the
+ * rows above and below. The story ends with a link focused.
+ */
+export const KeyboardFocus: Story = {
+	args: { children: longTrail },
+	render: renderInNarrowColumn,
+	// Drives focus in the canvas, so it opts out of the Chromatic decorator
+	// that renders a story once per theme.
+	tags: ['skip-themes'],
+	play: playKeyboardFocus,
+};
+
+/** The same at the small size, where the rows sit closer. */
+export const KeyboardFocusSmallSize: Story = {
+	...KeyboardFocus,
+	args: { children: longTrail, size: 'small' },
+};
+
+/**
+ * Six levels: the densest a trail gets. Where it fits it is one row. On a
+ * narrow screen it wraps onto more rows and every label shows in full. A row
+ * starts on a label; its separator stays at the end of the row above.
+ */
+export const LongTrail: Story = {
+	args: { children: longTrail },
+};
+
+/** German compounds: on a narrow screen they wrap as whole labels. */
+export const LongLabelsInGerman: Story = {
+	args: {
+		'aria-label': 'Brotkrumennavigation',
+		children: (
+			<>
+				<BreadcrumbItem href="#start">Startseite</BreadcrumbItem>
+				<BreadcrumbItem href="#verwaltung">
+					Fahrzeugverwaltung
+				</BreadcrumbItem>
+				<BreadcrumbItem href="#historie">
+					Wartungs- und Reparaturhistorie
+				</BreadcrumbItem>
+				<BreadcrumbItem current>
+					Kraftfahrzeughaftpflichtversicherung
+				</BreadcrumbItem>
+			</>
+		),
+	},
+};
+
+/**
+ * Japanese has no spaces to break on. The small size wraps between crumbs
+ * and keeps every label whole.
+ */
+export const LongLabelsInJapanese: Story = {
+	args: {
+		'aria-label': 'パンくずリスト',
+		children: (
+			<>
+				<BreadcrumbItem href="#home">ホーム</BreadcrumbItem>
+				<BreadcrumbItem href="#vehicles">
+					車両管理とメンテナンス
+				</BreadcrumbItem>
+				<BreadcrumbItem href="#history">
+					整備・修理履歴の一覧
+				</BreadcrumbItem>
+				<BreadcrumbItem current>
+					請求書の詳細情報を表示しています
+				</BreadcrumbItem>
+			</>
+		),
+		size: 'small',
+	},
+};
+
+const VERY_LONG_LABEL =
+	'ABC-123 service and repair history, with the trailer it tows';
+
+const TOOLTIP = '[role="tooltip"]';
+
+/**
+ * The one case that truncates: a label longer than a whole row, here in a
+ * 320px column. It keeps the full row, ends in an ellipsis, and gives its
+ * full label in a tooltip on hover, on keyboard focus and on tap. A
+ * plain-text crumb becomes a tab stop while it is truncated, so the keyboard
+ * can reach that tooltip. The story ends with the crumb focused and the
+ * tooltip open.
+ */
+export const TruncatedLabel: Story = {
+	args: {
+		children: (
+			<>
+				<BreadcrumbItem href="#home">Home</BreadcrumbItem>
+				<BreadcrumbItem href="#vehicles">Vehicles</BreadcrumbItem>
+				<BreadcrumbItem current>{VERY_LONG_LABEL}</BreadcrumbItem>
+			</>
+		),
+	},
+	render: renderInNarrowColumn,
+	// Measures crumbs in the canvas, so it opts out of the Chromatic
+	// decorator that renders a story once per theme. Storybook reads tags
+	// from the source, so they stay literal.
+	// eslint-disable-next-line sonarjs/no-duplicate-string
+	tags: ['skip-themes'],
+	play: async ({ canvas, canvasElement, step }) => {
+		// Widths are measured, so the web font has to be in.
+		await canvasElement.ownerDocument.fonts.ready;
+
+		const home = canvas.getAllByRole('link', { name: 'Home' })[0];
+		const vehicles = canvas.getAllByRole('link', { name: 'Vehicles' })[0];
+		const current = canvas.getAllByText(VERY_LONG_LABEL)[0];
+		const tooltipIn = () =>
+			canvasElement.ownerDocument.querySelector(TOOLTIP);
+
+		const focusTheTruncatedCrumb = async () => {
+			vehicles.focus();
+			await userEvent.tab();
+			await expect(current).toHaveFocus();
+		};
+
+		await step('truncates only the crumb longer than a row', async () => {
+			await expect(isTruncated(current)).toBe(true);
+			await expect(getComputedStyle(current).textOverflow).toBe(
+				'ellipsis',
+			);
+			await expect(isTruncated(home)).toBe(false);
+			await expect(isTruncated(vehicles)).toBe(false);
+			await expect(home).not.toHaveAttribute('data-truncated');
+		});
+
+		await step('gives the truncated crumb the whole row', async () => {
+			const list = canvas.getAllByRole('list')[0];
+
+			await expect(current.getBoundingClientRect().width).toBeCloseTo(
+				list.getBoundingClientRect().width,
+				0,
+			);
+		});
+
+		await step('makes the truncated plain crumb a tab stop', async () => {
+			await waitFor(() =>
+				expect(current).toHaveAttribute('tabindex', '0'),
+			);
+			await expect(current).toHaveAttribute('data-truncated');
+			await expect(current).toHaveAttribute('aria-current', 'page');
+		});
+
+		await step('gives the full label in a tooltip on focus', async () => {
+			await focusTheTruncatedCrumb();
+			await expect(getComputedStyle(current).outlineStyle).toBe('solid');
+
+			const tooltip = await waitFor(() => {
+				const found = tooltipIn();
+				if (!found) throw new Error('no tooltip yet');
+				return found;
+			});
+
+			await expect(tooltip).toHaveTextContent(VERY_LONG_LABEL);
+			await waitFor(() =>
+				expect(current).toHaveAttribute('aria-describedby', tooltip.id),
+			);
+		});
+
+		await step('closes the tooltip when focus leaves', async () => {
+			current.blur();
+
+			await waitFor(() =>
+				expect(current).not.toHaveAttribute('aria-describedby'),
+			);
+			// Still truncated, so still a tab stop.
+			await expect(current).toHaveAttribute('tabindex', '0');
+		});
+
+		await step('ends focused, with the tooltip open', async () => {
+			await focusTheTruncatedCrumb();
+			await waitFor(() =>
+				expect(current).toHaveAttribute('aria-describedby'),
+			);
+		});
+	},
+};
+
+const ARABIC_TRAIL = (
+	<>
+		<BreadcrumbItem href="#home">الرئيسية</BreadcrumbItem>
+		<BreadcrumbItem href="#fleet">الأسطول</BreadcrumbItem>
+		<BreadcrumbItem href="#vehicles">المركبات</BreadcrumbItem>
+		<BreadcrumbItem current>ABC-123</BreadcrumbItem>
+	</>
+);
+
+/**
+ * Right to left. The trail is laid out with logical properties only, so it
+ * starts on the right and each separator still trails its crumb. An icon
+ * separator is mirrored, so a chevron points the way the trail reads. A slash
+ * is left as the font draws it.
+ */
+export const RightToLeft: Story = {
+	args: {
+		'aria-label': 'مسار التنقل',
+		children: ARABIC_TRAIL,
+	},
+	render: (args) => (
+		<div dir="rtl" lang="ar">
+			<Stack space="6">
+				<Breadcrumbs {...args} />
+				{/* Two landmarks on one page need a name each. */}
+				<Breadcrumbs
+					{...args}
+					aria-label="مسار التنقل بالأسهم"
+					separator={<Icon icon={CaretRightIcon} size="small" />}
+				/>
+			</Stack>
+		</div>
+	),
+};
+
+/**
+ * Where a trail lives, at its densest: six levels above a page heading, a
+ * clear step away from it. The small size keeps the trail a navigation layer
+ * and leaves the heading in charge. The heading names the page in its own
+ * words, so it does not repeat the current crumb.
+ */
+export const InAPageHeader: Story = {
+	args: { children: longTrail, size: 'small' },
+	render: (args) => (
+		<Stack space="3">
+			<Breadcrumbs {...args} />
+			<Stack space="1">
+				<Heading as="h1" size="7">
+					Brake service and front tyres
+				</Heading>
+				<Text as="p" color="secondary" size="3">
+					Issued 14 March 2026 · Paid
+				</Text>
+			</Stack>
+			<div>
+				<Button size="small">Download invoice</Button>
+			</div>
+		</Stack>
+	),
 };
 
 /**
@@ -155,7 +479,7 @@ export const CustomSeparator: Story = {
  * over plain clicks, leaving modified ones to the browser; the second has
  * `onClick` alone, so it is given the link role and a tab stop.
  */
-export const WithRouterOnClick: Story = {
+export const RouterNavigation: Story = {
 	args: {
 		children: (
 			<>
@@ -186,72 +510,6 @@ export const WithRouterOnClick: Story = {
 	},
 };
 
-/**
- * A trail too long for a 320px column. The middle crumbs truncate; the first
- * and the current crumb keep their text. Hover or tab to a truncated crumb to
- * read it.
- */
-export const LongTrail: Story = {
-	args: { children: longTrail },
-	render: (args) => (
-		<div style={NARROW_COLUMN}>
-			<Breadcrumbs {...args} />
-		</div>
-	),
-};
-
-/**
- * German compounds in the same 320px column. The current page is the long one
- * here, so it truncates too: after the middle crumbs, and together with the
- * first.
- */
-export const LongCopyGerman: Story = {
-	...LongTrail,
-	args: {
-		'aria-label': 'Brotkrumennavigation',
-		children: (
-			<>
-				<BreadcrumbItem href="#start">Startseite</BreadcrumbItem>
-				<BreadcrumbItem href="#verwaltung">
-					Fahrzeugverwaltung
-				</BreadcrumbItem>
-				<BreadcrumbItem href="#historie">
-					Wartungs- und Reparaturhistorie
-				</BreadcrumbItem>
-				<BreadcrumbItem current>
-					Kraftfahrzeughaftpflichtversicherung
-				</BreadcrumbItem>
-			</>
-		),
-	},
-};
-
-/**
- * Japanese has no spaces to break on. The small size, in the same 320px
- * column, still holds one line.
- */
-export const LongCopyJapanese: Story = {
-	...LongTrail,
-	args: {
-		'aria-label': 'パンくずリスト',
-		children: (
-			<>
-				<BreadcrumbItem href="#home">ホーム</BreadcrumbItem>
-				<BreadcrumbItem href="#vehicles">
-					車両管理とメンテナンス
-				</BreadcrumbItem>
-				<BreadcrumbItem href="#history">
-					整備・修理履歴の一覧
-				</BreadcrumbItem>
-				<BreadcrumbItem current>
-					請求書の詳細情報を表示しています
-				</BreadcrumbItem>
-			</>
-		),
-		size: 'small',
-	},
-};
-
 export const InteractionTest: Story = {
 	args: {
 		children: (
@@ -267,11 +525,10 @@ export const InteractionTest: Story = {
 			</>
 		),
 	},
-	// Counts every crumb in the canvas, so it opts out of the Chromatic
-	// decorator that renders a story once per theme. Storybook reads tags
-	// from the source, so they stay literal.
-	// eslint-disable-next-line sonarjs/no-duplicate-string
-	tags: ['skip-themes'],
+	// A fixture for the play function, not a usage example, so it stays out
+	// of the docs. It counts every crumb in the canvas, so it also opts out
+	// of the Chromatic decorator that renders a story once per theme.
+	tags: ['test', '!autodocs', 'skip-themes'],
 	play: async ({ canvas, step }) => {
 		onCrumbClick.mockClear();
 
@@ -295,6 +552,8 @@ export const InteractionTest: Story = {
 			await expect(current).toHaveAttribute('aria-current', 'page');
 			await expect(current.closest('a')).toBeNull();
 			await expect(canvas.getAllByRole('link')).toHaveLength(2);
+			// It fits, so it is no tab stop.
+			await expect(current).not.toHaveAttribute('tabindex');
 
 			await userEvent.click(current);
 			await expect(onCrumbClick).not.toHaveBeenCalled();
@@ -304,14 +563,14 @@ export const InteractionTest: Story = {
 			'hides every separator from assistive technology',
 			async () => {
 				for (const item of items) {
-					await expect(item.firstElementChild).toHaveAttribute(
+					await expect(item.lastElementChild).toHaveAttribute(
 						'aria-hidden',
 						'true',
 					);
 				}
-				// The first separator is not drawn at all.
-				await expect(items[0].firstElementChild).not.toBeVisible();
-				await expect(items[1].firstElementChild).toBeVisible();
+				// A separator trails its crumb; the last is not drawn at all.
+				await expect(items[0].lastElementChild).toBeVisible();
+				await expect(items[2].lastElementChild).not.toBeVisible();
 			},
 		);
 
@@ -339,296 +598,70 @@ export const InteractionTest: Story = {
 	},
 };
 
-const isTruncated = (element: Element) =>
-	element.scrollWidth > element.clientWidth;
-
-/**
- * A plain-text crumb that is truncated takes keyboard focus and widens, so it
- * can be read; one that fits stays out of the tab order.
- */
-export const TruncatedPlainCrumb: Story = {
-	...LongTrail,
-	args: {
-		children: (
-			<>
-				<BreadcrumbItem href="#home">Home</BreadcrumbItem>
-				<BreadcrumbItem>
-					Reports and analytics for the whole fleet
-				</BreadcrumbItem>
-				<BreadcrumbItem current>Fuel spend</BreadcrumbItem>
-			</>
-		),
-	},
-	// Measures crumbs in the canvas, so it opts out of the Chromatic
-	// decorator that renders a story once per theme.
-	tags: ['skip-themes'],
-	play: async ({ canvas, canvasElement, step }) => {
-		// Widths are compared across the play, so the web font has to be in.
-		await canvasElement.ownerDocument.fonts.ready;
-
-		const home = canvas.getAllByRole('link', { name: 'Home' })[0];
-		const reports = canvas.getAllByText(
-			'Reports and analytics for the whole fleet',
-		)[0];
-		const current = canvas.getAllByText('Fuel spend')[0];
-
-		await step('makes a truncated plain crumb a tab stop', async () => {
-			await expect(isTruncated(reports)).toBe(true);
-			await waitFor(() =>
-				expect(reports).toHaveAttribute('tabindex', '0'),
-			);
-		});
-
-		// Checked at rest: widening another crumb can squeeze this one until
-		// it truncates, and then it rightly becomes a tab stop.
-		await step(
-			'keeps an untruncated crumb out of the tab order',
-			async () => {
-				await expect(isTruncated(current)).toBe(false);
-				await expect(current).not.toHaveAttribute('tabindex');
-				await expect(current.tabIndex).toBe(-1);
-				await expect(current).toHaveAttribute('aria-current', 'page');
-			},
-		);
-
-		await step('widens the plain crumb when it takes focus', async () => {
-			const widthAtRest = reports.clientWidth;
-
-			home.focus();
-			await userEvent.tab();
-
-			await expect(reports).toHaveFocus();
-			await expect(reports.matches(':focus-visible')).toBe(true);
-			await expect(getComputedStyle(reports).outlineStyle).toBe('solid');
-			await expect(reports.clientWidth).toBeGreaterThan(widthAtRest);
-			// Still a tab stop while widened, though it no longer truncates.
-			await expect(reports).toHaveAttribute('tabindex', '0');
-		});
-
-		await step('returns to rest when focus leaves', async () => {
-			reports.blur();
-
-			await expect(reports).not.toHaveFocus();
-			await waitFor(() => expect(isTruncated(reports)).toBe(true));
-			await expect(reports).toHaveAttribute('tabindex', '0');
-			await waitFor(() =>
-				expect(current).not.toHaveAttribute('tabindex'),
-			);
-			await expect(isTruncated(current)).toBe(false);
-		});
-	},
-};
-
 /** WCAG 2.2 minimum target size (2.5.8), in CSS pixels. */
 const MINIMUM_TARGET_SIZE = 24;
 
-const SHORT_LABEL = 'A';
-const LONG_LABEL = 'Reports and analytics';
-
-/** A trail whose middle crumb is squeezed to its minimum, with a button that lengthens its label. */
-const LabelChangeHarness = () => {
-	const [label, setLabel] = useState(SHORT_LABEL);
-
-	return (
-		<>
-			<button type="button" onClick={() => setLabel(LONG_LABEL)}>
-				Lengthen the middle crumb
-			</button>
-			<div style={NARROW_COLUMN}>
-				<Breadcrumbs>
-					<BreadcrumbItem href="#fleet">
-						Fleet management and servicing for every vehicle
-					</BreadcrumbItem>
-					<BreadcrumbItem>{label}</BreadcrumbItem>
-					<BreadcrumbItem current>
-						Service and repair history for ABC-123 and its trailer
-					</BreadcrumbItem>
-				</Breadcrumbs>
-			</div>
-		</>
-	);
-};
-
 /**
- * A plain crumb held at its 24px minimum keeps its box when its label grows,
- * so nothing resizes. It still becomes a tab stop once the new label
- * truncates.
+ * A regression guard, not a usage example. In a 320px column the long trail
+ * wraps and no crumb truncates: every label shows in full, the trail stays
+ * inside its column, a row never starts on a separator, and every link is
+ * still a full-size target.
  */
-export const LabelChangeAtMinimum: Story = {
-	...LongTrail,
-	// Measures crumbs in the canvas, so it opts out of the Chromatic
-	// decorator that renders a story once per theme.
-	tags: ['skip-themes'],
-	render: () => <LabelChangeHarness />,
+export const WrapsWithoutTruncating: Story = {
+	args: { children: longTrail },
+	render: renderInNarrowColumn,
+	// Measures every crumb in the canvas, so it opts out of the Chromatic
+	// decorator that renders a story once per theme. Test-only: it shows
+	// nothing the Long Trail story does not.
+	tags: ['test', '!autodocs', 'skip-themes'],
 	play: async ({ canvas, canvasElement, step }) => {
+		// Widths are measured, so the web font has to be in.
 		await canvasElement.ownerDocument.fonts.ready;
 
-		const middle = canvas.getAllByText(SHORT_LABEL)[0];
+		const nav = canvas.getAllByRole('navigation')[0];
+		const items = canvas.getAllByRole('listitem');
+		const crumbs = items.map((item) => item.firstElementChild as Element);
 
-		// A ResizeObserver delivers its first measurement at the next frame:
-		// wait for it, so the tab-stop check reads the hook's decision and not
-		// its initial state.
-		await new Promise((resolve) => requestAnimationFrame(resolve));
-		await new Promise((resolve) => requestAnimationFrame(resolve));
+		await step('wraps onto more than one row', async () => {
+			const tops = items.map((item) => item.getBoundingClientRect().top);
 
-		await step(
-			'starts at its minimum, fitting, with no tab stop',
-			async () => {
-				await expect(middle.getBoundingClientRect().width).toBe(
-					MINIMUM_TARGET_SIZE,
-				);
-				await expect(isTruncated(middle)).toBe(false);
-				await expect(middle).not.toHaveAttribute('tabindex');
-			},
-		);
+			await expect(new Set(tops).size).toBeGreaterThan(1);
+		});
 
-		await step(
-			'becomes a tab stop when a longer label truncates',
-			async () => {
-				await userEvent.click(
-					canvas.getAllByRole('button', {
-						name: 'Lengthen the middle crumb',
-					})[0],
-				);
-
-				await expect(middle).toHaveTextContent(LONG_LABEL);
-				await expect(middle.getBoundingClientRect().width).toBe(
-					MINIMUM_TARGET_SIZE,
-				);
-				await expect(isTruncated(middle)).toBe(true);
-				await waitFor(() =>
-					expect(middle).toHaveAttribute('tabindex', '0'),
-				);
-			},
-		);
-	},
-};
-
-type PlayContext = Parameters<NonNullable<Story['play']>>[0];
-
-/**
- * Moves focus along the trail and checks that it holds one box throughout:
- * the focused crumb widens, no other crumb grows, and none drops below the
- * minimum target size.
- */
-const expectTrailHoldsItsBox = async (
-	{ canvas, canvasElement, step }: PlayContext,
-	{ endsFitAtRest }: { endsFitAtRest: boolean },
-) => {
-	// Widths are compared across the play, so the web font has to be in.
-	await canvasElement.ownerDocument.fonts.ready;
-
-	const nav = canvas.getAllByRole('navigation')[0];
-	const items = canvas.getAllByRole('listitem');
-	const links = canvas.getAllByRole('link');
-	const current = canvas.getAllByRole('listitem').at(-1)
-		?.lastElementChild as HTMLElement;
-	const crumbs = [...links, current];
-	const box = () => {
-		const { height, left, top, width } = nav.getBoundingClientRect();
-		return { height, left, top, width };
-	};
-	const atRest = box();
-	const widthsAtRest = crumbs.map((crumb) => crumb.clientWidth);
-
-	await step('keeps the whole trail on one line', async () => {
-		const tops = items.map((item) => item.getBoundingClientRect().top);
-
-		await expect(new Set(tops).size).toBe(1);
-		await expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
-	});
-
-	await step('truncates the middle with an ellipsis', async () => {
-		await expect(links).toHaveLength(3);
-		await expect(isTruncated(links[0])).toBe(!endsFitAtRest);
-		await expect(isTruncated(current)).toBe(!endsFitAtRest);
-
-		for (const link of links.slice(1)) {
-			await expect(isTruncated(link)).toBe(true);
-			await expect(getComputedStyle(link).textOverflow).toBe('ellipsis');
-		}
-	});
-
-	await step('widens a focused crumb inside the same box', async () => {
-		for (const [index, link] of links.entries()) {
-			const wasTruncated = isTruncated(link);
-
-			link.focus();
-			await expect(link).toHaveFocus();
-			await expect(link.matches(':focus-visible')).toBe(true);
-
-			if (wasTruncated) {
-				await expect(link.clientWidth).toBeGreaterThan(
-					widthsAtRest[index],
-				);
+		await step('shows every label in full', async () => {
+			for (const crumb of crumbs) {
+				await expect(isTruncated(crumb)).toBe(false);
+				await expect(crumb).not.toHaveAttribute('data-truncated');
 			}
+		});
 
-			await expect(box()).toEqual(atRest);
+		await step('stays inside its column', async () => {
 			await expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
+		});
 
-			for (const [other, crumb] of crumbs.entries()) {
-				const { height, width } = crumb.getBoundingClientRect();
+		await step('starts every row on a label', async () => {
+			const { left } = nav.getBoundingClientRect();
 
-				// No other crumb grows, so the widened one cannot slide
-				// out from under a pointer.
-				if (crumb !== link) {
-					await expect(crumb.clientWidth).toBeLessThanOrEqual(
-						widthsAtRest[other],
-					);
+			for (const [index, item] of items.entries()) {
+				const startsRow =
+					index === 0 ||
+					item.getBoundingClientRect().top >
+						items[index - 1].getBoundingClientRect().top;
+
+				if (startsRow) {
+					await expect(
+						crumbs[index].getBoundingClientRect().left,
+					).toBeCloseTo(left, 0);
 				}
-				// Whatever gave up the room is still a full-size target.
-				await expect(width).toBeGreaterThanOrEqual(MINIMUM_TARGET_SIZE);
-				await expect(height).toBeGreaterThanOrEqual(
-					MINIMUM_TARGET_SIZE,
-				);
 			}
+		});
 
-			link.blur();
-		}
-	});
-
-	await step('returns to rest when focus leaves', async () => {
-		await expect(box()).toEqual(atRest);
-		await expect(crumbs.map((crumb) => crumb.clientWidth)).toEqual(
-			widthsAtRest,
-		);
-	});
-};
-
-/**
- * The trail holds one box. Focusing a truncated crumb gives it room taken
- * from its neighbours, never by growing or wrapping the trail.
- */
-export const ZeroLayoutShift: Story = {
-	...LongTrail,
-	// Measures every crumb in the canvas, so it opts out of the Chromatic
-	// decorator that renders a story once per theme.
-	tags: ['skip-themes'],
-	play: (context) => expectTrailHoldsItsBox(context, { endsFitAtRest: true }),
-};
-
-/**
- * The same checks on a trail whose first and current crumbs are long and its
- * middle ones short. Widening a short crumb leaves room over, and this is
- * where another crumb would grow if it were handed that room.
- */
-export const ZeroLayoutShiftTruncatedEnds: Story = {
-	...LongTrail,
-	args: {
-		children: (
-			<>
-				<BreadcrumbItem href="#fleet">
-					Fleet management and servicing
-				</BreadcrumbItem>
-				<BreadcrumbItem href="#vehicles">Vehicles</BreadcrumbItem>
-				<BreadcrumbItem href="#history">History</BreadcrumbItem>
-				<BreadcrumbItem current>
-					Service and repair history for ABC-123
-				</BreadcrumbItem>
-			</>
-		),
+		await step('keeps every link a full-size target', async () => {
+			for (const link of canvas.getAllByRole('link')) {
+				await expect(
+					link.getBoundingClientRect().height,
+				).toBeGreaterThanOrEqual(MINIMUM_TARGET_SIZE);
+			}
+		});
 	},
-	tags: ['skip-themes'],
-	play: (context) =>
-		expectTrailHoldsItsBox(context, { endsFitAtRest: false }),
 };

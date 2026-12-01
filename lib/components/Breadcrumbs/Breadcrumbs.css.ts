@@ -3,35 +3,16 @@ import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
-import { focusRing, linkedText } from '../TextLink/TextLink.css';
+import { linkedText } from '../TextLink/TextLink.css';
 
 globalLayer(LAYER_ORDER);
 
 /**
- * The block size every crumb reserves, and the narrowest a truncated ancestor
- * may get. 24px is the WCAG 2.2 minimum target size (2.5.8), so a link never
- * drops below it on either axis.
+ * The block size every crumb reserves. 24px is the WCAG 2.2 minimum target
+ * size (2.5.8), so a link is never a smaller target than that, and a trail
+ * that wraps sets its rows 24px apart.
  */
 const TARGET_SIZE = vars.space['6'];
-
-/**
- * The order crumbs give up room in: the middle first, then the first and the
- * last (the current page) together, and a crumb being widened last of all.
- *
- * Flex shares overflow in proportion to `flex-shrink`, so there is no true
- * priority, only a ratio. A million to one between levels keeps the share
- * taken from the next level far below a device pixel until the level before
- * it has reached its minimum, which is what stops an ellipsis appearing early.
- *
- * Three levels and no more. With a fourth, a million times further out,
- * Safari stops shrinking the lowest crumb at all and the trail runs past its
- * container (measured in WebKit; rounding in its flex arithmetic is the
- * likely cause).
- */
-const SHRINK_LEVEL = 1_000_000;
-const SHRINK_WIDENED = 1;
-const SHRINK_ENDS = SHRINK_LEVEL;
-const SHRINK_MIDDLE = SHRINK_LEVEL ** 2;
 
 export const breadcrumbs = recipe({
 	base: {
@@ -69,91 +50,129 @@ export type StyledBreadcrumbsProps = NonNullable<
 >;
 
 /**
- * One crumb and the separator in front of it.
+ * The trail. It wraps onto further rows when it does not fit, so every label
+ * shows in full.
  *
- * A grid rather than a flex row because of how the minimum is found: the list
- * may shrink an item to its min-content size, and a grid's min-content is the
- * sum of its track minimums. That makes it the separator plus the crumb's
- * stated minimum, with no need to know how wide the separator is.
+ * The gaps leave room for the focus ring, which sits outside the crumb's box:
+ * the column gap keeps it off the separators, and the row gap keeps it off
+ * the underlines of the row above. Small text sits further inside its row, so
+ * its rows can sit closer.
  */
-export const item = style({
-	'@layer': {
-		[cssLayerComponent]: {
-			// Top, not centre: a link crumb is 1px taller than a plain one
-			// (TextLink's underline is a border), so centring would set them
-			// half a pixel apart. Every line box starts at the top instead,
-			// and every crumb and separator shares one baseline.
-			alignItems: 'start',
-			// The list's own gap, so the space either side of a separator is
-			// the same.
-			columnGap: 'inherit',
-			display: 'grid',
-			flexShrink: SHRINK_MIDDLE,
-			gridTemplateColumns: `auto minmax(${TARGET_SIZE}, 1fr)`,
-			minBlockSize: TARGET_SIZE,
-			selectors: {
-				// The first crumb has no separator, so it has no first column.
-				'&:first-child': {
-					flexShrink: SHRINK_ENDS,
-					gridTemplateColumns: `minmax(${TARGET_SIZE}, 1fr)`,
+export const list = recipe({
+	base: {
+		'@layer': {
+			[cssLayerComponent]: {
+				columnGap: vars.space['2'],
+				display: 'flex',
+				flexWrap: 'wrap',
+				listStyle: 'none',
+				margin: 0,
+				padding: 0,
+			},
+		},
+	},
+	variants: {
+		size: {
+			large: {
+				'@layer': {
+					[cssLayerComponent]: { rowGap: vars.space['2'] },
 				},
-				'&:last-child': {
-					flexShrink: SHRINK_ENDS,
-				},
-				// Widens a truncated crumb while it is pointed at or holds
-				// keyboard focus, by making it the last to give up room. No
-				// other crumb changes level, so none can grow: the widened
-				// crumb only spreads outwards and stays under the pointer,
-				// and the trail keeps its box. Separate rules, not one
-				// selector list, so a browser without `:has()` still gets
-				// hover.
-				'&:hover': {
-					flexShrink: SHRINK_WIDENED,
-				},
-				'&:has(:focus-visible)': {
-					flexShrink: SHRINK_WIDENED,
+			},
+			small: {
+				'@layer': {
+					[cssLayerComponent]: { rowGap: vars.space['1'] },
 				},
 			},
 		},
 	},
+	defaultVariants: {
+		size: 'large',
+	},
 });
+
+/**
+ * One crumb and the separator after it. The separator trails its crumb, so a
+ * row that wraps starts on a label, never on a separator.
+ *
+ * An item is never wider than the trail. A crumb longer than a whole row is
+ * therefore the only one that truncates, and it keeps the full row.
+ */
+export const item = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			alignItems: 'start',
+			// The list's own gap, so the space either side of a separator is
+			// the same.
+			columnGap: 'inherit',
+			display: 'flex',
+			maxInlineSize: '100%',
+			minBlockSize: TARGET_SIZE,
+			minInlineSize: 0,
+		},
+	},
+});
+
+const ICON_SEPARATOR = '&:has(> [data-od-component="icon"])';
 
 export const separator = style({
 	'@layer': {
 		[cssLayerComponent]: {
 			alignItems: 'center',
+			// The quietest thing in the trail: it only divides.
+			blockSize: TARGET_SIZE,
+			color: vars.color.foreground.tertiary,
 			display: 'inline-flex',
+			// One line box tall, so an icon separator is centred on the
+			// crumb's text.
+			flex: 'none',
 			lineHeight: TARGET_SIZE,
 			selectors: {
-				// Separators sit between crumbs, never before the first.
-				[`${item}:first-child > &`]: {
+				// Separators sit between crumbs, never after the last.
+				[`${item}:last-child > &`]: {
 					display: 'none',
+				},
+				// An Overdrive icon draws its glyph inside a square box, with
+				// air either side that a slash does not have. Pulling the
+				// box in keeps the rhythm of the trail the same with either.
+				[ICON_SEPARATOR]: {
+					marginInline: `calc(${vars.space['1']} * -1)`,
+				},
+				// An icon is a picture of a direction, so it is mirrored
+				// where the trail runs right to left. Text separators are
+				// left to the font, which mirrors the ones Unicode says to.
+				[`${ICON_SEPARATOR}:dir(rtl)`]: {
+					transform: 'scaleX(-1)',
 				},
 			},
 			userSelect: 'none',
-			// A separator of several words must not wrap when its crumb is
-			// squeezed: a second line would grow the trail.
 			whiteSpace: 'nowrap',
 		},
 	},
 });
 
+/**
+ * The crumb's box: one row of the trail tall, which is also the target a link
+ * offers. It carries the focus ring and the truncation, so nothing clips the
+ * ring. Truncation only bites on a crumb longer than a whole row.
+ */
 export const crumb = recipe({
 	base: {
 		'@layer': {
 			[cssLayerComponent]: {
-				// A trail never wraps, so the line box only sets the height
-				// the crumb reserves. Truncation is on the crumb itself, not
-				// an ancestor, so nothing clips its focus outline.
+				color: 'inherit',
 				display: 'block',
 				lineHeight: TARGET_SIZE,
 				minInlineSize: 0,
 				overflow: 'hidden',
 				selectors: {
-					[`${item}[data-current] > &`]: {
+					// The current page is where the eye should land: body
+					// ink and a heavier weight.
+					'&[aria-current]': {
 						color: vars.color.foreground.primary,
+						fontWeight: vars.typography.fontWeight.semiBold,
 					},
 				},
+				textDecoration: 'none',
 				textOverflow: 'ellipsis',
 				whiteSpace: 'nowrap',
 			},
@@ -161,11 +180,14 @@ export const crumb = recipe({
 	},
 	variants: {
 		kind: {
-			// TextLink's linked-text appearance and focus ring: underlined in
-			// every state, so a link differs from a plain crumb by more than
-			// colour (WCAG 1.4.1). Importing TextLink's styles puts them ahead
-			// of these, so the base's block display and truncation win.
-			link: [linkedText({ variant: 'primary' }), focusRing],
+			// The link's own ink, so an ellipsis matches the label it cuts.
+			link: {
+				'@layer': {
+					[cssLayerComponent]: {
+						color: vars.color.link.secondary,
+					},
+				},
+			},
 			text: {},
 		},
 	},
@@ -173,3 +195,12 @@ export const crumb = recipe({
 		kind: 'text',
 	},
 });
+
+/**
+ * A link crumb's label: TextLink's quieter linked-text appearance, unchanged.
+ * It is body ink, underlined in every state, so a link differs from a plain
+ * crumb by more than colour (WCAG 1.4.1). It stays inline inside the crumb's
+ * box, so the underline sits under the text as it does on any other link,
+ * not on the edge of the row.
+ */
+export const linkLabel = linkedText({ variant: 'secondary' });
