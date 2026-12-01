@@ -115,8 +115,11 @@ export const CopyButton: FunctionComponent<CopyButtonProps> = ({
 }) => {
 	// The value a confirmation is on show for, if one is.
 	const [copiedValue, setCopiedValue] = useState<string | null>(null);
-	// Counts successful copies, so a repeat confirmation differs from the last.
+	// Counts confirmations put on show, so a repeat one differs from the last.
 	const [copyCount, setCopyCount] = useState(0);
+	// The value as of the last commit, so a write that settles after `value`
+	// moved on can tell its confirmation will never be shown.
+	const latestValue = useRef(value);
 	const latestPress = useRef(0);
 	const revertTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	// Moves on each time the button unmounts or is hidden by an `Activity`.
@@ -133,6 +136,10 @@ export const CopyButton: FunctionComponent<CopyButtonProps> = ({
 		},
 		[],
 	);
+
+	useEffect(() => {
+		latestValue.current = value;
+	});
 
 	// Only the value that was written is confirmed. Once `value` moves on,
 	// the confirmation is dropped for good: it does not come back if the old
@@ -170,7 +177,11 @@ export const CopyButton: FunctionComponent<CopyButtonProps> = ({
 					() => setCopiedValue(null),
 					COPIED_STATE_DURATION,
 				);
-				setCopyCount((count) => count + 1);
+				// A confirmation that is never shown must not move the marker,
+				// or the next shown one could repeat the last announced text.
+				if (value === latestValue.current) {
+					setCopyCount((count) => count + 1);
+				}
 			}
 
 			setCopiedValue(ok ? value : null);

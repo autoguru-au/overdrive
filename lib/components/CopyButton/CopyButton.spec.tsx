@@ -387,6 +387,53 @@ describe('<CopyButton />', () => {
 		});
 	});
 
+	describe('a confirmation that is never shown', () => {
+		it('does not make the next confirmation repeat the last announced one', async () => {
+			const OTHER_VALUE = 'ag_live_0d4c7b1a2e9f8365';
+			const { rerender } = render(
+				<CopyButton
+					value={VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			const button = screen.getByRole('button', { name: LABEL });
+			const status = screen.getByRole('status');
+
+			await press(button);
+			const announced = status.textContent;
+
+			const resolveWrite: Array<() => void> = [];
+			writeText.mockImplementationOnce(
+				() =>
+					new Promise<void>((resolve) => {
+						resolveWrite.push(resolve);
+					}),
+			);
+			await press(button);
+
+			rerender(
+				<CopyButton
+					value={OTHER_VALUE}
+					label={LABEL}
+					copiedLabel={COPIED_LABEL}
+				/>,
+			);
+
+			await act(async () => {
+				resolveWrite[0]();
+				for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+			});
+			expect(status).toBeEmptyDOMElement();
+
+			await press(button);
+
+			expect(status.textContent?.trim()).toBe(COPIED_LABEL);
+			expect(status.textContent).not.toBe(announced);
+		});
+	});
+
 	describe('a button hidden while confirming', () => {
 		it('comes back at rest', async () => {
 			const tree = (mode: 'visible' | 'hidden') => (
