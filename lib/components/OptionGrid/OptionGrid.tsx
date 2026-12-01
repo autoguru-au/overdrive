@@ -87,14 +87,14 @@ export interface OptionItem {
 
 const OD_COMPONENT = 'option-grid';
 
+/** Stable, so the formatter, and with it the ListBox's item cache, is kept between renders. */
+const NUMBER_FORMAT: Intl.NumberFormatOptions = {};
+
 /**
  * Makes media inert: nothing in it can be focused or pressed. Set on the DOM
  * node, because React 18 drops a boolean `inert` prop and React 19 drops an
  * empty string, and the peer range allows both.
  */
-/** Stable, so the formatter, and with it the ListBox's item cache, is kept between renders. */
-const NUMBER_FORMAT: Intl.NumberFormatOptions = {};
-
 const setInert = (element: HTMLElement | null) =>
 	element?.setAttribute('inert', '');
 
