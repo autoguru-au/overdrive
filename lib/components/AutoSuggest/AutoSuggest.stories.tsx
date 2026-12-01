@@ -198,11 +198,25 @@ const boxSize = (element: HTMLElement) => {
 /**
  * `lang` replaces the two labels the component owns: `clear` names the button
  * that empties a focused field, and `close` names the button that closes the
- * full-screen view on small screens. Neither is visible text.
+ * full-screen view on small screens. Neither is visible text. The story
+ * focuses the field so the clear button is on screen; below the `desktop`
+ * breakpoint the close button joins it.
  */
 export const TranslatedLabels: Story = {
 	args: {
 		lang: germanLabels,
+		placeholder: 'Automarke auswählen',
+	},
+	play: async ({ canvasElement, userEvent }) => {
+		const [input] = within(canvasElement).getAllByRole('searchbox');
+
+		await userEvent.click(input);
+
+		const [clear] = await within(document.body).findAllByRole('button', {
+			name: germanLabels.clear,
+		});
+
+		await expect(clear).toBeVisible();
 	},
 };
 

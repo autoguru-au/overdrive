@@ -34,14 +34,14 @@ type Story = StoryObj<typeof SimplePagination>;
 
 const germanLabels = {
 	label: 'Seitennavigation',
-	next: 'Zur nächsten Seite',
-	prev: 'Zur vorherigen Seite',
+	next: 'Nächste Seite',
+	prev: 'Vorherige Seite',
 };
 
 const japaneseLabels = {
 	label: 'ページナビゲーション',
-	next: '次のページへ',
-	prev: '前のページへ',
+	next: '次のページ',
+	prev: '前のページ',
 };
 
 /** Width and height of an element's box, for comparing two instances. */
@@ -106,10 +106,10 @@ export const TranslatedLabelsInteractionTest: Story = {
 	tags: ['test', '!autodocs', 'skip-themes'],
 	parameters: { chromatic: { disableSnapshot: true } },
 	render: (args) => (
-		<>
+		<Box display="flex" flexDirection="column" gap="6">
 			<SimplePagination {...args} lang={undefined} />
 			<SimplePagination {...args} />
-		</>
+		</Box>
 	),
 	play: async ({ args, canvasElement, step }) => {
 		const canvas = within(canvasElement);

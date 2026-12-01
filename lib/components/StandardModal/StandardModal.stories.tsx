@@ -243,6 +243,14 @@ export const WithFooterActions: StoryObj<WithFooterArgs> = {
 
 const germanLabels = { close: 'Dialogfenster schließen' };
 
+const germanBody = (
+	<Box padding="7">
+		<Text size="p1" color="secondary">
+			Das Fahrzeug wurde zu Ihrer Flotte hinzugefügt.
+		</Text>
+	</Box>
+);
+
 const japaneseLabels = { close: 'ダイアログを閉じる' };
 
 /**
@@ -251,12 +259,13 @@ const japaneseLabels = { close: 'ダイアログを閉じる' };
  */
 export const TranslatedLabels: Story = {
 	args: {
-		title: 'Fahrzeug hinzufügen',
+		title: 'Fahrzeug hinzugefügt',
 		isOpen: true,
 		onRequestClose: action('onRequestClose'),
-		children: shortBody,
+		children: germanBody,
 		lang: germanLabels,
 	},
+	decorators: [withPageBackground],
 };
 
 type LabelSwitchArgs = ComponentProps<typeof StandardModal> & {

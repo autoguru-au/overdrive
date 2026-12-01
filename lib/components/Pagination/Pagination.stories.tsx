@@ -16,14 +16,14 @@ type Story = StoryObj<typeof Pagination>;
 
 const germanLabels = {
 	label: 'Seitennavigation',
-	next: 'Eine Seite vorwärts blättern',
-	prev: 'Eine Seite zurück blättern',
+	next: 'Nächste Seite',
+	prev: 'Vorherige Seite',
 };
 
 const japaneseLabels = {
 	label: 'ページナビゲーション',
-	next: '次のページへ進む',
-	prev: '前のページへ戻る',
+	next: '次のページ',
+	prev: '前のページ',
 };
 
 /** Width and height of an element's box, for comparing two instances. */
@@ -138,6 +138,7 @@ export const TranslatedLabelsInteractionTest: Story = {
 			alignItems="center"
 			display="flex"
 			flexDirection="column"
+			gap="6"
 			paddingY="6"
 			width="full"
 		>
