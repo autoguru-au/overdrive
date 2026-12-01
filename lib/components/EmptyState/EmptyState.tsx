@@ -1,3 +1,4 @@
+import type { IconType } from '@autoguru/icons';
 import type { ClassValue } from 'clsx';
 import React, {
 	type FunctionComponent,
@@ -7,13 +8,13 @@ import React, {
 
 import type { TestIdProp } from '../../types';
 import { useBox } from '../Box/useBox/useBox';
-import { FlexInline } from '../Flex/FlexInline';
 import { Heading } from '../Heading/Heading';
+import { Icon } from '../Icon/Icon';
 import { Text } from '../Text/Text';
 
 import * as styles from './EmptyState.css';
 
-/** How much room the empty state takes: its type scale, media box and spacing. */
+/** How much room the empty state takes: its type scale, icon, media box and spacing. */
 export type EmptyStateSize = NonNullable<styles.StyledEmptyStateProps['size']>;
 
 /** The heading element rendered, chosen to fit the page's outline. */
@@ -31,21 +32,28 @@ export interface EmptyStateProps extends TestIdProp {
 	 */
 	description?: ReactNode;
 	/**
-	 * An icon or illustration shown above the heading, in a fixed square that
-	 * does not change with what it holds. An `<img>`, or an `<svg>` with a
-	 * `viewBox`, passed directly is fitted to the square; anything else, such
-	 * as an `Icon`, is centred at its own size and cropped to the square.
+	 * An icon shown above the heading, drawn in a soft tile sized to
+	 * `size`. It is decorative and hidden from assistive technology: the
+	 * heading says what the icon pictures. This is the usual way to lead an
+	 * empty state; reach for `media` only when you have an illustration.
+	 */
+	icon?: IconType;
+	/**
+	 * An illustration shown above the heading in place of `icon`, in a fixed
+	 * square that does not change with what it holds. An `<img>`, or an
+	 * `<svg>` with a `viewBox`, passed directly is fitted to the square;
+	 * anything else is centred at its own size and cropped to the square.
 	 *
 	 * It is decorative by default and hidden from assistive technology, so
 	 * keep it free of links and controls. To expose it, pass an element that
 	 * itself carries `aria-label`, `aria-labelledby` or a non-empty `alt`;
-	 * a name set deeper in its tree is not seen. To name an `Icon`, wrap it
-	 * in an element with `role="img"` and an `aria-label`.
+	 * a name set deeper in its tree is not seen.
 	 */
 	media?: ReactNode;
 	/**
-	 * The way out of the empty state: one or more `Button`s, laid out in a
-	 * centred row that wraps.
+	 * The way out of the empty state: one or more `Button`s, the primary
+	 * one first. They sit side by side while they fit, and stack at one
+	 * shared width when they do not.
 	 */
 	actions?: ReactNode;
 	/**
@@ -70,8 +78,20 @@ export interface EmptyStateProps extends TestIdProp {
 }
 
 const TEXT_STYLE = {
-	standard: { heading: 'h3', description: 'p1' },
-	compact: { heading: 'h4', description: 'p2' },
+	standard: {
+		heading: 'h4',
+		weight: 'bold',
+		description: 'p1',
+		icon: 'large',
+	},
+	// A step lighter as well as smaller: a compact empty state sits under a
+	// card or panel title, and must not read as a second one.
+	compact: {
+		heading: '4',
+		weight: 'semiBold',
+		description: 'p2',
+		icon: 'medium',
+	},
 } as const satisfies Record<EmptyStateSize, unknown>;
 
 /** A name is text with something in it: blank space names nothing. */
@@ -113,6 +133,7 @@ const isLabelled = (media: ReactNode) => {
 export const EmptyState: FunctionComponent<EmptyStateProps> = ({
 	heading,
 	description,
+	icon,
 	media,
 	actions,
 	headingLevel = 'h2',
@@ -139,11 +160,18 @@ export const EmptyState: FunctionComponent<EmptyStateProps> = ({
 					{media}
 				</div>
 			) : null}
+			{icon && !media ? (
+				<div aria-hidden className={styles.iconTile({ size })}>
+					<Icon icon={icon} size={textStyle.icon} />
+				</div>
+			) : null}
 			<div className={styles.body({ size })}>
 				<Heading
 					as={headingLevel}
 					color="primary"
 					size={textStyle.heading}
+					weight={textStyle.weight}
+					wrap="balance"
 				>
 					{heading}
 				</Heading>
@@ -159,9 +187,7 @@ export const EmptyState: FunctionComponent<EmptyStateProps> = ({
 				) : null}
 			</div>
 			{actions ? (
-				<FlexInline center gap="3" justify="center">
-					{actions}
-				</FlexInline>
+				<div className={styles.actions({ size })}>{actions}</div>
 			) : null}
 		</Root>
 	);
