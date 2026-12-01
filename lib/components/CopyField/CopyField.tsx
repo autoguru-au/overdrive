@@ -1,13 +1,17 @@
 import type { ClassValue } from 'clsx';
 import React, { useId, type FunctionComponent, type ReactNode } from 'react';
 
+import { sprinkles } from '../../styles/sprinkles.css';
 import type { TestIdProp } from '../../types';
 import { useBox } from '../Box/useBox/useBox';
 import { CopyButton, type CopyButtonProps } from '../CopyButton/CopyButton';
 import { Text } from '../Text/Text';
+import { TextInput } from '../TextInput/TextInput';
 
 import * as styles from './CopyField.css';
 import type { StyledCopyFieldInputProps } from './CopyField.css';
+
+const noop = () => {};
 
 export interface CopyFieldProps extends TestIdProp {
 	/**
@@ -59,11 +63,10 @@ export interface CopyFieldProps extends TestIdProp {
  * A labelled, read-only value with a copy button — an API key, a share link, a
  * reference number.
  *
- * The value sits in a real read-only `input`, so it can be focused, selected
- * and copied from the keyboard as well as with the button; a value too long for
- * the field truncates rather than wraps. The field is one fixed height in every
- * state, and the button is a `CopyButton`, so nothing moves when the copy is
- * confirmed.
+ * The value sits in a read-only `TextInput`, so it can be focused, selected
+ * and copied from the keyboard as well as with the `CopyButton` beside it; a
+ * value too long for the field is cut off rather than wrapped. The field is one
+ * fixed height in every state, and nothing moves when the copy is confirmed.
  *
  * All copy is the caller's: there is no built-in text. A failed copy is reported
  * through `onCopy(false)` for the caller to surface.
@@ -92,22 +95,12 @@ export const CopyField: FunctionComponent<CopyFieldProps> = ({
 
 	const { Component: Root, componentProps: rootProps } = useBox({
 		as: 'div',
-		className: [styles.root, className],
+		className,
+		display: 'flex',
+		flexDirection: 'column',
+		gap: '1',
 		odComponent: 'copy-field',
 		testId,
-	});
-
-	const { Component: Input, componentProps: inputProps } = useBox({
-		as: 'input',
-		// A read-only secret is not a credential for a password manager to
-		// offer to fill or save.
-		autoComplete: 'off',
-		className: styles.input({ isMonospace }),
-		id: inputId,
-		readOnly: true,
-		spellCheck: false,
-		type: isMasked ? 'password' : 'text',
-		value,
 	});
 
 	return (
@@ -122,12 +115,31 @@ export const CopyField: FunctionComponent<CopyFieldProps> = ({
 			>
 				{label}
 			</Text>
-			<div className={styles.control}>
-				<Input {...inputProps} />
+			<div
+				className={sprinkles({
+					alignItems: 'center',
+					display: 'flex',
+					gap: '2',
+				})}
+			>
+				<TextInput
+					className={styles.field({ isMonospace })}
+					id={inputId}
+					// No name, so the value is never submitted with a form.
+					name=""
+					notch={false}
+					placeholder=""
+					readOnly
+					spellCheck={false}
+					type={isMasked ? 'password' : 'text'}
+					value={value}
+					// Keeps the input controlled, so it follows `value`. A
+					// read-only input never changes on its own.
+					onChange={noop}
+				/>
 				<CopyButton
 					copiedLabel={copiedLabel}
 					label={copyLabel}
-					size="small"
 					value={value}
 					variant="icon"
 					onCopy={onCopy}
