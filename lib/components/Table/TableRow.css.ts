@@ -1,6 +1,15 @@
-import { createVar, globalStyle, keyframes, style } from '@vanilla-extract/css';
+import {
+	createVar,
+	globalLayer,
+	globalStyle,
+	keyframes,
+	style,
+} from '@vanilla-extract/css';
 
+import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
+
+globalLayer(LAYER_ORDER);
 
 /*
  * Staggered row-entrance animation — slide-up with fade.
@@ -55,9 +64,13 @@ globalStyle(`${rowEntering} > [role="gridcell"]`, {
  * row renders the stripe and only the row's first cell shows it.
  */
 export const intentStripe = style({
-	selectors: {
-		':not(:first-child) > &': {
-			display: 'none',
+	'@layer': {
+		[cssLayerComponent]: {
+			selectors: {
+				':not(:first-child) > &': {
+					display: 'none',
+				},
+			},
 		},
 	},
 });
