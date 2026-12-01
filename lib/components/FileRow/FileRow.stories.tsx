@@ -514,6 +514,9 @@ export const InteractionTest: Story = {
 			async () => {
 				const status = canvas.getAllByRole('status')[0];
 
+				await expect(
+					canvas.queryAllByText(String(args.statusText)),
+				).toHaveLength(0);
 				await expect(status).toBeEmptyDOMElement();
 			},
 		);
@@ -698,7 +701,7 @@ const boxOf = (element: Element): Rect => {
  * the row: the name line, the status cell and the action slot do not move
  * either.
  *
- * It runs under `yarn test:a11y` (`--project=storybook`, real Chromium).
+ * It runs under `bun run test:a11y` (`--project=storybook`, real Chromium).
  * jsdom has neither layout nor stylesheets, so no unit test can reach this.
  */
 export const ZeroLayoutShift: Story = {
