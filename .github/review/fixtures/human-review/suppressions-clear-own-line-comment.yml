@@ -1,0 +1,14 @@
+# A known gap in the kit, pinned here, not a wish. Its trivial-change filter drops
+# a line that opens with "//" before any diff_regex is read (rules.jq,
+# _blank_or_comment), so a suppression on a "//" line of its own, this
+# repository's usual form, raises no sign. When the kit closes the gap this
+# fixture fails: change it to expect: raise and delete the note in config.yml.
+area: suppressions
+expect: clear
+files:
+    - path: lib/utils/index.ts
+      added:
+          - '// eslint-disable-next-line
+            @typescript-eslint/no-unsafe-function-type'
+          - "\t\t// @ts-expect-error Type 'number' is not assignable to type
+            'T[keyof T]'"

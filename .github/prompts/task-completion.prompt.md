@@ -7,7 +7,7 @@ mode: agent
 Run the format command to enforce consistent formatting.
 
 ```bash
-yarn format
+bun run format
 ```
 
 ## Linting
@@ -15,7 +15,7 @@ yarn format
 Check for any linting issues prior to generating a changeset.
 
 ```bash
-yarn lint
+bun run lint
 ```
 
 ## Changeset
@@ -26,7 +26,7 @@ must include a changeset.**
 ### Generate a Changeset
 
 ```bash
-yarn changeset
+bun run changeset
 ```
 
 There are multiple text entry steps to the command.

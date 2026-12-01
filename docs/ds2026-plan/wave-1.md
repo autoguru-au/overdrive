@@ -11,7 +11,7 @@
 
 Wave 1 completes the semantic `color.*` token layer and the radius/shadow/spacing/motion foundation. **Everything is additive** (Golden Rule, master §0): new contract keys, new token values, never a change to an existing key's value/name and never a component/API change. The one sanctioned exception (Track C `color.*` revalue) is **not** exercised in Wave 1 — see the W1-P2 note.
 
-**Independence guarantee:** W1-P1, W1-P2, and W1-P3 are each cut on their own branch, PR, changeset, and npm **minor** release, and each is independently postable to `/Users/timamehro/grit/github.com/autoguru/mfe` via `yarn overdrive:local`/a real version bump the moment it publishes — P2's and P3's "Depends on: W1-P1" is a *merge-order* dependency only (their contract edits land inside the `color:`/`border.radius`/`elevation`/`space` blocks W1-P1 already widened, so their branch must be cut **after** W1-P1 merges to `main` to avoid a contract-shape conflict), **never** a release-coupling: nothing requires P1, P2, and P3 to publish together, and each is safe to release, adopt, or roll back on its own (see the reinforced note in "Shared changeset / release" below). W1-P0 ships no package — it is analysis-only and produces zero npm releases.
+**Independence guarantee:** W1-P1, W1-P2, and W1-P3 are each cut on their own branch, PR, changeset, and npm **minor** release, and each is independently postable to `/Users/timamehro/grit/github.com/autoguru/mfe` via `bun run overdrive:local`/a real version bump the moment it publishes — P2's and P3's "Depends on: W1-P1" is a *merge-order* dependency only (their contract edits land inside the `color:`/`border.radius`/`elevation`/`space` blocks W1-P1 already widened, so their branch must be cut **after** W1-P1 merges to `main` to avoid a contract-shape conflict), **never** a release-coupling: nothing requires P1, P2, and P3 to publish together, and each is safe to release, adopt, or roll back on its own (see the reinforced note in "Shared changeset / release" below). W1-P0 ships no package — it is analysis-only and produces zero npm releases.
 
 | Pkg | Title | Files touched | Depends on | Release |
 |---|---|---|---|---|
@@ -45,9 +45,9 @@ white #ffffff
 ### Shared verification gate suite (master §4.0.1)
 
 ```bash
-yarn lint                 # eslint + tsc — MUST be clean
-yarn test run themes      # theme/token unit + storybook vitest (Wave-1 scope is the theme layer)
-yarn test:a11y            # storybook a11y project — MUST pass
+bun run lint              # eslint + tsc — MUST be clean
+bun run test run themes   # theme/token unit + storybook vitest (Wave-1 scope is the theme layer)
+bun run test:a11y         # storybook a11y project — MUST pass
 # Chromatic runs in CI on the PR (visual_test). Additive Wave-1 packages MUST be base-theme ZERO-DIFF.
 # Never start a dev server before running tests — assume it is already running; ask the human if not.
 ```
@@ -55,14 +55,14 @@ yarn test:a11y            # storybook a11y project — MUST pass
 **Snapshot-churn (`__hash`) procedure** — a token edit renumbers Vanilla-Extract class hashes and churns many snapshots that are *style-identical*:
 ```bash
 git diff -- '**/__snapshots__/**' | sed -E 's/__[a-z0-9]{6,7}[0-9]?//g' > /tmp/stripped.diff
-# stripped.diff empty of meaningful +/- lines  ⇒ hash-only churn ⇒ safe to `yarn test run themes -u`, note "hash-only churn" in PR.
+# stripped.diff empty of meaningful +/- lines  ⇒ hash-only churn ⇒ safe to `bun run test run themes -u`, note "hash-only churn" in PR.
 # stripped.diff shows real declaration changes ⇒ genuine visual change ⇒ for additive Wave-1 work this must be EMPTY on base theme; investigate.
 ```
-Only run `yarn test run themes -u` **after** the Reviewer confirms the churn is hash-only. Never blanket-`-u`. Never `autoAcceptChanges` off `main`.
+Only run `bun run test run themes -u` **after** the Reviewer confirms the churn is hash-only. Never blanket-`-u`. Never `autoAcceptChanges` off `main`.
 
 ### Shared changeset / release (master Appendix A)
 
-Each shipping package (W1-P1/P2/P3): `yarn changeset` → select `@autoguru/overdrive` → **minor** → paste that package's summary → commit `.changeset/<slug>.md` with the code → PR to `main` (CI: `yarn lint`, `yarn test --run --coverage`, `visual_test`/Chromatic all green, base-theme zero-diff) → merge → merge the auto-opened **Version Packages** PR → `publish.yml` publishes to npm. A minor moves `4.59.0`→`4.60.0` (further Wave-1 minors accumulate). **Rollback:** revert the feature PR on `main` before the Version Packages PR is merged; if already published, ship a follow-up minor that removes the added keys (safe — they have no MFE consumer at Wave 1) rather than a version yank.
+Each shipping package (W1-P1/P2/P3): `bun run changeset` → select `@autoguru/overdrive` → **minor** → paste that package's summary → commit `.changeset/<slug>.md` with the code → PR to `main` (CI: `bun run lint`, `bun run test --run --coverage`, `visual_test`/Chromatic all green, base-theme zero-diff) → merge → merge the auto-opened **Version Packages** PR → `publish.yml` publishes to npm. A minor moves `4.59.0`→`4.60.0` (further Wave-1 minors accumulate). **Rollback:** revert the feature PR on `main` before the Version Packages PR is merged; if already published, ship a follow-up minor that removes the added keys (safe — they have no MFE consumer at Wave 1) rather than a version yank.
 
 **Independence discipline (do not batch):** merge each package's **Version Packages** PR and let `publish.yml` publish it **before** opening the next Wave-1 package's PR. Appendix A step 5 notes that multiple changesets merged to `main` before the Version Packages PR is merged collapse into a single minor — that collapsing behaviour must not be allowed to fire *across* W1-P1/P2/P3, or Wave 1 silently becomes one batched release instead of three independently releasable ones. Sequence: publish P1 (`4.60.0`) → run the P1 Post-release MFE verification below → only then cut P2's branch → publish P2 (`4.61.0`) → verify → cut P3 → publish P3 (`4.62.0`) → verify. Each publish is independently adoptable/rollback-able by the MFE monorepo without depending on the next.
 
@@ -161,7 +161,7 @@ Confirm no lib/ file changed. Re-run the two greps and report the total direct-r
 ```
 
 ### Gates & release
-- **Gates:** greps reproduce; no `lib/` diff. No `yarn lint`/Chromatic needed (no code).
+- **Gates:** greps reproduce; no `lib/` diff. No `bun run lint`/Chromatic needed (no code).
 - **Changeset:** none (analysis; no API).
 - **Rollback:** revert the §9.1 edit if wrong.
 
@@ -278,12 +278,12 @@ alert: {
 **Steps:**
 1. Branch `feat/w1-p1-semantic-colour-namespaces` off `main`.
 2. Add the contract block to `theme.css.ts`; add the value block to `base/tokens.ts`.
-3. `yarn lint` — expect clean; if `tsc` errors that a `color.*` key is missing on some `ThemeTokens` object, that object is a hand-authored full token literal (not a `deepmerge` of base) — STOP and report (it means a theme/tenant path constructs `ThemeTokens` directly; see Deviations #2).
-4. `yarn test run themes` → apply the `__hash`-strip procedure; expect hash-only churn.
-5. `yarn test:a11y`.
+3. `bun run lint` — expect clean; if `tsc` errors that a `color.*` key is missing on some `ThemeTokens` object, that object is a hand-authored full token literal (not a `deepmerge` of base) — STOP and report (it means a theme/tenant path constructs `ThemeTokens` directly; see Deviations #2).
+4. `bun run test run themes` → apply the `__hash`-strip procedure; expect hash-only churn.
+5. `bun run test:a11y`.
 6. Add changeset (minor) + summary below. Open PR; confirm Chromatic base-theme zero-diff.
 
-**Done-criteria:** contract + base carry all 27 new leaves; `yarn lint` clean; theme snapshots are hash-only churn (stripped diff empty); Chromatic base-theme zero-diff; `git diff lib/themes/theme.css.ts` and `git diff lib/themes/base/tokens.ts` show **only additions** (no edited/deleted existing lines); `flat_red`/`neutral`/`types.ts` unchanged.
+**Done-criteria:** contract + base carry all 27 new leaves; `bun run lint` clean; theme snapshots are hash-only churn (stripped diff empty); Chromatic base-theme zero-diff; `git diff lib/themes/theme.css.ts` and `git diff lib/themes/base/tokens.ts` show **only additions** (no edited/deleted existing lines); `flat_red`/`neutral`/`types.ts` unchanged.
 
 ### DO-NOT list (with MFE-measured reasons)
 - **Do NOT change or rename any existing `color.*`, `colours.*`, `space`, `radius`, `elevation`, or `typography` key/value.** `themeContractVars` is imported by **334 MFE files** (325 `vars` occurrences); legacy `colours.*` is referenced **390×**, `vars.space[...]` **556× (silent-failure)**. Any edit to an existing line is an automatic FAIL.
@@ -327,7 +327,7 @@ BASE VALUE BLOCK (verbatim; colourMap already imported at top of base/tokens.ts)
   alert:{text:colourMap.red['800'],foreground:colourMap.red['600'],background:colourMap.red['200']},
 NOTE: info.background is the literal '#e1edfe' (Figma info surface — NOT blue-200 #bad4ff). warning.text/alert.text are RED (#96110e).
 
-STEPS: add both blocks; run `yarn lint`; `yarn test run themes` (apply the __hash-strip procedure from plan §4.0.1 — expect hash-only churn, do NOT blanket -u); `yarn test:a11y`; add a minor changeset with summary "Add DS-2026 semantic colour tokens (foreground/background/border/info/success/warning/alert) — additive." Open PR to main.
+STEPS: add both blocks; run `bun run lint`; `bun run test run themes` (apply the __hash-strip procedure from plan §4.0.1 — expect hash-only churn, do NOT blanket -u); `bun run test:a11y`; add a minor changeset with summary "Add DS-2026 semantic colour tokens (foreground/background/border/info/success/warning/alert) — additive." Open PR to main.
 DONE: lint clean; snapshot churn is hash-only; git diff of the two files shows ONLY additions. Report gate results, the stripped-diff outcome, and any tsc error (esp. a missing-color.* error meaning a hand-authored ThemeTokens object exists — STOP and report it).
 ```
 
@@ -346,9 +346,9 @@ FAIL if any of 1–5 is violated. Report specifics.
 **VERIFY (`sonnet`)**
 ```
 You are the Verify agent for W1-P1 on branch feat/w1-p1-semantic-colour-namespaces. Run and report objective results (do not fix):
-  yarn lint
-  yarn test run themes
-  yarn test:a11y
+  bun run lint
+  bun run test run themes
+  bun run test:a11y
 Interpret snapshot failures with the stripped-__hash procedure (plan §4.0.1): state whether churn is style-identical or a real diff. Confirm CI Chromatic (visual_test) is base-theme zero-diff on the PR once opened. Report PASS/FAIL per gate.
 ```
 
@@ -360,15 +360,15 @@ Interpret snapshot failures with the stripped-__hash procedure (plan §4.0.1): s
 ### Post-release MFE verification
 Repo: `/Users/timamehro/grit/github.com/autoguru/mfe` (single `bun.lock` pinning **all** 100 apps/201 packages to one overdrive version, manual bumps — master §0.1). This package is **additive tokens with zero consumers**, so "verification" = prove nothing existing shifted + prove the 27 new leaves are usable. Never start a dev server for the screen spot-check — assume one is already running; ask the human if not.
 
-> **Two verified procedure corrections (2026-07-07, from the `cded6390` pre-publish A/B — see track-c.md "Post-release MFE verification"):** (a) `.scripts/copy-overdrive.js` runs `yarn build` only (Babel) and never refreshes `.d.ts` — a meaningful type-level check requires `yarn typeEmit` in overdrive first, then syncing the fresh `.d.ts` into the linked `node_modules/@autoguru/overdrive`. (b) turbo's task cache is insensitive to `node_modules` swaps regardless of `--affected`/non-`--affected` form — the repo-wide type-check MUST add `--force` or it replays a stale cached log and reports a **false PASS**. (c) mfe is bun-managed: `bun run overdrive:local`, not `yarn`.
+> **Two verified procedure corrections (2026-07-07, from the `cded6390` pre-publish A/B — see track-c.md "Post-release MFE verification"):** (a) `.scripts/copy-overdrive.js` runs `yarn build` only (Babel) and never refreshes `.d.ts` — a meaningful type-level check requires `bun run typeEmit` in overdrive first, then syncing the fresh `.d.ts` into the linked `node_modules/@autoguru/overdrive`. (b) turbo's task cache is insensitive to `node_modules` swaps regardless of `--affected`/non-`--affected` form — the repo-wide type-check MUST add `--force` or it replays a stale cached log and reports a **false PASS**. (c) mfe is bun-managed: `bun run overdrive:local`, not `yarn`.
 
 **Pre-publish smoke (on the overdrive PR branch, before merge):**
 ```bash
-cd /Users/timamehro/grit/github.com/autoguru/overdrive && yarn build && yarn typeEmit
+cd /Users/timamehro/grit/github.com/autoguru/overdrive && bun run build && bun run typeEmit
 cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
 # runs .scripts/copy-overdrive.js: rebuilds overdrive (sibling checkout) and
 # copies dist/ + package.json into mfe/node_modules/@autoguru/overdrive — no bun.lock edit.
-# copy-overdrive.js does NOT refresh .d.ts on its own — the `yarn typeEmit` above is required
+# copy-overdrive.js does NOT refresh .d.ts on its own — the `bun run typeEmit` above is required
 # for the type-check below to see the new token keys rather than a stale .d.ts.
 ```
 1. **Repo-wide type-check** — use the *non*-`--affected` form; a local-link copy touches no git-tracked file, so turbo's affected-diff would silently skip all 334 consumer files. **`--force` is also required** — turbo's cache is insensitive to `node_modules` swaps and will replay a stale cached log (false PASS) without it:
@@ -421,7 +421,7 @@ grep -rl "\"@autoguru/overdrive\": \"$OLD\"" --include=package.json . | grep -v 
   | xargs sed -i '' "s/\"@autoguru\/overdrive\": \"$OLD\"/\"@autoguru\/overdrive\": \"$NEW\"/g"
 bun install   # rewrites the single bun.lock entry — this is the real "monorepo bumps" moment (master §0.1)
 ```
-Repeat checks 1–4 above verbatim against the real published version (skip the `yarn overdrive:local` step — the real package is now installed). Then discard: `git checkout main && git branch -D throwaway/w1-p1-verify` (never push the throwaway branch).
+Repeat checks 1–4 above verbatim against the real published version (skip the `bun run overdrive:local` step — the real package is now installed). Then discard: `git checkout main && git branch -D throwaway/w1-p1-verify` (never push the throwaway branch).
 
 **Rollback:** if any post-publish check fails, pin back — reverse the `sed` above (`$NEW` → `$OLD`), `bun install` to rewrite `bun.lock`, discard the throwaway branch. Matches this package's Gates & release rollback (revert the overdrive PR; no npm yank needed — the keys have no consumer).
 
@@ -493,7 +493,7 @@ button: {
 },
 ```
 
-**Steps:** as W1-P1 (branch `feat/w1-p2-button-colour-tokens`), adding the `button` blocks; lint; `yarn test run themes` (hash-strip); a11y; minor changeset; PR; Chromatic base zero-diff.
+**Steps:** as W1-P1 (branch `feat/w1-p2-button-colour-tokens`), adding the `button` blocks; lint; `bun run test run themes` (hash-strip); a11y; minor changeset; PR; Chromatic base zero-diff.
 
 **Done-criteria:** contract + base carry the 7 confirmed button leaves; no WIP/linkedText/secondary/ghost/critical-outlined keys present; lint clean; hash-only churn; Chromatic base zero-diff; `git diff` shows only additions; other theme files unchanged.
 
@@ -528,7 +528,7 @@ BASE VALUE BLOCK (verbatim):
   button:{primary:{solid:{default:colourMap.green['300'],hover:colourMap.green['400'],pressed:colourMap.green['600'],border:colourMap.green['600']},outlined:{border:colourMap.green['800'],text:colourMap.green['800']}},critical:{solid:{default:colourMap.red['500']}}},
   // #71edc2 / #36e5aa / #01c68c / #01c68c / #18856f / #18856f / #e12e28
 
-STEPS: add both blocks; `yarn lint`; `yarn test run themes` (hash-strip procedure, no blanket -u); `yarn test:a11y`; minor changeset "Add DS-2026 button colour tokens (additive)."; PR to main.
+STEPS: add both blocks; `bun run lint`; `bun run test run themes` (hash-strip procedure, no blanket -u); `bun run test:a11y`; minor changeset "Add DS-2026 button colour tokens (additive)."; PR to main.
 DONE: 7 leaves present, no WIP/linkedText/secondary/ghost keys; lint clean; hash-only churn; git diff shows only additions. Report gate results + any assumption.
 ```
 
@@ -554,15 +554,15 @@ FAIL if any of 1–5 violated. Report specifics.
 ### Post-release MFE verification
 Repo: `/Users/timamehro/grit/github.com/autoguru/mfe` (single `bun.lock`, one pinned overdrive version, manual bumps — master §0.1). `color.button.*` is **additive tokens with zero consumers** (Button stays on legacy `colours.intent.*` until W3a-P1) — verification proves nothing shifted + the 7 new leaves are usable. Never start a dev server for the screen spot-check — assume one is already running; ask the human if not.
 
-> **Two verified procedure corrections (2026-07-07, from the `cded6390` pre-publish A/B — see track-c.md "Post-release MFE verification"):** (a) `.scripts/copy-overdrive.js` runs `yarn build` only and never refreshes `.d.ts` — run `yarn typeEmit` in overdrive first and sync the fresh `.d.ts` into the linked `node_modules/@autoguru/overdrive`. (b) turbo's cache is insensitive to `node_modules` swaps — the type-check MUST add `--force` or it can report a false PASS off a stale cached log. (c) mfe is bun-managed: `bun run overdrive:local`, not `yarn`.
+> **Two verified procedure corrections (2026-07-07, from the `cded6390` pre-publish A/B — see track-c.md "Post-release MFE verification"):** (a) `.scripts/copy-overdrive.js` runs `yarn build` only and never refreshes `.d.ts` — run `bun run typeEmit` in overdrive first and sync the fresh `.d.ts` into the linked `node_modules/@autoguru/overdrive`. (b) turbo's cache is insensitive to `node_modules` swaps — the type-check MUST add `--force` or it can report a false PASS off a stale cached log. (c) mfe is bun-managed: `bun run overdrive:local`, not `yarn`.
 
 **Pre-publish smoke (on the overdrive PR branch, before merge):**
 ```bash
-cd /Users/timamehro/grit/github.com/autoguru/overdrive && yarn build && yarn typeEmit
+cd /Users/timamehro/grit/github.com/autoguru/overdrive && bun run build && bun run typeEmit
 cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
 # .scripts/copy-overdrive.js rebuilds overdrive (sibling checkout) and copies
 # dist/ + package.json into mfe/node_modules/@autoguru/overdrive — no bun.lock edit.
-# Does NOT refresh .d.ts — the `yarn typeEmit` above is required first.
+# Does NOT refresh .d.ts — the `bun run typeEmit` above is required first.
 ```
 1. **Repo-wide type-check** (non-`--affected` — a local-link copy is invisible to turbo's git-diff-based affected filter — **and `--force`, or turbo's node-modules-insensitive cache can report a false PASS**):
    ```bash
@@ -735,7 +735,7 @@ OUTPUT — do all three:
 Report the four strings, the y-offset cross-check result, and the motion/focus-variable finding. Write NO token code (that is the Builder).
 ```
 
-**Steps (Builder, after Spec):** branch `feat/w1-p3-radius-shadow-spacing`; add contract keys; add base values (paste the Spec agent's z1–z4 strings over the placeholders); add the `flat_red` divergence overrides; leave `neutral` untouched; lint; `yarn test run themes` (hash-strip); a11y; minor changeset; PR; Chromatic base zero-diff.
+**Steps (Builder, after Spec):** branch `feat/w1-p3-radius-shadow-spacing`; add contract keys; add base values (paste the Spec agent's z1–z4 strings over the placeholders); add the `flat_red` divergence overrides; leave `neutral` untouched; lint; `bun run test run themes` (hash-strip); a11y; minor changeset; PR; Chromatic base zero-diff.
 
 **Done-criteria:** radius has `xsmall/small/medium/large/xlarge`; elevation has `z1–z4` with real fetched values; space has `'2px'/'40px'/'64px'/'80px'`; **every existing `space`/`radius`/`elevation` key retains its exact prior value AND ordinal**; `flat_red` zeroes `xsmall/small` + `z1–z4`; `neutral` unchanged; lint clean; hash-only churn; Chromatic base zero-diff; the shadow values are recorded back into master §3.1 and this file; motion/focus finding recorded.
 
@@ -775,7 +775,7 @@ FLAT_RED OVERRIDES (verbatim): border.radius:{xsmall:'none',small:'none'}; eleva
 
 MOTION/FOCUS: add nothing unless the Spec agent reported real duration/focus variables on 360:12800; if it reported none, add a one-line note in the PR "no motion/focus variables in Figma — deferred".
 
-STEPS: apply edits; `yarn lint`; `yarn test run themes` (hash-strip procedure, no blanket -u); `yarn test:a11y`; minor changeset "Add DS-2026 radius aliases + 20px radius, z1–z4 shadows, missing spacing steps, motion/focus tokens (additive)."; PR to main.
+STEPS: apply edits; `bun run lint`; `bun run test run themes` (hash-strip procedure, no blanket -u); `bun run test:a11y`; minor changeset "Add DS-2026 radius aliases + 20px radius, z1–z4 shadows, missing spacing steps, motion/focus tokens (additive)."; PR to main.
 DONE: new keys present; EVERY existing space/radius/elevation key retains exact prior value+ordinal; flat_red zeroes xsmall/small/z1..z4; neutral untouched; lint clean; hash-only churn. Report gate results + the elevation strings you used.
 ```
 
@@ -801,15 +801,15 @@ FAIL if any of 1–4 violated. Report specifics.
 ### Post-release MFE verification
 Repo: `/Users/timamehro/grit/github.com/autoguru/mfe` (single `bun.lock`, one pinned overdrive version, manual bumps — master §0.1). The new radius/elevation/space leaves are **additive tokens with zero consumers** — verification proves nothing shifted (556× `space`, 46× `radius`, 20× `elevation` reference surfaces, incl. tenant-theme exact-value assertions) + the new keys are usable. Never start a dev server for the screen spot-check — assume one is already running; ask the human if not.
 
-> **Two verified procedure corrections (2026-07-07, from the `cded6390` pre-publish A/B — see track-c.md "Post-release MFE verification"):** (a) `.scripts/copy-overdrive.js` runs `yarn build` only and never refreshes `.d.ts` — run `yarn typeEmit` in overdrive first and sync the fresh `.d.ts` into the linked `node_modules/@autoguru/overdrive`. (b) turbo's cache is insensitive to `node_modules` swaps — the type-check MUST add `--force` or it can report a false PASS off a stale cached log. (c) mfe is bun-managed: `bun run overdrive:local`, not `yarn`.
+> **Two verified procedure corrections (2026-07-07, from the `cded6390` pre-publish A/B — see track-c.md "Post-release MFE verification"):** (a) `.scripts/copy-overdrive.js` runs `yarn build` only and never refreshes `.d.ts` — run `bun run typeEmit` in overdrive first and sync the fresh `.d.ts` into the linked `node_modules/@autoguru/overdrive`. (b) turbo's cache is insensitive to `node_modules` swaps — the type-check MUST add `--force` or it can report a false PASS off a stale cached log. (c) mfe is bun-managed: `bun run overdrive:local`, not `yarn`.
 
 **Pre-publish smoke (on the overdrive PR branch, before merge):**
 ```bash
-cd /Users/timamehro/grit/github.com/autoguru/overdrive && yarn build && yarn typeEmit
+cd /Users/timamehro/grit/github.com/autoguru/overdrive && bun run build && bun run typeEmit
 cd /Users/timamehro/grit/github.com/autoguru/mfe && bun run overdrive:local
 # .scripts/copy-overdrive.js rebuilds overdrive (sibling checkout) and copies
 # dist/ + package.json into mfe/node_modules/@autoguru/overdrive — no bun.lock edit.
-# Does NOT refresh .d.ts — the `yarn typeEmit` above is required first.
+# Does NOT refresh .d.ts — the `bun run typeEmit` above is required first.
 ```
 1. **Repo-wide type-check** (non-`--affected` — a local-link copy is invisible to turbo's git-diff-based affected filter — **and `--force`, or turbo's node-modules-insensitive cache can report a false PASS**):
    ```bash

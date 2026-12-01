@@ -1,0 +1,16 @@
+# Ordinary code, and words that only look like a suppression, raise nothing.
+area: suppressions
+expect: clear
+files:
+    - path: lib/components/Button/Button.tsx
+      added:
+          - "\tconst disabled = isDisabled || isLoading;"
+          - "\tconst skipLink = contest.skip || latest.only;"
+          - "\treturn rows.slice(offset);"
+          - "\tconst observer = new IntersectionObserver(show, { threshold: 0.5
+            });"
+    - path: lib/components/Button/Button.stories.tsx
+      added:
+          - "\ttags: ['autodocs', 'test'],"
+          - "\targTypes: { children: { table: { disable: true } } },"
+          - "\tparameters: { chromatic: { viewports: [320, 1024] } },"
