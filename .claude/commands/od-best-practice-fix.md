@@ -1,5 +1,5 @@
 ---
-allowed-tools: Bash(.claude/skills/od-best-practice/scripts/*), Bash(npx eslint *), Bash(npx tsc *), Bash(yarn test *), Bash(yarn format:staged *), Bash(git *), Read, Edit, Write, Glob, Grep
+allowed-tools: Bash(.claude/skills/od-best-practice/scripts/*), Bash(npx eslint *), Bash(npx tsc *), Bash(bun run test *), Bash(bun run format:staged *), Bash(git *), Read, Edit, Write, Glob, Grep
 argument-hint: [ComponentName]
 description: Run the OD component checklist and apply the judgement calls, not just the mechanical fixes
 disable-model-invocation: true
@@ -38,7 +38,7 @@ so is each break inside it.
 ## Still off the table
 
 Writing tests, creating the changeset, committing, pushing, Chromatic,
-`yarn format` or `yarn lint` repo-wide. `fix` mode widens what gets edited; it
+`bun run format` or `bun run lint` repo-wide. `fix` mode widens what gets edited; it
 does not relax the hard constraints in the skill.
 
 Report the changeset severity the change actually earns — a removed or renamed

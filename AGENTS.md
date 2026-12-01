@@ -33,11 +33,17 @@ system. Use MUST/SHOULD/NEVER to guide decisions.
 
 ## Development Commands
 
+**Bun 1.4.5 or later is required: run `bun upgrade` first.** Older Bun ignores
+`bun.lock` and rewrites it on `bun install`. CI's `Check bun.lock` step fails
+the PR if that happens.
+
 ```bash
-yarn test run ComponentName # Run specific component tests
-yarn format                   # Format the project consistently
-yarn lint                     # Run ESLint and TypeScript checks
-yarn plop component           # Generate new component scaffold
+bun ci                        # Install dependencies from bun.lock (Bun 1.4.5+; fails cleanly on older Bun)
+bun install                   # Only when changing dependencies
+bun run test run ComponentName # Run specific component tests (not `bun test`)
+bun run format                # Format the project consistently
+bun run lint                  # Run ESLint and TypeScript checks
+bun run plop component        # Generate new component scaffold
 ```
 
 ### Directory Structure
@@ -98,7 +104,7 @@ lib/components/ComponentName/
 
 - MUST: Use semantic HTML and proper ARIA attributes
 - MUST: Fix all ESLint and TypeScript errors before committing
-- MUST: Run `yarn lint` and `yarn test:ci` to verify code quality
+- MUST: Run `bun run lint` and `bun run test:ci` to verify code quality
 - NEVER: Leave unused imports, console statements, or missing displayNames
 
 ## Accessibility

@@ -1,0 +1,5 @@
+area: suppressions
+expect: raise
+files:
+    - path: scripts/copyPublic.js
+      added: ['/* @ts-nocheck */']

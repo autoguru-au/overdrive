@@ -1,0 +1,10 @@
+{
+	"viewports": [320, 1024],
+	"timezone": "UTC",
+	"locale": "en-AU",
+	"fonts": [
+		"https://cdn.autoguru.com.au/assets/fonts/avertastd-regular-webfont.woff2",
+		"https://cdn.autoguru.com.au/assets/fonts/avertastd-semibold-webfont.woff2",
+		"https://cdn.autoguru.com.au/assets/fonts/avertastd-bold-webfont.woff2"
+	]
+}
