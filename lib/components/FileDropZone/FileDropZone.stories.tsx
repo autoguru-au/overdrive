@@ -150,8 +150,8 @@ export const Multiple: Story = {
 };
 
 /**
- * The description is optional. At this copy the zone is the same height with
- * or without it.
+ * The description is optional. The zone is sized by its content, so it is
+ * shorter without it.
  */
 export const WithoutDescription: Story = {
 	args: { description: undefined },

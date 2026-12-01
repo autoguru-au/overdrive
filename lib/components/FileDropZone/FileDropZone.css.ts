@@ -13,13 +13,6 @@ globalLayer(LAYER_ORDER);
 export const HEADING_TEXT_SIZE = '4';
 export const BODY_TEXT_SIZE = '3';
 
-/**
- * The floor every state shares: three of the `12` space step. It is taller
- * than the content at its default copy, so the zone is the same box with or
- * without a description, and a roomy target to drop on.
- */
-const MIN_BLOCK_SIZE = `calc(${vars.space['12']} * 3)`;
-
 /** How many lines of error fit before the zone has to grow. */
 const ERROR_LINES = 2;
 
@@ -28,9 +21,10 @@ const DRAG_VALID = '[data-drag-state="valid"]';
 const DRAG_REJECTED = '[data-drag-state="rejected"]';
 
 /**
- * The drop target and the only box the component draws. Every state changes
- * colour and nothing that takes up room: the border keeps one width and one
- * style, so no state can move the content or the page.
+ * The drop target and the only box the component draws. It has no size of its
+ * own: its height comes from its content and the theme padding. Every state
+ * changes colour and nothing that takes up room: the border keeps one width
+ * and one style, so no state can move the content or the page.
  *
  * Three rows: the content in the middle, the error under it, and an empty row
  * above that always matches the error's row. So the content stays centred
@@ -50,7 +44,6 @@ export const root = style({
 			gridTemplateColumns: 'minmax(0, 1fr)',
 			gridTemplateRows: '1fr auto 1fr',
 			justifyItems: 'center',
-			minBlockSize: MIN_BLOCK_SIZE,
 			overflowWrap: 'anywhere',
 			paddingBlock: vars.space['4'],
 			paddingInline: vars.space['6'],
