@@ -49,15 +49,15 @@ export interface StatTileProps extends TestIdProp {
 	 * Averta, has none, so for now its digits stay proportional and a figure
 	 * that changes in place can change width.
 	 *
-	 * While the figure loads, pass a placeholder here, with a text
-	 * alternative of its own: the tile has no other way to say that a figure
-	 * is on its way. The line keeps its height, so the tile stays where it is
-	 * when the figure arrives, as long as the placeholder does not make the
-	 * line taller. A block placeholder may be as tall as one line of the
-	 * value. An inline one sits on the text baseline, so keep it no taller
-	 * than the digits, or align it to the top of the line. Beside a `unit`,
-	 * make the placeholder inline: a block pushes the unit onto a line of
-	 * its own.
+	 * While the figure loads, pass a placeholder here, such as a `LoadingBox`
+	 * in an inline-block wrapper, with a text alternative of its own: the tile
+	 * has no other way to say that a figure is on its way. The line keeps its
+	 * height, so the tile stays where it is when the figure arrives, as long as
+	 * the placeholder does not make the line taller. A block placeholder may be
+	 * as tall as one line of the value. An inline one sits on the text
+	 * baseline, so keep it no taller than the digits, or align it to the top of
+	 * the line. Beside a `unit`, make the placeholder inline: a block pushes
+	 * the unit onto a line of its own.
 	 *
 	 * Give the tile room for the longest figure it will show. A figure wider
 	 * than the tile breaks onto a second line rather than spill out of it.
@@ -199,11 +199,9 @@ export const StatTile: FunctionComponent<StatTileProps> = ({
 					size="3"
 					weight="medium"
 				>
-					<Icon
-						className={styles.trendIcon}
-						icon={TREND_ICON[delta.trend]}
-						size="small"
-					/>
+					<span className={styles.trendIconSlot}>
+						<Icon icon={TREND_ICON[delta.trend]} size="small" />
+					</span>
 					<span className={styles.deltaText}>{delta.text}</span>
 				</Text>
 			) : null}

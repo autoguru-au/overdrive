@@ -5,6 +5,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
 import { FlexInline } from '../Flex/FlexInline';
+import { LoadingBox } from '../LoadingBox/LoadingBox';
 import { Stack } from '../Stack/Stack';
 import { Text } from '../Text/Text';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
@@ -29,8 +30,9 @@ which way the figure moved.
 **The tile does not change size.** One line each is reserved for the delta and
 the caption whether or not they are passed, so nothing moves when one arrives
 later. Copy too long for its line wraps and the tile grows, rather than be cut
-off. There is no loading prop: pass a placeholder as \`value\`, with a text
-alternative of its own, and the value line keeps its height.
+off. There is no loading prop: pass a placeholder as \`value\`, such as a
+\`LoadingBox\` in an inline-block wrapper, with a text alternative of its own,
+and the value line keeps its height.
 
 **A group, or a list item.** By default the tile is a \`div\` exposed as a group
 named by its label. For a set of figures, render the tiles as \`li\` inside a
@@ -132,23 +134,17 @@ const inNarrowColumn: Decorator = (Story) => (
 const LOADING_LABEL = 'Loading';
 
 /**
- * A stand-in for `Skeleton`, which is not in the library yet. It is inline,
- * so it sits in the value line the way a figure does, with any unit beside
- * it, and it is no taller than the digits, so it does not make that line
- * taller. The bar is decorative: the label beside it is what assistive
- * technology reads while the figure loads.
+ * Overdrive's `LoadingBox` in an inline-block wrapper, so it sits in the
+ * value line the way a figure does, with any unit beside it. It is no taller
+ * than the digits, so it does not make that line taller. The box is
+ * decorative: the label beside it is what assistive technology reads while
+ * the figure loads.
  */
 const ValuePlaceholder = ({ label }: { label: string }) => (
 	<>
-		<Box
-			aria-hidden
-			as="span"
-			backgroundColor="emphasisInactive"
-			borderRadius="xsmall"
-			display="inlineBlock"
-			paddingY="2"
-			width="11"
-		/>
+		<Box aria-hidden as="span" display="inlineBlock" width="11">
+			<LoadingBox />
+		</Box>
 		<VisuallyHidden as="span">{label}</VisuallyHidden>
 	</>
 );

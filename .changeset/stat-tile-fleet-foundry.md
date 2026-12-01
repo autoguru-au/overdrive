@@ -17,8 +17,9 @@ average.
 - `caption` is a line of supporting copy.
 - One line each is reserved for the delta and the caption whether or not they
   are passed, so the tile is the same size either way while each fits on one
-  line. There is no loading prop: pass a placeholder as `value` and the tile
-  stays still when the figure arrives.
+  line. There is no loading prop: pass a placeholder as `value`, such as a
+  `LoadingBox` in an inline-block wrapper, and the tile stays still when the
+  figure arrives.
 - `as` is `div` (default), a group named by its label, or `li` for a tile in a
   list of figures.
 

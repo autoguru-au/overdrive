@@ -125,15 +125,17 @@ export const deltaText = style({
 });
 
 /**
- * The arrow keeps its size whatever the text beside it does, and is centred
- * on the first line of that text: the block margin is half of what the line
- * is taller than the icon by.
+ * The arrow sits in a slot one line of the delta's type tall and is centred
+ * in it, the way `Alert` holds its icon. So the arrow stays on the first line
+ * when the text wraps, and keeps its size whatever the text does.
  */
-export const trendIcon = style({
+export const trendIconSlot = style({
 	'@layer': {
 		[cssLayerComponent]: {
-			flexShrink: 0,
-			marginBlock: `calc((${DETAIL_LINE} - ${vars.icon.size.small}) / 2)`,
+			alignItems: 'center',
+			display: 'flex',
+			flex: 'none',
+			height: DETAIL_LINE,
 		},
 	},
 });
