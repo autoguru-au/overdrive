@@ -225,6 +225,7 @@ describe('<LoadingBox />', () => {
 
 			const status = screen.getByRole('status');
 			expect(status).toHaveTextContent('Loading quotes');
+			expect(screen.getAllByText('Loading quotes')).toHaveLength(1);
 			expect(
 				status.querySelectorAll(`.${styles.root.split(' ')[0]}`),
 			).toHaveLength(2);

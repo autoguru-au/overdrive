@@ -65,8 +65,12 @@ export const TextLine: Story = {
 
 		await step('Each placeholder renders inside its text', async () => {
 			const heading = canvas.getAllByRole('heading')[0];
+			const paragraph = canvasElement.querySelectorAll('p')[0];
 			await expect(
 				heading.querySelector('[data-od-component="loading-box"]'),
+			).toBeVisible();
+			await expect(
+				paragraph.querySelector('[data-od-component="loading-box"]'),
 			).toBeVisible();
 		});
 
