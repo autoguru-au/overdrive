@@ -1,4 +1,11 @@
-import { CarIcon, WrenchIcon } from '@autoguru/icons';
+import {
+	CarIcon,
+	DownloadSimpleIcon,
+	ChartBarIcon,
+	InvoiceIcon,
+	UsersIcon,
+	WrenchIcon,
+} from '@autoguru/icons';
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState, type ComponentProps } from 'react';
 import { expect, fn, waitFor } from 'storybook/test';
@@ -19,13 +26,21 @@ list of places to go or things to do, where the whole row is the target.
 - Pass \`href\` to navigate — the card renders an anchor, or your router's link
   through \`as\`. Pass \`onClick\` to act — the card renders a button. Never
   both.
-- The heading is the card's accessible name and the description (plus any
-  custom \`trailing\` content) is its accessible description, so a screen reader
-  hears a short name first rather than the whole card run together.
+- The card's accessible name is everything it shows: the heading, then the
+  description, then any custom \`trailing\` content. The name holds the visible
+  label (WCAG 2.5.3), so someone using speech input can say any of it. Put
+  what matters most in the heading, as it is heard first.
 - The card holds no other interactive content. \`media\` and \`trailing\` are
   for icons, images, badges and text — never a link, button or input.
-- Every state occupies the same box: hover, focus and disabled change colour,
-  outline and cursor only, and the media slot is a fixed square.
+- Every state occupies the same box: hover, pressed, focus and disabled change
+  colour, outline and cursor only, and the media slot is a fixed square. On
+  hover and focus the chevron moves a step the way it points, unless the user
+  asks for less motion.
+- \`trailing\` is for something short: a count, a status. It sits beside the
+  copy while the copy keeps half the room, and moves beneath it, on the copy's
+  leading edge, when there is not room for both, so it is always shown in full.
+- The default chevron says the card leads somewhere. A button card that acts
+  in place reads better with an icon for its action in \`trailing\`.
 - The component carries no copy of its own. Everything a user reads is passed
   in, already translated.
 `;
@@ -56,9 +71,26 @@ const SERVICING_COPY = {
 const ARIA_DISABLED = 'aria-disabled';
 
 /**
+ * The accessible name of a card: all the copy it shows, in reading order. The
+ * media and the default chevron are decorative and add nothing to it.
+ */
+const nameOf = ({
+	heading,
+	description,
+	trailing,
+}: {
+	heading: string;
+	description?: string;
+	trailing?: string;
+}) => [heading, description, trailing].filter(Boolean).join(' ');
+
+/**
  * A stand-in photo that needs no network: a 4:3 drawing with no size of its
  * own, so the browser would lay it out far larger than the media square.
  */
+/** An image source that never loads, and asks the network for nothing. */
+const BROKEN_IMAGE = 'data:image/png;base64,';
+
 const THUMBNAIL =
 	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'%3E%3Crect width='4' height='3' fill='teal'/%3E%3Ccircle cx='2' cy='1.5' r='1' fill='white'/%3E%3C/svg%3E";
 
@@ -77,6 +109,12 @@ const withReadingWidth: Decorator = (story) => (
 const NARROW_VIEWPORT = { viewport: { value: 'mobile1' } };
 
 /** Every card the story rendered, in document order. */
+/**
+ * What trails the copy in a card: the chevron, or custom `trailing` content.
+ * It closes the column that follows the media, after the copy.
+ */
+const trailingOf = (card: Element) => card.lastElementChild!.lastElementChild!;
+
 const cardsIn = (canvasElement: HTMLElement) =>
 	// eslint-disable-next-line unicorn/prefer-spread -- the build target does not down-level NodeList iteration
 	Array.from(canvasElement.querySelectorAll<HTMLElement>(CARD_SELECTOR));
@@ -96,7 +134,7 @@ const boxOf = (element: Element) => {
 };
 
 const meta = {
-	title: 'Components/ActionCard',
+	title: 'Components/Action Card',
 	component: ActionCard,
 	tags: ['new'],
 	parameters: {
@@ -120,20 +158,21 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * With `href` the card is a link. The heading names it, the description
- * describes it, and the default chevron signals that it leads somewhere.
+ * With `href` the card is a link. Its copy names it, heading first, and the
+ * default chevron signals that it leads somewhere.
  */
 export const Standard: Story = {
 	play: async ({ canvas, canvasElement, step }) => {
-		await step('renders one link named by its heading', async () => {
-			const link = canvas.getAllByRole('link', { name: COPY.heading })[0];
+		await step('renders one link named by its copy', async () => {
+			const link = canvas.getAllByRole('link', { name: nameOf(COPY) })[0];
 
 			await expect(link).toHaveAttribute('href', COPY.href);
-			await expect(link).toHaveAccessibleDescription(COPY.description);
+			await expect(link).not.toHaveAttribute('aria-labelledby');
+			await expect(link).not.toHaveAttribute('aria-describedby');
 		});
 
 		await step('leaves the chevron unmirrored left-to-right', async () => {
-			const chevron = cardsIn(canvasElement)[0].lastElementChild!;
+			const chevron = trailingOf(cardsIn(canvasElement)[0]);
 
 			await expect(getComputedStyle(chevron).transform).toBe('none');
 		});
@@ -142,17 +181,20 @@ export const Standard: Story = {
 
 /**
  * With `onClick` the card is a button — for an action that does not navigate.
+ * The chevron says a card leads somewhere, so this one passes an icon for its
+ * action as `trailing` instead.
  */
 export const AsButton: Story = {
 	args: {
 		...EXPORT_COPY,
 		href: undefined,
 		onClick: fn(),
+		trailing: <Icon icon={DownloadSimpleIcon} size="medium" />,
 	},
 	play: async ({ args, canvas, userEvent, step }) => {
 		await step('renders one button and runs its action', async () => {
 			const button = canvas.getAllByRole('button', {
-				name: EXPORT_COPY.heading,
+				name: nameOf(EXPORT_COPY),
 			})[0];
 
 			await userEvent.click(button);
@@ -166,18 +208,20 @@ export const AsButton: Story = {
 
 /**
  * `media` sits in a fixed square before the copy, so an icon and an
- * image that is still loading take up the same room. It is decorative: the
- * heading already names the card.
+ * image that is still loading take up the same room. An icon sits on a
+ * tinted tile, which gives it the same box and the same leading edge as an
+ * image. It is decorative: the copy already names the card.
  */
 export const WithMedia: Story = {
 	args: {
-		media: <Icon icon={CarIcon} size="large" />,
+		media: <Icon icon={CarIcon} size="medium" />,
 	},
 };
 
 /**
  * An image fills the media square and is cropped to it, whatever size it
- * arrives at, so the card reserves the same room before it loads.
+ * arrives at. The tinted tile sits behind it, so the card shows the same
+ * square before the image loads.
  */
 export const WithImage: Story = {
 	args: {
@@ -194,30 +238,54 @@ export const WithImage: Story = {
 	},
 };
 
-/** The description is optional. The card keeps its height without one. */
-export const HeadingOnly: Story = {
+/**
+ * An image that has not arrived, or never will, leaves the tinted tile in its
+ * place: the square keeps its size and the copy keeps its leading edge.
+ */
+export const ImageUnavailable: Story = {
+	args: {
+		media: <img alt="" src={BROKEN_IMAGE} />,
+	},
+	play: async ({ canvasElement, step }) => {
+		await step('the tile holds the square', async () => {
+			const card = cardsIn(canvasElement)[0];
+			const tile = card.querySelector('img')!.parentElement!;
+			const square = boxOf(tile);
+
+			await expect(square.width).toBe(square.height);
+			await expect(square.width).toBeGreaterThan(0);
+			await expect(getComputedStyle(tile).backgroundColor).not.toBe(
+				getComputedStyle(card).backgroundColor,
+			);
+		});
+	},
+};
+
+/**
+ * The least a card can hold: a heading. The description is optional, and the
+ * card keeps its height without one.
+ */
+export const MinimalContent: Story = {
 	args: {
 		description: undefined,
 	},
 };
 
 /**
- * Anything passed as `trailing` replaces the chevron and joins the card's
- * accessible description — here a count the caller has already formatted.
+ * Anything passed as `trailing` replaces the chevron and ends the card's
+ * accessible name — here a count the caller has already formatted.
  */
 export const CustomTrailing: Story = {
 	args: {
 		...SERVICING_COPY,
-		media: <Icon icon={WrenchIcon} size="large" />,
+		media: <Icon icon={WrenchIcon} size="medium" />,
 	},
 	play: async ({ canvas, step }) => {
-		await step('adds the trailing content to the description', async () => {
-			const link = canvas.getAllByRole('link', {
-				name: SERVICING_COPY.heading,
-			})[0];
+		await step('adds the trailing content to the name', async () => {
+			const link = canvas.getAllByRole('link')[0];
 
-			await expect(link).toHaveAccessibleDescription(
-				`${SERVICING_COPY.description} ${SERVICING_COPY.trailing}`,
+			await expect(link).toHaveAccessibleName(
+				`${SERVICING_COPY.heading} ${SERVICING_COPY.description} ${SERVICING_COPY.trailing}`,
 			);
 		});
 	},
@@ -227,6 +295,70 @@ export const CustomTrailing: Story = {
 export const NoTrailing: Story = {
 	args: {
 		trailing: null,
+	},
+};
+
+/** The sections of a fleet account, as the list story shows them. */
+const SECTIONS = [
+	{ ...COPY, icon: CarIcon },
+	{ ...SERVICING_COPY, icon: WrenchIcon },
+	{
+		heading: 'Drivers',
+		description: 'Licences, contact details and assigned vehicles',
+		href: '#drivers',
+		icon: UsersIcon,
+	},
+	{
+		heading: 'Invoices',
+		description: 'Download statements and pay what is owing',
+		href: '#invoices',
+		icon: InvoiceIcon,
+	},
+	{
+		heading: 'Reports',
+		description: 'Servicing costs and downtime by vehicle',
+		href: '#reports',
+		icon: ChartBarIcon,
+	},
+];
+
+/**
+ * The card's usual home, and its densest: a list of places to go. Each row is
+ * one target. The media tiles share a leading edge, the headings a second,
+ * and a count takes the chevron's place on the row that has one. Rows whose
+ * copy takes the same number of lines share one height.
+ */
+export const InAList: Story = {
+	render: () => (
+		<Stack as="ul" space="2">
+			{SECTIONS.map(({ icon, ...section }) => (
+				<ActionCard
+					key={section.href}
+					{...section}
+					media={<Icon icon={icon} size="medium" />}
+				/>
+			))}
+		</Stack>
+	),
+	play: async ({ canvas, canvasElement, step }) => {
+		await canvasElement.ownerDocument.fonts.ready;
+
+		await step('is a list of one link per row', async () => {
+			await expect(canvas.getAllByRole('listitem')).toHaveLength(
+				SECTIONS.length,
+			);
+			await expect(canvas.getAllByRole('link')).toHaveLength(
+				SECTIONS.length,
+			);
+		});
+
+		await step('every row shares one height', async () => {
+			const [first, ...rest] = cardsIn(canvasElement).map(
+				(card) => boxOf(card).height,
+			);
+
+			for (const height of rest) await expect(height).toBe(first);
+		});
 	},
 };
 
@@ -246,12 +378,13 @@ const RouterLink = ({ children, ...props }: ComponentProps<'a'>) => (
  * router needs props of its own — `as={<Link to="/vehicles" />}`.
  */
 export const WithRouterLink: Story = {
+	tags: ['!autodocs'],
 	args: {
 		as: RouterLink,
 	},
 	play: async ({ canvas, step }) => {
 		await step('renders through the router link, fully wired', async () => {
-			const link = canvas.getAllByRole('link', { name: COPY.heading })[0];
+			const link = canvas.getAllByRole('link', { name: nameOf(COPY) })[0];
 
 			await expect(link).toHaveAttribute('data-router-link');
 			await expect(link).toHaveAttribute('href', COPY.href);
@@ -271,12 +404,13 @@ const ROUTER_LINK_CLASS = 'router-link';
  * are merged with the card's.
  */
 export const WithRouterLinkElement: Story = {
+	tags: ['!autodocs'],
 	args: {
 		as: <RouterLink className={ROUTER_LINK_CLASS} hrefLang="en-AU" />,
 	},
 	play: async ({ canvas, canvasElement, step }) => {
 		await step('keeps the element’s own props and class', async () => {
-			const link = canvas.getAllByRole('link', { name: COPY.heading })[0];
+			const link = canvas.getAllByRole('link', { name: nameOf(COPY) })[0];
 
 			await expect(link).toHaveAttribute('hreflang', 'en-AU');
 			await expect(link).toHaveAttribute('href', COPY.href);
@@ -289,15 +423,17 @@ export const WithRouterLinkElement: Story = {
 
 /**
  * A disabled link card drops its `href`, so it cannot be focused or
- * followed, and is still announced as a link that is unavailable.
+ * followed, and is still announced as a link that is unavailable. It recedes:
+ * the lightest fill, a muted border and muted copy.
  */
 export const Disabled: Story = {
 	args: {
 		isDisabled: true,
+		media: <Icon icon={CarIcon} size="medium" />,
 	},
 	play: async ({ canvas, canvasElement, step }) => {
 		await step('is an unavailable link with nowhere to go', async () => {
-			const link = canvas.getAllByRole('link', { name: COPY.heading })[0];
+			const link = canvas.getAllByRole('link', { name: nameOf(COPY) })[0];
 
 			await expect(link).toHaveAttribute(ARIA_DISABLED, 'true');
 			await expect(link).toHaveAttribute('data-disabled');
@@ -326,6 +462,25 @@ export const Disabled: Story = {
 };
 
 /**
+ * A disabled card mutes an image as it mutes its copy: drained of colour and
+ * faded, so a photograph is not the loudest thing on a card that is
+ * unavailable.
+ */
+export const DisabledWithImage: Story = {
+	args: {
+		isDisabled: true,
+		media: <img alt="" src={THUMBNAIL} />,
+	},
+	play: async ({ canvasElement, step }) => {
+		await step('the image loses its colour', async () => {
+			const image = cardsIn(canvasElement)[0].querySelector('img')!;
+
+			await expect(getComputedStyle(image).filter).toBe('grayscale(1)');
+		});
+	},
+};
+
+/**
  * A disabled card sets the router link aside and renders a plain anchor, so
  * the router has nothing to navigate with. It keeps the class names of an
  * `as` element, so a layout class there holds the card's box.
@@ -338,7 +493,7 @@ export const DisabledWithRouterLink: Story = {
 	},
 	play: async ({ canvas, step }) => {
 		await step('renders a plain, unavailable anchor', async () => {
-			const link = canvas.getAllByRole('link', { name: COPY.heading })[0];
+			const link = canvas.getAllByRole('link', { name: nameOf(COPY) })[0];
 
 			await expect(link).not.toHaveAttribute('data-router-link');
 			await expect(link).not.toHaveAttribute('href');
@@ -357,7 +512,7 @@ export const DisabledButton: Story = {
 	play: async ({ args, canvas, userEvent, step }) => {
 		await step('cannot be activated', async () => {
 			const button = canvas.getAllByRole('button', {
-				name: EXPORT_COPY.heading,
+				name: nameOf(EXPORT_COPY),
 			})[0];
 
 			await expect(button).toBeDisabled();
@@ -372,7 +527,8 @@ export const DisabledButton: Story = {
  * The hover state, held open. `:hover` cannot be set from an arg, so the
  * story sets `data-hover` — the attribute the shared `selectors.hover`
  * pattern already matches. The background tints and the border darkens, as
- * on an interactive `FilterChip`.
+ * on an interactive `FilterChip`, and the chevron moves a step the way it
+ * points — unless the user asks for less motion, when it stays put.
  */
 export const Hover: Story = {
 	tags: ['!autodocs'],
@@ -384,12 +540,57 @@ export const Hover: Story = {
 		for (const card of cards) card.dataset.hover = '';
 
 		await step('tints the background and darkens the border', async () => {
-			await expect(getComputedStyle(cards[0]).backgroundColor).not.toBe(
-				backgroundColor,
+			// The colours ease in, so wait for them to move.
+			await waitFor(() =>
+				expect(getComputedStyle(cards[0]).backgroundColor).not.toBe(
+					backgroundColor,
+				),
 			);
-			await expect(getComputedStyle(cards[0]).borderTopColor).not.toBe(
-				borderTopColor,
+			await waitFor(() =>
+				expect(getComputedStyle(cards[0]).borderTopColor).not.toBe(
+					borderTopColor,
+				),
 			);
+		});
+
+		await step('nudges the chevron, where motion is welcome', async () => {
+			const chevron = trailingOf(cards[0]);
+			const allowsMotion =
+				canvasElement.ownerDocument.defaultView!.matchMedia(
+					'(prefers-reduced-motion: no-preference)',
+				).matches;
+
+			await waitFor(() =>
+				expect(getComputedStyle(chevron).transform).toBe(
+					allowsMotion ? 'matrix(1, 0, 0, 1, 4, 0)' : 'none',
+				),
+			);
+		});
+	},
+};
+
+/**
+ * Pressed is a step darker than hover, the card and its tile both, so a
+ * click or a tap is answered before the page moves on. The story holds the
+ * state through `data-pressed`, which the card styles as it does `:active`.
+ */
+export const Pressed: Story = {
+	tags: ['!autodocs'],
+	args: { media: WithMedia.args?.media },
+	play: async ({ canvasElement, step }) => {
+		const card = cardsIn(canvasElement)[0];
+		const resting = boxOf(card);
+		const restingFill = getComputedStyle(card).backgroundColor;
+
+		card.dataset.pressed = '';
+
+		await step('darkens the card and keeps its box', async () => {
+			await waitFor(() =>
+				expect(getComputedStyle(card).backgroundColor).not.toBe(
+					restingFill,
+				),
+			);
+			await expect(boxOf(card)).toEqual(resting);
 		});
 	},
 };
@@ -420,6 +621,8 @@ export const Focus: Story = {
 };
 
 const WRAPS_INSIDE = 'wraps inside the card';
+const TRUNCATED_TRAILING =
+	'Genehmigung durch die Flottenleitung und die Buchhaltung bis zum Monatsende erforderlich';
 
 /**
  * Nothing spills: the copy and the trailing content wrap inside their own
@@ -429,7 +632,7 @@ const WRAPS_INSIDE = 'wraps inside the card';
 const expectContained = async (canvasElement: HTMLElement) => {
 	const card = cardsIn(canvasElement)[0];
 	const container = card.parentElement!;
-	const trailing = card.lastElementChild!;
+	const trailing = trailingOf(card);
 	const copy = trailing.previousElementSibling!;
 
 	for (const element of [
@@ -453,18 +656,24 @@ const expectContained = async (canvasElement: HTMLElement) => {
 	await expect(trailingBox.right).toBeLessThanOrEqual(cardBox.right);
 };
 
+/** Marks a story's copy as German, as a page in that language is. */
+const inGerman: Decorator = (story) => <div lang="de">{story()}</div>;
+
 /**
  * German compounds are the long-word case: the copy wraps, breaking inside a
- * word where it has to, and the card grows taller rather than wider.
+ * word where it has to, and the card grows taller rather than wider. The
+ * story marks its copy as German, so a browser with a German dictionary
+ * breaks each compound at a syllable, with a hyphen.
  */
 export const LongCopyGerman: Story = {
 	globals: NARROW_VIEWPORT,
+	decorators: [inGerman],
 	args: {
 		heading:
 			'Fahrzeugwartungsverlaufsübersicht und Kraftstoffverbrauchsauswertung',
 		description:
 			'Kraftfahrzeughaftpflichtversicherungen und Hauptuntersuchungstermine für den gesamten Fuhrpark anzeigen und verwalten',
-		media: <Icon icon={CarIcon} size="large" />,
+		media: <Icon icon={CarIcon} size="medium" />,
 	},
 	play: async ({ canvasElement, step }) => {
 		await canvasElement.ownerDocument.fonts.ready;
@@ -482,7 +691,7 @@ export const LongCopyJapanese: Story = {
 		heading: '車両メンテナンス履歴と燃料消費量の概要を確認する',
 		description:
 			'フリート全体の整備記録、点検スケジュール、修理費用の内訳を表示して管理します。車両ごとの詳細なレポートもダウンロードできます。',
-		media: <Icon icon={CarIcon} size="large" />,
+		media: <Icon icon={CarIcon} size="medium" />,
 	},
 	play: async ({ canvasElement, step }) => {
 		await canvasElement.ownerDocument.fonts.ready;
@@ -494,16 +703,20 @@ export const LongCopyJapanese: Story = {
 };
 
 /**
- * `trailing` is meant for something short. When it is not, it stops at a
- * quarter of the card and wraps, so the copy keeps the larger share.
+ * `trailing` is meant for something short. When it is not, and the card has
+ * no room for it beside the copy's half, it moves beneath the copy, on the
+ * copy's leading edge, and is shown in full: no word is cut and nothing is
+ * squeezed into a sliver. On a wider card the same status sits beside the
+ * copy.
  */
 export const LongTrailing: Story = {
 	globals: NARROW_VIEWPORT,
+	decorators: [inGerman],
 	args: {
 		heading: 'Wartung',
 		description: 'Buchungen, die auf Ihre Freigabe warten',
-		media: <Icon icon={WrenchIcon} size="large" />,
-		trailing: 'Genehmigung durch die Fuhrparkleitung erforderlich',
+		media: <Icon icon={WrenchIcon} size="medium" />,
+		trailing: 'Noch 3 Tage bis zur Frist',
 	},
 	play: async ({ canvasElement, step }) => {
 		await canvasElement.ownerDocument.fonts.ready;
@@ -512,42 +725,67 @@ export const LongTrailing: Story = {
 			await expectContained(canvasElement);
 		});
 
-		await step('leaves the copy the larger share', async () => {
-			const trailing = cardsIn(canvasElement)[0].lastElementChild!;
-			const copy = trailing.previousElementSibling!;
+		await step('shows the trailing content in full', async () => {
+			const trailing = trailingOf(cardsIn(canvasElement)[0]);
 
-			await expect(trailing.getBoundingClientRect().width).toBeLessThan(
-				copy.getBoundingClientRect().width,
+			await expect(trailing.scrollWidth).toBeLessThanOrEqual(
+				trailing.clientWidth,
 			);
 		});
+
+		await step(
+			'is beside the copy or beneath it, never over it',
+			async () => {
+				const trailing = trailingOf(cardsIn(canvasElement)[0]);
+				const copy = trailing.previousElementSibling!;
+				const trailingBox = trailing.getBoundingClientRect();
+				const copyBox = copy.getBoundingClientRect();
+
+				const isBeneath = trailingBox.top >= copyBox.bottom - 1;
+
+				await expect(
+					trailingBox.left >= copyBox.right - 1 || isBeneath,
+				).toBe(true);
+
+				// Beneath, it starts on the copy's leading edge.
+				await expect(
+					!isBeneath ||
+						Math.abs(trailingBox.left - copyBox.left) <= 1,
+				).toBe(true);
+			},
+		);
 	},
 };
 
 /**
- * Trailing content that cannot wrap is cut off at the slot's edge rather than
- * running over the card's padding and out of it.
+ * Trailing content that cannot wrap and is wider than the whole card ends in
+ * an ellipsis at the card's edge rather than running out of it. This is the
+ * last resort: most of it stays readable, and the card's accessible name
+ * still holds it in full.
  */
-export const TrailingClipped: Story = {
+export const TrailingTruncated: Story = {
 	tags: ['!autodocs'],
 	globals: NARROW_VIEWPORT,
+	decorators: [inGerman],
 	args: {
 		...LongTrailing.args,
 		trailing: (
-			<Text wrap="nowrap">
-				Genehmigung durch die Fuhrparkleitung erforderlich
+			<Text size="3" wrap="nowrap">
+				{TRUNCATED_TRAILING}
 			</Text>
 		),
 	},
-	play: async ({ canvasElement, step }) => {
+	play: async ({ canvas, canvasElement, step }) => {
 		await canvasElement.ownerDocument.fonts.ready;
 
-		await step('is cut off inside the card', async () => {
+		await step('ends in an ellipsis inside the card', async () => {
 			const card = cardsIn(canvasElement)[0];
-			const slot = card.lastElementChild!;
+			const slot = trailingOf(card);
 			const cardBox = card.getBoundingClientRect();
 			const slotBox = slot.getBoundingClientRect();
 
 			await expect(slot.scrollWidth).toBeGreaterThan(slot.clientWidth);
+			await expect(getComputedStyle(slot).textOverflow).toBe('ellipsis');
 
 			// Midway across the card's padding, past the slot: the card
 			// itself is there, not the text that would otherwise cross it.
@@ -557,6 +795,12 @@ export const TrailingClipped: Story = {
 					(slotBox.top + slotBox.bottom) / 2,
 				),
 			).toBe(card);
+		});
+
+		await step('keeps the whole of it in the name', async () => {
+			await expect(canvas.getAllByRole('link')[0]).toHaveAccessibleName(
+				`Wartung Buchungen, die auf Ihre Freigabe warten ${TRUNCATED_TRAILING}`,
+			);
 		});
 	},
 };
@@ -577,7 +821,7 @@ export const RightToLeft: Story = {
 	],
 	play: async ({ canvasElement, step }) => {
 		await step('mirrors the default chevron', async () => {
-			const chevron = cardsIn(canvasElement)[0].lastElementChild!;
+			const chevron = trailingOf(cardsIn(canvasElement)[0]);
 
 			await expect(getComputedStyle(chevron).transform).toBe(
 				'matrix(-1, 0, 0, 1, 0, 0)',
@@ -598,7 +842,7 @@ const onArchive = fn();
 
 /**
  * Covers what the card promises: one interactive element per card, named by
- * its heading, operable by keyboard, and inert when disabled.
+ * its copy, operable by keyboard, and inert when disabled.
  */
 export const InteractionTest: Story = {
 	// Drives one set of cards; a copy per theme would only repeat the checks.
@@ -608,14 +852,14 @@ export const InteractionTest: Story = {
 			<ActionCard
 				heading={INTERACTION_COPY.link.heading}
 				description={INTERACTION_COPY.link.description}
-				media={<Icon icon={WrenchIcon} size="large" />}
+				media={<Icon icon={WrenchIcon} size="medium" />}
 				trailing={INTERACTION_COPY.link.trailing}
 				href={INTERACTION_COPY.link.href}
 			/>
 			<ActionCard
 				heading={INTERACTION_COPY.button.heading}
 				description={INTERACTION_COPY.button.description}
-				media={<Icon icon={CarIcon} size="large" />}
+				media={<Icon icon={CarIcon} size="medium" />}
 				onClick={onExport}
 			/>
 			<ActionCard
@@ -635,10 +879,10 @@ export const InteractionTest: Story = {
 		onArchive.mockClear();
 
 		const link = canvas.getAllByRole('link', {
-			name: INTERACTION_COPY.link.heading,
+			name: nameOf(INTERACTION_COPY.link),
 		})[0];
 		const button = canvas.getAllByRole('button', {
-			name: INTERACTION_COPY.button.heading,
+			name: nameOf(INTERACTION_COPY.button),
 		})[0];
 		const disabledLink = canvas.getAllByRole('link', {
 			name: INTERACTION_COPY.disabledLink.heading,
@@ -661,19 +905,19 @@ export const InteractionTest: Story = {
 			}
 		});
 
-		await step('the heading names it; the rest describes it', async () => {
+		await step('its name is all the copy it shows', async () => {
 			await expect(link).toHaveAccessibleName(
-				INTERACTION_COPY.link.heading,
-			);
-			await expect(link).toHaveAccessibleDescription(
-				`${INTERACTION_COPY.link.description} ${INTERACTION_COPY.link.trailing}`,
+				`${INTERACTION_COPY.link.heading} ${INTERACTION_COPY.link.description} ${INTERACTION_COPY.link.trailing}`,
 			);
 			await expect(button).toHaveAccessibleName(
-				INTERACTION_COPY.button.heading,
+				`${INTERACTION_COPY.button.heading} ${INTERACTION_COPY.button.description}`,
 			);
-			await expect(button).toHaveAccessibleDescription(
-				INTERACTION_COPY.button.description,
-			);
+
+			for (const card of [link, button]) {
+				await expect(card).not.toHaveAttribute('aria-labelledby');
+				await expect(card).not.toHaveAttribute('aria-describedby');
+				await expect(card).toHaveAccessibleDescription('');
+			}
 		});
 
 		await step('media and the chevron are decorative', async () => {
@@ -787,7 +1031,7 @@ export const ZeroLayoutShift: Story = {
 	tags: ['!autodocs', 'skip-themes'],
 	args: {
 		description: ZERO_SHIFT_COPY.description,
-		media: <Icon icon={CarIcon} size="large" />,
+		media: <Icon icon={CarIcon} size="medium" />,
 	},
 	render: (args) => <ZeroLayoutShiftHarness {...args} />,
 	play: async ({ canvas, canvasElement, userEvent, step }) => {

@@ -4,7 +4,6 @@ import React, {
 	cloneElement,
 	createElement,
 	isValidElement,
-	useId,
 	type ComponentType,
 	type FunctionComponent,
 	type MouseEventHandler,
@@ -22,31 +21,39 @@ import * as styles from './ActionCard.css';
 
 interface ActionCardCommonProps extends TestIdProp {
 	/**
-	 * The card's title. It is the accessible name of the link or button, so
-	 * keep it short and make it say where the card leads or what it does.
+	 * The card's title. The accessible name of the link or button starts
+	 * with it, so keep it short and make it say where the card leads or what
+	 * it does.
 	 */
 	heading: ReactNode;
 	/**
-	 * Supporting copy under the heading. It is exposed to assistive
-	 * technology as the card's description rather than as part of its name.
+	 * Supporting copy under the heading. It follows the heading in the
+	 * card's accessible name, so the name holds everything the card shows.
 	 */
 	description?: ReactNode;
 	/**
-	 * An icon or image shown before the copy, in a fixed square. An `<img>`
-	 * is scaled to fill the square and cropped to fit; anything else is
-	 * centred, and clipped if it is larger. It is decorative and hidden from
-	 * assistive technology — the heading names the card. Must not contain a
-	 * link, button or other interactive element.
+	 * An icon or image shown before the copy, in a fixed square with a tinted
+	 * tile behind it. An `<img>` is scaled to fill the square and cropped to
+	 * fit, the tile holds its place until it loads or if it fails, and a
+	 * disabled card mutes it;
+	 * anything else is centred on the tile, and clipped if it is larger. An
+	 * `Icon` at `medium` suits the tile. It is decorative and hidden from assistive
+	 * technology: the copy names the card. Must not contain a link, button
+	 * or other interactive element.
 	 */
 	media?: ReactNode;
 	/**
 	 * Content shown after the copy, such as a count or a short status. Leave
 	 * it unset for the default chevron, which flips in right-to-left layouts;
-	 * pass `null` for nothing. Bare text is set in the description's size. It
-	 * takes at most a quarter of the card's width and wraps past that; content
-	 * that cannot wrap is clipped. Anything passed here is added to the card's
-	 * description for assistive technology, so do not make it the only place
-	 * something essential is said. Must not contain a link, button or other
+	 * pass `null` for nothing. The chevron says the card leads somewhere, so
+	 * a button card that acts in place reads better with an icon for its
+	 * action here. Bare text is set in the description's size;
+	 * give a `Text` inside it `size="3"` to match. It sits beside the copy
+	 * while the copy keeps at least half the room, and moves beneath the
+	 * copy, on the copy's leading edge, when there is not room for both, so
+	 * it is shown in full at any width. Content that cannot wrap and is wider than the whole card ends
+	 * in an ellipsis, so keep it short. Anything passed here ends the card's
+	 * accessible name, in full. Must not contain a link, button or other
 	 * interactive element.
 	 */
 	trailing?: ReactNode;
@@ -65,8 +72,8 @@ interface ActionCardCommonProps extends TestIdProp {
 /**
  * What a link card hands to the component it renders through. The component
  * must pass all of it on to the anchor it renders, not only the props it
- * reads: without the ARIA attributes the card loses its name and description,
- * and without the data attributes its test id and disabled styling.
+ * reads: without the data attributes the card loses its test id and its
+ * disabled styling.
  */
 export interface ActionCardAnchorProps {
 	/** Where the card navigates to. */
@@ -75,10 +82,6 @@ export interface ActionCardAnchorProps {
 	className?: string;
 	/** The card's content. */
 	children?: ReactNode;
-	/** The id of the heading, which names the card. */
-	'aria-labelledby': string;
-	/** The ids of the description and trailing content, when there are any. */
-	'aria-describedby'?: string;
 	/** The card's data attributes, such as its test id. */
 	[dataAttribute: `data-${string}`]: string | undefined;
 }
@@ -124,10 +127,6 @@ const hasContent = (node: ReactNode) =>
 	node !== null &&
 	node !== '' &&
 	typeof node !== 'boolean';
-
-/** An `aria-describedby` value from the ids that apply, or nothing at all. */
-const idList = (...ids: Array<string | false>) =>
-	ids.filter(Boolean).join(' ') || undefined;
 
 /**
  * The class names on an `as` element. A disabled card sets the element aside
@@ -180,13 +179,18 @@ const defaultTrailing = <Icon icon={CaretRightIcon} size="medium" />;
  * card holds no other interactive content — for a card with several actions,
  * compose one from `Box` and separate links and buttons instead.
  *
+ * The card's accessible name is its content: the heading, then the
+ * description, then any custom trailing content. So the name holds every word
+ * the card shows (WCAG 2.5.3, Label in Name), and someone using speech input
+ * can activate the card by saying any of them.
+ *
  * All copy arrives through props, so the component carries no text of its own.
  *
  * @example
  * <ActionCard
  *   heading="Vehicles"
  *   description="View and manage your fleet"
- *   media={<Icon icon={CarIcon} size="large" />}
+ *   media={<Icon icon={CarIcon} size="medium" />}
  *   href="/vehicles"
  * />
  *
@@ -205,24 +209,13 @@ export const ActionCard: FunctionComponent<ActionCardProps> = ({
 	className,
 	testId,
 }) => {
-	const id = useId();
-	const headingId = `${id}-heading`;
-	const descriptionId = `${id}-description`;
-	const trailingId = `${id}-trailing`;
-
 	const isLink = href !== undefined;
 	const hasDescription = hasContent(description);
 	const hasDefaultTrailing = trailing === undefined;
-	const hasTrailing = hasDefaultTrailing || hasContent(trailing);
+	const hasCustomTrailing = !hasDefaultTrailing && hasContent(trailing);
+	const hasTrailing = hasDefaultTrailing || hasCustomTrailing;
 
 	const supportingColor = supportingColorOf(isDisabled);
-
-	// The default chevron is decorative, so only caller-supplied trailing
-	// content joins the description.
-	const describedBy = idList(
-		hasDescription && descriptionId,
-		hasTrailing && !hasDefaultTrailing && trailingId,
-	);
 
 	const linkProps = isDisabled
 		? // An anchor with no `href` cannot be focused or followed; the role
@@ -235,16 +228,15 @@ export const ActionCard: FunctionComponent<ActionCardProps> = ({
 		className: [styles.root, className, isDisabled && classNameOf(as)],
 		odComponent: 'action-card',
 		testId,
-		'aria-labelledby': headingId,
-		// Left out, not set to nothing, when there is no description: laid
-		// over an `as` element, an empty value would erase the element's own.
-		...(describedBy && { 'aria-describedby': describedBy }),
 		...dataAttrs({ disabled: isDisabled }),
 		...(isLink
 			? linkProps
 			: { type: 'button', disabled: isDisabled, onClick }),
 	});
 
+	// No `aria-labelledby` and no `aria-describedby`: the name comes from
+	// the content below, in reading order. The media and the default chevron
+	// are hidden from it.
 	const children = (
 		<>
 			{hasContent(media) ? (
@@ -252,49 +244,45 @@ export const ActionCard: FunctionComponent<ActionCardProps> = ({
 					{media}
 				</span>
 			) : null}
-			<span className={styles.content}>
-				<Text
-					id={headingId}
-					color="unset"
-					display="block"
-					size="p1"
-					weight="semiBold"
-				>
-					{heading}
-				</Text>
-				{hasDescription ? (
+			<span
+				className={clsx(
+					styles.body,
+					hasCustomTrailing && styles.trailingWraps,
+				)}
+			>
+				<span className={styles.content}>
 					<Text
-						id={descriptionId}
-						color={supportingColor}
+						color="unset"
 						display="block"
-						size="p2"
+						size="4"
+						weight="semiBold"
 					>
-						{description}
+						{heading}
+					</Text>
+					{hasDescription ? (
+						<Text color={supportingColor} display="block" size="3">
+							{description}
+						</Text>
+					) : null}
+				</span>
+				{hasTrailing ? (
+					<Text
+						className={[
+							styles.trailing,
+							hasDefaultTrailing && styles.chevron,
+						]}
+						color={supportingColor}
+						size="3"
+					>
+						{hasDefaultTrailing ? defaultTrailing : trailing}
 					</Text>
 				) : null}
 			</span>
-			{hasTrailing ? (
-				<Text
-					id={trailingId}
-					className={[
-						styles.trailing,
-						hasDefaultTrailing && styles.chevron,
-					]}
-					color={supportingColor}
-					size="p2"
-				>
-					{hasDefaultTrailing ? defaultTrailing : trailing}
-				</Text>
-			) : null}
 		</>
 	);
 
 	if (isLink && !isDisabled && as !== undefined) {
-		return renderThrough(
-			as,
-			{ ...componentProps, 'aria-labelledby': headingId, href },
-			children,
-		);
+		return renderThrough(as, { ...componentProps, href }, children);
 	}
 
 	return <Component {...componentProps}>{children}</Component>;
