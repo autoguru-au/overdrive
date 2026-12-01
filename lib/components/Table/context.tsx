@@ -31,7 +31,7 @@ export interface TableRowContext {
 
 	/**
 	 * The row's intent accent. When set, every `TableCell` of the row renders
-	 * an `IntentStripe` of this intent along its inline-start edge, and CSS
+	 * an `IntentStripe` of this intent along its left edge, and CSS
 	 * shows only the one in the row's first cell.
 	 */
 	intent?: IntentStripeProps['intent'];

@@ -42,7 +42,7 @@ const meta: Meta<typeof TableRow> = {
 			control: 'select',
 			options: [undefined, 'danger', 'information', 'success', 'warning'],
 			description:
-				"Opt-in intent accent. Paints an `IntentStripe` along the inline-start edge of the row's first cell and sets `data-intent` on the row. Decorative: put the status it stands for in a cell as text too.",
+				"Opt-in intent accent. Paints an `IntentStripe` along the left edge of the row's first cell and sets `data-intent` on the row. Decorative: put the status it stands for in a cell as text too.",
 			table: {
 				type: {
 					summary: "'danger' | 'information' | 'success' | 'warning'",
@@ -559,7 +559,7 @@ const firstVisibleStripes = (row: HTMLElement) =>
 	);
 
 /**
- * `intent` paints an `IntentStripe` along the inline-start edge of the row's
+ * `intent` paints an `IntentStripe` along the left edge of the row's
  * first cell, one row per intent and a plain row for comparison. The stripe is
  * decorative, so each row also states its status as text in a cell: colour is
  * never the only signal.
@@ -613,7 +613,7 @@ export const IntentLongCopy: StoryObj<IntentTableArgs> = {
 
 /**
  * Interaction Test: the accent sits in the first cell only, at its
- * inline-start edge and full height, paints a distinct colour per intent, is
+ * left edge and full height, paints a distinct colour per intent, is
  * mirrored to `data-intent`, and leaves a plain row untouched.
  */
 export const IntentInteractionTest: StoryObj<IntentTableArgs> = {
@@ -652,7 +652,7 @@ export const IntentInteractionTest: StoryObj<IntentTableArgs> = {
 		});
 
 		await step(
-			'the stripe spans the inline-start edge of the first cell',
+			'the stripe spans the left edge of the first cell',
 			async () => {
 				const row = bodyRows[0];
 				const cell = within(row).getAllByRole('gridcell')[0];

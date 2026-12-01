@@ -24,8 +24,7 @@ export interface TableRowProps extends TestIdProp {
 
 	/**
 	 * Opt-in intent accent. Paints an `IntentStripe` of this intent along the
-	 * inline-start edge of the row's first cell (the left edge in left-to-right
-	 * text, the right edge in right-to-left), and mirrors the value to
+	 * left edge of the row's first cell, as in `Alert`, and mirrors the value to
 	 * `data-intent` on the `<tr>` for styling. Omit it for a plain row.
 	 *
 	 * The first cell must be a `TableCell`: a row that starts with a
