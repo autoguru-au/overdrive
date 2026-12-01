@@ -18,6 +18,7 @@ import { LoadingBox } from '../LoadingBox/LoadingBox';
 
 import {
 	checkboxStyle,
+	contentNoTagStyle,
 	contentStyle,
 	descriptionStyle,
 	gridContainerStyle,
@@ -66,12 +67,18 @@ export interface OptionItem {
 	 * The tag sits in a slot of fixed height. Keep it short: a tag wider than its option is cut short (with an
 	 * ellipsis when the tag element holds its text directly), and one taller than the slot, such as a large
 	 * `Badge`, is clipped. The full text stays in the option's accessible name, but sighted users cannot reveal a
-	 * cut tag, as an option cannot hold a tooltip.
+	 * cut tag, as an option cannot hold a tooltip. Where the copy of an option has less than 96px of width, a tag
+	 * could show only a few letters, so it is not shown: it keeps its line and stays in the accessible name.
 	 *
-	 * While any item has a tag every option reserves the slot, so options are the same height with and without
-	 * a tag, and tags can move between options or change without moving anything. The slot arrives with the
-	 * first tag and goes with the last, so the options grow or shrink once when a grid gains its first tag or
-	 * loses its last. Where tags load or clear after the first render, keep at least one tag on screen.
+	 * While any item has a tag every option keeps room for one, so options are the same height with and without
+	 * a tag, and no option moves or changes size when a tag comes, goes or changes. An option without a tag
+	 * centres its copy in that room, so its label moves by half the slot when the option gains or loses its own
+	 * tag. The room arrives with the first tag and goes with the last, so the options grow or shrink once when a
+	 * grid gains its first tag or loses its last. Where tags load or clear after the first render, keep at least
+	 * one tag on screen.
+	 *
+	 * A `Badge` keeps its colours in a disabled option, so give a disabled option a plain text tag: it takes the
+	 * disabled colour with the rest of the copy.
 	 *
 	 * Must not be interactive: a listbox option cannot hold buttons, links or tooltips.
 	 */
@@ -80,7 +87,8 @@ export interface OptionItem {
 	 * Optional image, illustration or icon shown before the label in a fixed square box, so the option does not
 	 * move while an image loads. An `img`, `picture`, `video` or `svg` fills the box, and a photo is cropped
 	 * to it. The media is decorative: it is hidden from assistive technology and inert, so nothing in it can be
-	 * focused or pressed, and the label must carry the meaning.
+	 * focused or pressed, and the label must carry the meaning. A photo or video fades when its option is
+	 * disabled. The box takes 48px from the copy, so in narrow options leave the media out.
 	 */
 	media?: ReactElement;
 }
@@ -174,7 +182,7 @@ export const OptionGrid = ({
 		);
 	}
 
-	// Every option reserves the tag slot as soon as one option has a tag
+	// Every option keeps room for a tag as soon as one option has a tag.
 	// Optional chaining keeps an untyped caller that passes no items rendering an
 	// empty grid, as it did before tags existed.
 	const reserveTagSlot = items?.some(({ tag }) => hasTag(tag)) ?? false;
@@ -266,9 +274,13 @@ export const OptionGrid = ({
 									)}
 									<div
 										className={
-											reserveTagSlot || media
-												? contentStyle
-												: undefined
+											clsx(
+												(reserveTagSlot || media) &&
+													contentStyle,
+												reserveTagSlot &&
+													!hasTag(tag) &&
+													contentNoTagStyle,
+											) || undefined
 										}
 									>
 										<Text
@@ -276,7 +288,7 @@ export const OptionGrid = ({
 											elementType="div"
 											className={labelStyle}
 										>
-											{reserveTagSlot && (
+											{hasTag(tag) && (
 												<div className={tagSlotStyle}>
 													{renderTag(tag)}
 												</div>

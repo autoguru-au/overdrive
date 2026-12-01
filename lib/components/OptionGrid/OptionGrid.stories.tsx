@@ -1,5 +1,6 @@
 import {
 	AirConditionerIcon,
+	BracketsCurlyIcon,
 	CarWindshieldIcon,
 	FileXlsIcon,
 	PencilSimpleIcon,
@@ -25,7 +26,7 @@ import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
 import { FlexInline } from '../Flex/FlexInline';
 import { FlexStack } from '../Flex/FlexStack';
-import { Icon } from '../Icon';
+import { Icon, type IconEl } from '../Icon';
 
 import { OptionGrid, type OptionItem } from './OptionGrid';
 
@@ -247,13 +248,34 @@ export const SingleSelectionControlled: Story = {
  * ---------------------------------------------------------------------- */
 
 /**
- * A stand-in for a photo: an image that is wider than it is tall, kept in the
- * file so no story waits on the network.
+ * A stand-in for a photo: a small landscape that is wider than it is tall, so
+ * the crop to a square shows. It is kept in the file so no story waits on the
+ * network.
  */
-const photo = (tone: string) =>
+const photo = (sky: string, land: string) =>
 	`data:image/svg+xml,${encodeURIComponent(
-		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64"><rect width="96" height="64" fill="${tone}"/><circle cx="30" cy="38" r="16" fill="white" fill-opacity="0.6"/></svg>`,
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64"><rect width="96" height="64" fill="${sky}"/><circle cx="62" cy="20" r="8" fill="white" fill-opacity="0.9"/><path d="M0 64V46l24-18 18 13 14-9 40 26v6z" fill="${land}"/></svg>`,
 	)}`;
+
+/**
+ * An icon as media: centred on an outlined tile that fills the media box. The
+ * tile has no fill of its own, so it sits on the hover fill of an option and
+ * on the fill of a disabled one alike.
+ */
+const iconTile = (icon: IconEl) => (
+	<Box
+		alignItems="center"
+		borderColor="default"
+		borderRadius="sm"
+		borderWidth="1"
+		display="flex"
+		height="full"
+		justifyContent="center"
+		width="full"
+	>
+		<Icon icon={icon} size="medium" />
+	</Box>
+);
 
 const importOptions: OptionItem[] = [
 	{
@@ -269,7 +291,7 @@ const importOptions: OptionItem[] = [
 	{
 		name: 'manual',
 		label: 'Add vehicles by hand',
-		description: 'Suits a small fleet',
+		description: 'Type in each vehicle yourself',
 	},
 	{
 		name: 'api',
@@ -282,23 +304,27 @@ const importOptions: OptionItem[] = [
 type Tags = Record<string, OptionItem['tag']>;
 type Media = Record<string, OptionItem['media']>;
 
+// One tag leads: a string becomes a `Badge`. The others are plain text, which
+// informs without competing, stays readable on the hover fill and takes the
+// disabled colour with its option.
 const importTags: Tags = {
-	spreadsheet: <Badge label="Recommended" colour="green" />,
-	manual: 'Slower',
-	api: <Badge label="Coming soon" colour="blue" look="inverted" />,
+	spreadsheet: 'Recommended',
+	manual: <span>Small fleets</span>,
+	api: <span>Coming soon</span>,
 };
 
 const importIcons: Media = {
-	spreadsheet: <Icon icon={FileXlsIcon} size="100%" />,
-	telematics: <Icon icon={PlugsConnectedIcon} size="100%" />,
-	manual: <Icon icon={PencilSimpleIcon} size="100%" />,
+	spreadsheet: iconTile(FileXlsIcon),
+	telematics: iconTile(PlugsConnectedIcon),
+	manual: iconTile(PencilSimpleIcon),
+	api: iconTile(BracketsCurlyIcon),
 };
 
 const importPhotos: Media = {
-	spreadsheet: <img src={photo('seagreen')} alt="" />,
-	telematics: <img src={photo('steelblue')} alt="" />,
-	manual: <img src={photo('slategray')} alt="" />,
-	api: <img src={photo('silver')} alt="" />,
+	spreadsheet: <img src={photo('lightsteelblue', 'steelblue')} alt="" />,
+	telematics: <img src={photo('powderblue', 'cadetblue')} alt="" />,
+	manual: <img src={photo('wheat', 'darkkhaki')} alt="" />,
+	api: <img src={photo('gainsboro', 'slategray')} alt="" />,
 };
 
 const withTags = (items: OptionItem[], tags: Tags = importTags) =>
@@ -317,7 +343,9 @@ const allWithin = <T extends Element = HTMLElement>(
 	// eslint-disable-next-line unicorn/prefer-spread
 ) => Array.from(root.querySelectorAll<T>(selector));
 
-const BADGE = '[data-od-component="badge"]';
+/** The line that holds a tag. Only an option with a tag has one. */
+const TAG_SLOT = '[slot="label"] > div';
+const slotOf = (option: HTMLElement) => allWithin(option, TAG_SLOT)[0];
 
 /** The tag of an option, if it has one, and the height of its label. */
 const tagOf = (option: HTMLElement) =>
@@ -345,9 +373,14 @@ const renderedListbox = async (canvasElement: HTMLElement, count: number) => {
 /**
  * An option can carry a `tag`: a small or standard `Badge`, or a string or
  * number that is shown as a neutral `Badge`. The tag has its own line above
- * the label. While any option has a tag every option reserves that line, so
- * options are the same height with and without a tag.
- * The tag is read out as part of the option's name.
+ * the label. While any option has a tag every option keeps room for one, so
+ * options are the same height with and without a tag, and an option without
+ * one keeps its copy centred. The tag is read out as part of the option's
+ * name.
+ *
+ * Let one tag lead. Here the recommended option takes a `Badge` and the
+ * others take plain text, which stays readable when an option is hovered and
+ * fades with a disabled one.
  */
 export const WithTag: Story = {
 	args: {
@@ -355,6 +388,7 @@ export const WithTag: Story = {
 		items: withTags(importOptions),
 		selectionMode: 'single',
 		indicator: 'radio',
+		defaultSelectedKeys: ['spreadsheet'],
 	},
 };
 
@@ -362,7 +396,8 @@ export const WithTag: Story = {
  * An option can carry `media`: an image, illustration or icon in a fixed
  * square box before the label. An `img` fills the box and is cropped to it, so
  * nothing moves when the image arrives. Media is decorative: it is hidden from
- * assistive technology and cannot be focused or pressed.
+ * assistive technology and cannot be focused or pressed. It fades with a
+ * disabled option.
  */
 export const WithMedia: Story = {
 	args: {
@@ -370,10 +405,16 @@ export const WithMedia: Story = {
 		items: withMedia(importOptions),
 		selectionMode: 'single',
 		indicator: 'radio',
+		defaultSelectedKeys: ['spreadsheet'],
 	},
 };
 
-/** Tag and media together, in one column with no indicator. */
+/**
+ * Tag and media together, as a list of choices: one column, no indicator, and
+ * the border alone marks the selected option. The media here is an icon on a
+ * tile: the tile fills the media box and the icon keeps its usual size, so it
+ * sits beside the label without outweighing it.
+ */
 export const WithTagAndMedia: Story = {
 	args: {
 		label: IMPORT_LABEL,
@@ -381,12 +422,21 @@ export const WithTagAndMedia: Story = {
 		columns: '1',
 		selectionMode: 'single',
 		indicator: 'none',
+		defaultSelectedKeys: ['spreadsheet'],
 	},
+	render: (args) => (
+		<Box maxWidth="small">
+			<OptionGrid {...args} />
+		</Box>
+	),
 };
 
 export const TagAndMediaInteractionTest: Story = {
 	name: 'Interaction Test: tag and media',
+	// Out of the visual run: With Tag and With Media already show the look,
+	// and this play function checks names, focus and selection.
 	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disableSnapshot: true } },
 	args: {
 		label: IMPORT_LABEL,
 		items: withMedia(withTags(importOptions), {
@@ -395,7 +445,7 @@ export const TagAndMediaInteractionTest: Story = {
 			manual: <a href="#media">{importIcons.manual}</a>,
 			api: (
 				<picture>
-					<img src={photo('silver')} alt="" />
+					<img src={photo('gainsboro', 'slategray')} alt="" />
 				</picture>
 			),
 		}),
@@ -414,7 +464,7 @@ export const TagAndMediaInteractionTest: Story = {
 				'Recommended Upload a spreadsheet',
 			);
 			await expect(manual).toHaveAccessibleName(
-				'Slower Add vehicles by hand',
+				'Small fleets Add vehicles by hand',
 			);
 			await expect(telematics).toHaveAccessibleName('Connect telematics');
 			await expect(spreadsheet).toHaveAccessibleDescription(
@@ -487,17 +537,14 @@ export const TagAndMediaInteractionTest: Story = {
  * ---------------------------------------------------------------------- */
 
 const movedTags: Tags = {
-	telematics: <Badge label="New" colour="yellow" />,
+	telematics: 'New',
 };
 
+// The same options have a tag as in `importTags`: only the tags change
 const longerTags: Tags = {
 	spreadsheet: (
-		<Badge
-			label="Recommended for a fleet of more than fifty vehicles"
-			colour="green"
-		/>
+		<Badge label="Recommended for a fleet of more than fifty vehicles" />
 	),
-	telematics: <Badge label="New" colour="yellow" />,
 	manual: 1250,
 	// Taller than the slot on purpose: it is clipped, the option does not grow
 	api: <Badge label="Coming soon" size="large" />,
@@ -559,11 +606,11 @@ const OPTION_GROUPS: View[][] = [
 
 /**
  * Views where the label and description hold still as well: media loading,
- * and tags coming, going and changing.
+ * and tags changing or growing on the options that have one.
  */
 const COPY_GROUPS: View[][] = [
 	['unloaded', 'photos'],
-	['tags', 'movedTags', 'longerTags'],
+	['tags', 'longerTags'],
 	['tagsUnloaded', 'tagsPhotos'],
 ];
 
@@ -591,16 +638,18 @@ const SwitchableGrid = (args: React.ComponentProps<typeof OptionGrid>) => {
 };
 
 /**
- * Nothing moves when media arrives, or when a tag comes, goes, changes or
- * grows: the grid, every option and the copy in it keep the same box. Media
- * is held to a fixed square. A tag is held to a line of fixed height, and
- * every option reserves that line as soon as one option has a tag. An option
- * is also the same size with and without media while its copy fits. Pick a
- * view to see it.
+ * No option moves or changes size when media arrives, or when a tag comes,
+ * goes, changes or grows. Media is held to a fixed square. A tag is held to a
+ * line of fixed height, and every option keeps room for that line as soon as
+ * one option has a tag. The copy holds still too while media loads and while
+ * a tag changes. An option without a tag centres its copy in the room it
+ * keeps, so its label moves by half a line when that option gains or loses
+ * its own tag. An option is also the same size with and without media while
+ * its copy fits. Pick a view to see it.
  *
- * The reserved line arrives with the first tag, so a grid that goes from no
- * tag at all to its first tag does grow once. Where tags arrive after the
- * first render, give one option a tag from the start.
+ * The room arrives with the first tag, so a grid that goes from no tag at all
+ * to its first tag does grow once. Where tags arrive after the first render,
+ * give one option a tag from the start.
  */
 export const ZeroLayoutShift: Story = {
 	tags: ['test', '!autodocs', 'skip-themes'],
@@ -617,7 +666,9 @@ export const ZeroLayoutShift: Story = {
 				],
 			},
 		},
-		chromatic: { viewports: [1024] },
+		// Out of the visual run: a fixture with nine controls, whose looks
+		// With Tag, With Media and Long Copy already show.
+		chromatic: { disableSnapshot: true },
 	},
 	args: {
 		label: IMPORT_LABEL,
@@ -651,7 +702,7 @@ export const ZeroLayoutShift: Story = {
 			);
 			// The view is on screen: its tags and its media, no more
 			const items: OptionItem[] = VIEWS[view].items;
-			await expect(allWithin(listbox, BADGE)).toHaveLength(
+			await expect(allWithin(listbox, TAG_SLOT)).toHaveLength(
 				items.filter(({ tag }) => tag).length,
 			);
 			await expect(allWithin(listbox, 'img, svg')).toHaveLength(
@@ -703,7 +754,7 @@ export const ZeroLayoutShift: Story = {
 					const { y, height } = boxOf(option);
 					const row = rows.get(y) ?? { heights: [], tagged: false };
 					row.heights.push(height);
-					row.tagged ||= allWithin(option, BADGE).length > 0;
+					row.tagged ||= allWithin(option, TAG_SLOT).length > 0;
 					rows.set(y, row);
 				}
 				const all = [...rows.values()];
@@ -713,6 +764,27 @@ export const ZeroLayoutShift: Story = {
 				await expect(
 					new Set(all.flatMap(({ heights }) => heights)).size,
 				).toBe(1);
+			},
+		);
+
+		await step(
+			'an option without a tag keeps its copy centred',
+			async () => {
+				await show('tags');
+				const untagged = getAllByRole(listbox, 'option').find(
+					(option) => allWithin(option, TAG_SLOT).length === 0,
+				)!;
+				const option = boxOf(untagged);
+				const label = boxOf(allWithin(untagged, '[slot="label"]')[0]);
+				const description = boxOf(
+					allWithin(untagged, '[slot="description"]')[0],
+				);
+				const above = label.y - option.y;
+				const below =
+					option.y +
+					option.height -
+					(description.y + description.height);
+				await expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
 			},
 		);
 
@@ -749,19 +821,17 @@ const longCopyOptions: OptionItem[] = [
 		description:
 			'Eine Zeile pro Fahrzeug, einschließlich Kennzeichen und Fahrzeug-Identifizierungsnummer',
 		tag: (
-			<Badge
-				label="Empfohlen für Fuhrparks mit mehr als fünfzig Fahrzeugen"
-				colour="green"
-			/>
+			<Badge label="Empfohlen für Fuhrparks mit mehr als fünfzig Fahrzeugen" />
 		),
-		media: <Icon icon={FileXlsIcon} size="100%" />,
+		media: iconTile(FileXlsIcon),
 	},
 	{
 		name: 'de-word',
-		label: 'Kraftfahrzeughaftpflichtversicherungsnachweis',
+		// Soft hyphens say where this word may break
+		label: 'Kraftfahrzeug\u00ADhaftpflicht\u00ADversicherungs\u00ADnachweis',
 		description: 'Versicherungsbestätigung',
 		tag: 12_500,
-		media: <Icon icon={PlugsConnectedIcon} size="100%" />,
+		media: iconTile(PlugsConnectedIcon),
 	},
 	{
 		name: 'ja',
@@ -769,20 +839,21 @@ const longCopyOptions: OptionItem[] = [
 		description:
 			'車両ごとに1行を使い、ナンバープレートと車台番号を必ず含めてください',
 		tag: <span>五十台を超える大規模なフリートにおすすめの方法です</span>,
-		media: <Icon icon={PencilSimpleIcon} size="100%" />,
+		media: iconTile(PencilSimpleIcon),
 	},
 	{
 		name: 'ja-short',
 		label: '手動で追加する',
 		description: '小規模なフリート向け',
-		media: <Icon icon={PencilSimpleIcon} size="100%" />,
+		media: iconTile(PencilSimpleIcon),
 	},
 ];
 
 /**
  * German and Japanese copy in narrow options, in the German locale. The label
  * and description wrap inside their option, and a long single word breaks
- * instead of pushing out of it. A tag wider than its option is cut short with
+ * instead of pushing out of it. Give such a word soft hyphens and it breaks
+ * where they are, with a hyphen. A tag wider than its option is cut short with
  * an ellipsis, whether it is a `Badge` or text in an element of your own. A
  * number is written the way the locale writes it.
  */
@@ -854,6 +925,80 @@ export const LongCopy: Story = {
 
 		await step('A number is written for the locale', async () => {
 			await expect(tagOf(germanWord)).toHaveTextContent('12.500');
+		});
+	},
+};
+
+/* -------------------------------------------------------------------------
+ * Narrow options
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Four columns in a container as wide as a small phone give options too
+ * narrow for a tag: it could show only a few letters. The tag is not painted,
+ * keeps its line and stays in the option's name. The same grid at full width
+ * shows it.
+ */
+export const NarrowOptionsInteractionTest: Story = {
+	name: 'Interaction Test: narrow options',
+	// Out of the visual run: this play function checks what is painted and
+	// what is named, and With Tag already shows the look.
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disableSnapshot: true } },
+	args: {
+		label: IMPORT_LABEL,
+		items: withTags(importOptions),
+		columns: '4',
+		selectionMode: 'single',
+		indicator: 'radio',
+	},
+	render: (args) => (
+		<FlexStack gap="6">
+			<div style={{ inlineSize: '288px' }}>
+				<OptionGrid {...args} />
+			</div>
+			<OptionGrid {...args} columns="1" />
+		</FlexStack>
+	),
+	play: async ({ canvasElement, step }) => {
+		await document.fonts.ready;
+		const listboxes = await within(canvasElement).findAllByRole('listbox');
+		await waitFor(() =>
+			expect(getAllByRole(listboxes[1], 'option')).toHaveLength(
+				importOptions.length,
+			),
+		);
+		const [narrow, wide] = listboxes.map(
+			(listbox) => getAllByRole(listbox, 'option')[0],
+		);
+
+		await step('A narrow option does not paint its tag', async () => {
+			await expect(getComputedStyle(slotOf(narrow)).opacity).toBe('0');
+			await expect(getComputedStyle(slotOf(wide)).opacity).toBe('1');
+		});
+
+		await step(
+			'The tag keeps its line and its place in the name',
+			async () => {
+				await expect(boxOf(slotOf(narrow)).height).toBe(
+					boxOf(slotOf(wide)).height,
+				);
+				await expect(narrow).toHaveAccessibleName(
+					'Recommended Upload a spreadsheet',
+				);
+			},
+		);
+
+		await step('The label stays inside its option', async () => {
+			const option = narrow.getBoundingClientRect();
+			const label = allWithin(narrow, '[slot="label"]')[0];
+			const box = label.getBoundingClientRect();
+			await expect(Math.ceil(box.right)).toBeLessThanOrEqual(
+				Math.ceil(option.right),
+			);
+			await expect(label.scrollWidth).toBeLessThanOrEqual(
+				label.clientWidth + 1,
+			);
 		});
 	},
 };
