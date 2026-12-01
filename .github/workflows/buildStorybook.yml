@@ -3,10 +3,16 @@ name: Update Storybook
 # This workflow is triggered manually to update the Storybook deployment, auto deployment of Storybook is done by the `release` workflow.
 on: workflow_dispatch
 
+permissions:
+    contents: read
+
 jobs:
     release:
         name: Update Storybook
         runs-on: ubuntu-latest
+        # peaceiris/actions-gh-pages pushes the build to the gh-pages branch.
+        permissions:
+            contents: write
         env:
             TZ: Australia/Brisbane
             CI: true

@@ -7,14 +7,18 @@ on:
         paths: ['CHANGELOG.md']
 
 permissions:
-    id-token: write
-    contents: write
+    contents: read
 
 jobs:
     publish:
         name: Publish to npm
         runs-on: ubuntu-latest
         environment: npm-publish
+        # id-token: npm OIDC trusted publishing. contents: push release tags
+        # and create GitHub releases.
+        permissions:
+            id-token: write
+            contents: write
         outputs:
             published: ${{ steps.new_tag.outputs.published }}
         env:
@@ -130,6 +134,9 @@ jobs:
         needs: publish
         if: needs.publish.outputs.published == 'true'
         runs-on: ubuntu-latest
+        # peaceiris/actions-gh-pages pushes the build to the gh-pages branch.
+        permissions:
+            contents: write
         env:
             TZ: Australia/Brisbane
             CI: true

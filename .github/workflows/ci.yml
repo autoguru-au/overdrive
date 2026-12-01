@@ -12,6 +12,11 @@ concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: true
 
+# Every job only reads the repository. Chromatic and Codecov authenticate with
+# their own secrets, not the workflow token.
+permissions:
+    contents: read
+
 jobs:
     setup:
         name: Setup environment
