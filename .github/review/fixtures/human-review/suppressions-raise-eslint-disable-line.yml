@@ -1,0 +1,9 @@
+area: suppressions
+expect: raise
+files:
+    - path: lib/utils/index.ts
+      added:
+          [
+              'export const noop = (_value: any) => {}; // eslint-disable-line
+              @typescript-eslint/no-explicit-any',
+          ]

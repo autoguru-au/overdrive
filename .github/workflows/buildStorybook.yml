@@ -3,10 +3,16 @@ name: Update Storybook
 # This workflow is triggered manually to update the Storybook deployment, auto deployment of Storybook is done by the `release` workflow.
 on: workflow_dispatch
 
+permissions:
+    contents: read
+
 jobs:
     release:
         name: Update Storybook
         runs-on: ubuntu-latest
+        # peaceiris/actions-gh-pages pushes the build to the gh-pages branch.
+        permissions:
+            contents: write
         env:
             TZ: Australia/Brisbane
             CI: true
@@ -25,14 +31,18 @@ jobs:
               uses: actions/setup-node@main
               with:
                   node-version: ${{ steps.version.outputs.node_version }}
-                  cache: 'yarn'
                   check-latest: true
 
-            - name: Yarn install
-              run: yarn --immutable
+            - name: Setup Bun
+              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version-file: 'package.json'
+
+            - name: Bun install
+              run: bun install --frozen-lockfile
 
             - name: Build storybook artefacts
-              run: yarn storybook:build
+              run: bun run storybook:build
 
             - name: Deploy to GitHub Pages
               uses: peaceiris/actions-gh-pages@v4
