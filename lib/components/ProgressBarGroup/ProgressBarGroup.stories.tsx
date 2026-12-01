@@ -32,44 +32,6 @@ export const Standard: Story = {
 	},
 };
 
-export const PrefixLabelsOnly: Story = {
-	args: {
-		values,
-		prefixLabels,
-	},
-};
-
-export const BarsOnly: Story = {
-	args: {
-		values,
-	},
-};
-
-export const SuffixLabelsOnly: Story = {
-	args: {
-		values,
-		suffixLabels,
-	},
-};
-
-/**
- * Long German and Japanese row labels wrap within their column, so the bars
- * keep room. Chromatic also takes this story at its narrowest viewport.
- */
-export const LongCopy: Story = {
-	args: {
-		values: [62, 23, 15],
-		prefixLabels: [
-			'Fahrzeugwartung und Reparaturen',
-			'車両整備と修理の費用',
-			'Kraftfahrzeughaftpflichtversicherung',
-		],
-		suffixLabels: [0.62, 0.23, 0.15].map((share) =>
-			new Intl.NumberFormat('de-DE', { style: 'percent' }).format(share),
-		),
-	},
-};
-
 interface BarListArgs extends ProgressBarGroupProps {
 	/** Names the bar list and captions the table. */
 	caption: string;

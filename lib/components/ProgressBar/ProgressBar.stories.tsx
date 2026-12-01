@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import React, { useId, useState } from 'react';
-import { expect, userEvent, within } from 'storybook/test';
+import React, { useId } from 'react';
+import { expect, within } from 'storybook/test';
 
-import { Button } from '../Button/Button';
 import { FlexStack } from '../Flex/FlexStack';
 import { Text } from '../Text/Text';
 
@@ -120,83 +119,6 @@ export const LongCopy: StoryObj<LongCopyArgs> = {
 	),
 };
 
-interface StepperArgs {
-	/** The values the button steps through, as fractions from 0 to 1. */
-	values: number[];
-	/** The accessible name of the bar. */
-	label: string;
-	/** The text of the button that moves to the next value. */
-	nextLabel: string;
-}
-
-const ProgressStepper = ({ values, label, nextLabel }: StepperArgs) => {
-	const [index, setIndex] = useState(0);
-	return (
-		<FlexStack gap="4">
-			<ProgressBar aria-label={label} value={values[index]} />
-			<Button
-				size="small"
-				withDoubleClicks
-				onClick={() =>
-					setIndex((current) => (current + 1) % values.length)
-				}
-			>
-				{nextLabel}
-			</Button>
-		</FlexStack>
-	);
-};
-
-/** The layout boxes of the bar, its fill and the button below it. */
-const layoutOf = (bar: HTMLElement, button: HTMLElement) => {
-	const fill = bar.firstElementChild as HTMLElement;
-	const { top, left, width, height } = bar.getBoundingClientRect();
-	const below = button.getBoundingClientRect();
-	return {
-		bar: { top, left, width, height },
-		// Offsets ignore transforms, so these change only if the fill's own
-		// size or position changes, as it did when it animated `width`.
-		fill: {
-			offsetLeft: fill.offsetLeft,
-			offsetWidth: fill.offsetWidth,
-			offsetHeight: fill.offsetHeight,
-		},
-		button: { top: below.top, left: below.left },
-	};
-};
-
-/**
- * The bar keeps the same box at every value: the fill moves with
- * `transform`, and only when the reader has not asked for reduced motion.
- */
-export const ZeroLayoutShift: StoryObj<typeof ProgressStepper> = {
-	tags: ['test', '!autodocs', 'skip-themes'],
-	parameters: { chromatic: { pauseAnimationAtEnd: true } },
-	args: {
-		values: [0, 0.25, 0.5, 1],
-		label: UPLOAD_LABEL,
-		nextLabel: 'Next value',
-	},
-	render: (args) => <ProgressStepper {...args} />,
-	play: async ({ args, canvasElement, step }) => {
-		const canvas = within(canvasElement);
-		const bar = canvas.getAllByRole(PROGRESSBAR)[0];
-		const button = canvas.getAllByRole('button', {
-			name: args.nextLabel,
-		})[0];
-		const first = layoutOf(bar, button);
-
-		for (const value of args.values.slice(1)) {
-			const percent = String(Math.round(value * 100));
-			await step(`nothing moves at ${percent}%`, async () => {
-				await userEvent.click(button);
-				await expect(bar).toHaveAttribute('aria-valuenow', percent);
-				await expect(layoutOf(bar, button)).toEqual(first);
-			});
-		}
-	},
-};
-
 interface InteractionArgs {
 	/** The `aria-label` of the bar at 42.6%. */
 	uploadLabel: string;
@@ -206,8 +128,6 @@ interface InteractionArgs {
 	queuedLabel: string;
 	/** The `aria-label` of the bar given `NaN`, which counts as 0%. */
 	unknownLabel: string;
-	/** The `aria-label` of the bar given 0.004, which shows 1%. */
-	startedLabel: string;
 }
 
 export const InteractionTest: StoryObj<InteractionArgs> = {
@@ -217,22 +137,14 @@ export const InteractionTest: StoryObj<InteractionArgs> = {
 		invoicesLabel: 'Invoices processed',
 		queuedLabel: 'Files queued',
 		unknownLabel: 'Size unknown',
-		startedLabel: 'Download started',
 	},
-	render: ({
-		uploadLabel,
-		invoicesLabel,
-		queuedLabel,
-		unknownLabel,
-		startedLabel,
-	}) => (
+	render: ({ uploadLabel, invoicesLabel, queuedLabel, unknownLabel }) => (
 		<FlexStack gap="4">
 			<ProgressBar value={0.3} testId="decorative-bar" />
 			<ProgressBar value={0.426} aria-label={uploadLabel} />
 			<LabelledBar value={15} label={invoicesLabel} />
 			<ProgressBar value={-1} aria-label={queuedLabel} />
 			<ProgressBar value={Number.NaN} aria-label={unknownLabel} />
-			<ProgressBar value={0.004} aria-label={startedLabel} />
 		</FlexStack>
 	),
 	play: async ({ args, canvasElement, step }) => {
@@ -240,7 +152,7 @@ export const InteractionTest: StoryObj<InteractionArgs> = {
 		const bars = canvas.getAllByRole(PROGRESSBAR);
 
 		await step('a bar without a label has no role', async () => {
-			await expect(bars).toHaveLength(5);
+			await expect(bars).toHaveLength(4);
 			const decorative = canvasElement.querySelector(
 				'[data-testid="decorative-bar"]',
 			);
@@ -282,13 +194,6 @@ export const InteractionTest: StoryObj<InteractionArgs> = {
 				name: args.unknownLabel,
 			})[0];
 			await expect(bar).toHaveAttribute('aria-valuenow', '0');
-		});
-
-		await step('a started task shows at least 1%', async () => {
-			const bar = canvas.getAllByRole(PROGRESSBAR, {
-				name: args.startedLabel,
-			})[0];
-			await expect(bar).toHaveAttribute('aria-valuenow', '1');
 		});
 	},
 };

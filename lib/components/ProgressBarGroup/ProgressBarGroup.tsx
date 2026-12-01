@@ -35,35 +35,31 @@ export const ProgressBarGroup: FunctionComponent<ProgressBarGroupProps> = ({
 }) => {
 	const hasPrefixLabels = Array.isArray(prefixLabels);
 	const hasSuffixLabels = Array.isArray(suffixLabels);
-	let columns: keyof typeof styles.columns = 'barsOnly';
-	if (hasPrefixLabels && hasSuffixLabels) columns = 'prefixAndSuffix';
-	else if (hasPrefixLabels) columns = 'prefix';
-	else if (hasSuffixLabels) columns = 'suffix';
 
 	return (
 		<Box
-			className={[styles.root, styles.columns[columns]]}
+			className={styles.root}
 			alignItems="center"
+			style={{
+				gridTemplateColumns: `${hasPrefixLabels ? 'auto ' : ''}1fr${
+					hasSuffixLabels ? ' auto' : ''
+				}`,
+			}}
 			odComponent="progress-bar-group"
 			testId={testId}
 		>
 			{values.map((value, idx) => (
 				<Fragment key={idx}>
-					{hasPrefixLabels && (
-						<Text size="3" color="gray700" className={styles.label}>
-							{prefixLabels[idx]}
-						</Text>
-					)}
+					<Text size="3" color="gray700" className={styles.label}>
+						{hasPrefixLabels ? prefixLabels![idx] : ''}
+					</Text>
 					<ProgressBar colour={colour} value={value / count} />
-					{hasSuffixLabels && (
-						<Text size="3" color="gray700">
-							{suffixLabels[idx]}
-						</Text>
-					)}
+					<Text size="3" color="gray700">
+						{hasSuffixLabels ? suffixLabels![idx] : ''}
+					</Text>
 				</Fragment>
 			))}
 		</Box>
 	);
 };
-
 ProgressBarGroup.displayName = 'ProgressBarGroup';

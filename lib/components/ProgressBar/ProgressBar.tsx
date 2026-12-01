@@ -1,51 +1,58 @@
 import { clamp } from '@autoguru/utilities';
 import * as React from 'react';
-import type { FunctionComponent } from 'react';
+import { ComponentProps, FunctionComponent } from 'react';
 
 import type { TestIdProp } from '../../types';
-import { Box } from '../Box/Box';
+import { Box } from '../Box';
 
 import * as styles from './ProgressBar.css';
+
+// TODO: These should use the intent verbs
+const colours: ReadonlyArray<'red' | 'green' | 'blue' | 'yellow' | 'neutral'> =
+	['red', 'green', 'blue', 'yellow', 'neutral'] as const;
 
 export interface ProgressBarProps extends TestIdProp {
 	/**
 	 * How complete the task is, as a fraction from 0 to 1. Values outside that
-	 * range are clamped. The bar shows whole percents: any value above 0 shows
-	 * at least 1%, and any value below 1 at most 99%.
+	 * range are clamped.
 	 *
 	 * @default 0
 	 */
 	value?: number;
 	/**
-	 * The fill colour. `yellow` is below 3:1 against a light background, so
-	 * show the value as text beside a yellow bar.
+	 * The fill colour.
 	 *
 	 * @default 'green'
 	 */
-	colour?: keyof typeof styles.colour;
+	colour?: (typeof colours)[number];
 	/**
 	 * The accessible name of the bar. Passing it, or `aria-labelledby`, exposes
-	 * the bar as `role="progressbar"` with its value as a percent. Without
-	 * either, the bar stays decorative, as before.
+	 * the bar as `role="progressbar"` with its value as a whole percent.
+	 * Without either, the bar stays decorative, as before.
 	 */
 	'aria-label'?: string;
 	/**
 	 * The `id` of the element that names the bar. Passing it, or `aria-label`,
-	 * exposes the bar as `role="progressbar"` with its value as a percent.
+	 * exposes the bar as `role="progressbar"` with its value as a whole
+	 * percent.
 	 */
 	'aria-labelledby'?: string;
 }
 
-/**
- * The value as a whole percent. A value above 0 shows at least 1%, and a value
- * below 1 shows at most 99%, so a started task never looks empty and an
- * unfinished one never looks complete. `NaN` counts as 0.
- */
-const toPercent = (value: number): number => {
-	if (Number.isNaN(value) || value <= 0) return 0;
-	if (value >= 1) return 100;
-	return clamp(Math.round(value * 100), 1, 99);
+const backgroundColorMap: Record<
+	Required<ProgressBarProps>['colour'],
+	ComponentProps<typeof Box>['backgroundColor']
+> = {
+	red: 'red500',
+	green: 'green500',
+	blue: 'blue500',
+	yellow: 'yellow600',
+	neutral: 'gray500',
 };
+
+/** The value as a whole percent from 0 to 100, for `aria-valuenow`. `NaN` counts as 0. */
+const toPercent = (value: number): number =>
+	Number.isNaN(value) ? 0 : Math.round(clamp(value, 0, 1) * 100);
 
 export const ProgressBar: FunctionComponent<ProgressBarProps> = ({
 	value = 0,
@@ -54,12 +61,13 @@ export const ProgressBar: FunctionComponent<ProgressBarProps> = ({
 	'aria-labelledby': ariaLabelledBy,
 	testId,
 }) => {
-	const percent = toPercent(value);
 	const isLabelled = Boolean(ariaLabel || ariaLabelledBy);
 
 	return (
 		<Box
-			className={styles.track}
+			className={styles.container}
+			borderRadius="1"
+			backgroundColor="gray100"
 			odComponent="progress-bar"
 			testId={testId}
 			{...(isLabelled && {
@@ -68,15 +76,16 @@ export const ProgressBar: FunctionComponent<ProgressBarProps> = ({
 				'aria-labelledby': ariaLabelledBy,
 				'aria-valuemin': 0,
 				'aria-valuemax': 100,
-				'aria-valuenow': percent,
+				'aria-valuenow': toPercent(value),
 			})}
 		>
 			<Box
-				className={[
-					styles.fill,
-					styles.colour[colour],
-					styles.step[percent],
-				]}
+				borderRadius="1"
+				backgroundColor={backgroundColorMap[colour]}
+				className={[styles.bar, styles.container]}
+				style={{
+					width: `${clamp(value, 0, 1) * 100}%`,
+				}}
 			/>
 		</Box>
 	);
