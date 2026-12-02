@@ -580,12 +580,12 @@ export const InlineRightToLeft: StoryObj<SentenceArgs> = {
 	args: {
 		...sentenceArgs,
 		copy: [
-			'تحقق من أن رقم الهيكل ',
-			' في أوراق التسجيل يطابق الرقم المحفور على المركبة، وأن اللوحة ',
-			' مثبتة في الأمام والخلف قبل تسليم المفاتيح.',
+			'بررسی کنید شماره شاسی ',
+			' در کارت خودرو با شماره حک‌شده روی بدنه یکی باشد و پلاک ',
+			' پیش از تحویل سوئیچ، جلو و عقب خودرو نصب شده باشد.',
 		],
 		identifiers: [sampleVin, '482-917'],
-		lang: 'ar',
+		lang: 'fa',
 	},
 	decorators: [(Story) => <div dir="rtl">{Story()}</div>],
 	render: (args) => <Sentence {...args} />,
