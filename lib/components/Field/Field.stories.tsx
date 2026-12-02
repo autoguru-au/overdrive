@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { type ComponentProps, useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
+import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
 import { FlexStack } from '../Flex/FlexStack';
 import { NumberInput } from '../NumberInput/NumberInput';
@@ -65,6 +66,14 @@ const meta = {
 			description: { component: GUIDE },
 		},
 	},
+	// a form column, as a field is used: no form sets one the width of the page
+	decorators: [
+		(Story) => (
+			<Box maxWidth="small">
+				<Story />
+			</Box>
+		),
+	],
 	args: {
 		label: EMAIL_LABEL,
 		htmlFor: 'field-standard',
@@ -126,7 +135,7 @@ export const WithDescription: Story = { args: describedEmailField };
  * text. It is part of the label, so it is read with the control's name — the
  * only way to say "optional", which has no attribute of its own.
  */
-export const WithRequiredIndicator: Story = {
+export const WithOptionalIndicator: Story = {
 	play: async ({ args, canvasElement, step }) => {
 		await step('the indicator is a separate word in the name', async () => {
 			const [input] = within(canvasElement).getAllByRole('textbox');
@@ -138,7 +147,6 @@ export const WithRequiredIndicator: Story = {
 	args: {
 		htmlFor: 'field-optional',
 		requiredIndicator: '(optional)',
-		description: EMAIL_DESCRIPTION,
 		children: (
 			<TextInput
 				id="field-optional"
@@ -146,7 +154,6 @@ export const WithRequiredIndicator: Story = {
 				type="email"
 				placeholder={EMAIL_PLACEHOLDER}
 				notch={false}
-				aria-describedby={descriptionId('field-optional')}
 				reserveHintSpace
 			/>
 		),
@@ -164,6 +171,36 @@ export const WithDecorativeRequiredMarker: Story = {
 			await expect(input).toHaveAccessibleName(String(args.label));
 			await expect(input).toBeRequired();
 		});
+
+		await step(
+			'the marker is never left on a line of its own',
+			async () => {
+				await canvasElement.ownerDocument.fonts.ready;
+
+				const label = canvasElement.querySelector('label')!;
+				const marker = label.querySelector('[aria-hidden="true"]')!;
+				const oneLine = label.getBoundingClientRect().height;
+				const restore = canvasElement.style.inlineSize;
+				// a field just too narrow for the marker to fit beside the label
+				canvasElement.style.inlineSize = `${
+					marker.getBoundingClientRect().right -
+					label.getBoundingClientRect().left -
+					2
+				}px`;
+
+				try {
+					await expect(
+						label.getBoundingClientRect().height,
+					).toBeGreaterThan(oneLine);
+					// it wraps with the last word, so it does not start the line
+					await expect(
+						marker.getBoundingClientRect().left,
+					).toBeGreaterThan(label.getBoundingClientRect().left + 1);
+				} finally {
+					canvasElement.style.inlineSize = restore;
+				}
+			},
+		);
 	},
 	args: {
 		htmlFor: 'field-required',
@@ -211,6 +248,7 @@ const selectField = {
 	),
 } satisfies FieldProps;
 
+/** The same frame over a `SelectInput`. The description sits above it, so an open list never covers it. */
 export const WithSelectInput: Story = { args: selectField };
 
 const textAreaField = {
@@ -229,6 +267,7 @@ const textAreaField = {
 	),
 } satisfies FieldProps;
 
+/** The same frame over a `TextAreaInput`: a description of two lines at 320px. */
 export const WithTextAreaInput: Story = { args: textAreaField };
 
 const numberField = {
@@ -247,13 +286,188 @@ const numberField = {
 	),
 } satisfies FieldProps;
 
+/** The same frame over a `NumberInput`, with the unit in the description. */
 export const WithNumberInput: Story = { args: numberField };
+
+const EMAIL_ERROR = 'Enter a full email address.';
+
+/**
+ * An error belongs to the control, not to `Field`. It shows in the hint line
+ * under the input, which `reserveHintSpace` already holds open, so nothing
+ * moves when it appears. The description stays where it is, above the
+ * control, and the control points at both with `aria-describedby`.
+ */
+export const WithError: Story = {
+	play: async ({ canvasElement, step }) => {
+		await step('the control is described by both lines', async () => {
+			const [input] = within(canvasElement).getAllByRole('textbox');
+			await expect(input).toBeInvalid();
+			await expect(input).toHaveAccessibleDescription(
+				`${EMAIL_DESCRIPTION} ${EMAIL_ERROR}`,
+			);
+		});
+	},
+	args: {
+		htmlFor: 'field-error',
+		requiredIndicator: DECORATIVE_REQUIRED_MARKER,
+		description: EMAIL_DESCRIPTION,
+		children: (
+			<TextInput
+				id="field-error"
+				name="email"
+				type="email"
+				placeholder={EMAIL_PLACEHOLDER}
+				notch={false}
+				required
+				value="driver@"
+				aria-describedby={`${descriptionId('field-error')} field-error-message`}
+				aria-invalid
+				isTouched
+				isValid={false}
+				hintText={<span id="field-error-message">{EMAIL_ERROR}</span>}
+				reserveHintSpace
+			/>
+		),
+	},
+};
+
+/**
+ * A disabled control dims its label, which stays readable. The description
+ * keeps its colour, so why the control cannot be used yet can still be read.
+ */
+export const WithDisabledControl: Story = {
+	args: {
+		label: 'Pick-up time',
+		htmlFor: 'field-disabled',
+		description:
+			'You can choose a time once a workshop accepts the booking.',
+		children: (
+			<TextInput
+				id="field-disabled"
+				name="pickup"
+				placeholder=""
+				notch={false}
+				disabled
+				aria-describedby={descriptionId('field-disabled')}
+				reserveHintSpace
+			/>
+		),
+	},
+};
+
+/**
+ * Fields stacked as a form: required and optional fields, with and without a
+ * description, over each kind of input. Every input holds its hint line open
+ * with `reserveHintSpace`, and that line is most of the room between one
+ * field and the next, so the stack itself needs only a small gap. A label
+ * then sits visibly closer to its own control than to the field above it.
+ *
+ * Only the optional fields are marked. A form marks the required fields or
+ * the optional ones, whichever are fewer, and not both. `required` on each
+ * control tells assistive technology the rest.
+ */
+export const InAForm: Story = {
+	parameters: {
+		// the fields are fixed, so the controls would change nothing
+		controls: { disable: true },
+	},
+	render: () => (
+		<form noValidate onSubmit={(event) => event.preventDefault()}>
+			<FlexStack gap="2">
+				<Field
+					label={EMAIL_LABEL}
+					htmlFor="form-email"
+					description={EMAIL_DESCRIPTION}
+				>
+					<TextInput
+						id="form-email"
+						name="email"
+						type="email"
+						placeholder=""
+						notch={false}
+						required
+						aria-describedby={descriptionId('form-email')}
+						reserveHintSpace
+					/>
+				</Field>
+				<Field label="Mobile number" htmlFor="form-mobile">
+					<TextInput
+						id="form-mobile"
+						name="mobile"
+						type="tel"
+						placeholder=""
+						notch={false}
+						required
+						reserveHintSpace
+					/>
+				</Field>
+				<Field
+					label="State or territory"
+					htmlFor="form-state"
+					description="Where the vehicle is registered."
+				>
+					<SelectInput
+						id="form-state"
+						name="state"
+						placeholder=""
+						notch={false}
+						required
+						aria-describedby={descriptionId('form-state')}
+						reserveHintSpace
+					>
+						{STATE_OPTIONS.map(({ value, label }) => (
+							<option key={value} value={value}>
+								{label}
+							</option>
+						))}
+					</SelectInput>
+				</Field>
+				<Field
+					label="Odometer reading"
+					htmlFor="form-odometer"
+					requiredIndicator="(optional)"
+					description="In kilometres, as shown on the dashboard."
+				>
+					<NumberInput
+						id="form-odometer"
+						name="odometer"
+						placeholder=""
+						notch={false}
+						aria-describedby={descriptionId('form-odometer')}
+						reserveHintSpace
+					/>
+				</Field>
+				<Field
+					label="Notes for the workshop"
+					htmlFor="form-notes"
+					requiredIndicator="(optional)"
+					description="Describe any noises, warning lights or recent repairs."
+				>
+					<TextAreaInput
+						id="form-notes"
+						name="notes"
+						placeholder=""
+						notch={false}
+						aria-describedby={descriptionId('form-notes')}
+						reserveHintSpace
+					/>
+				</Field>
+				{/* the form's action stands apart from the last field */}
+				<Box paddingTop="4">
+					<Button type="submit" variant="primary">
+						Request booking
+					</Button>
+				</Box>
+			</FlexStack>
+		</form>
+	),
+};
 
 /**
  * Checks that long copy wraps inside the field in a narrow (16rem) column instead
  * of overflowing it.
  */
-const longCopyWraps: Story['play'] = async ({ args, canvasElement, step }) => {
+const longCopyWraps: Story['play'] = async ({ canvasElement, step }) => {
 	await canvasElement.ownerDocument.fonts.ready;
 
 	const restore = canvasElement.style.inlineSize;
@@ -261,7 +475,7 @@ const longCopyWraps: Story['play'] = async ({ args, canvasElement, step }) => {
 
 	try {
 		const field = canvasElement.querySelector<HTMLElement>(FIELD_SELECTOR)!;
-		const [label] = within(canvasElement).getAllByText(String(args.label));
+		const label = field.querySelector('label')!;
 
 		await step('the label wraps onto more than one line', async () => {
 			const oneLine = Number.parseFloat(
@@ -292,8 +506,17 @@ const longCopyWraps: Story['play'] = async ({ args, canvasElement, step }) => {
 /**
  * German compounds are long and unbreakable. The label and description wrap,
  * and break inside a word only when the word alone is wider than the field.
+ * Where the browser can hyphenate the language of the page, set here with
+ * `lang`, that break falls between syllables and shows a hyphen.
  */
 export const LongCopyGerman: Story = {
+	decorators: [
+		(Story) => (
+			<div lang="de">
+				<Story />
+			</div>
+		),
+	],
 	args: {
 		label: 'Kraftfahrzeughaftpflichtversicherungsnummer des Fahrzeughalters',
 		htmlFor: 'field-german',
@@ -318,10 +541,19 @@ export const LongCopyGerman: Story = {
 
 /** Japanese has no spaces between words, so lines break between characters. */
 export const LongCopyJapanese: Story = {
+	decorators: [
+		(Story) => (
+			<div lang="ja">
+				<Story />
+			</div>
+		),
+	],
 	args: {
 		label: '車検証に記載されている車台番号を入力してください',
 		htmlFor: 'field-japanese',
-		requiredIndicator: '（必須）',
+		// no brackets: a full-width bracket brings a space of its own, which
+		// would double the one Field puts before the indicator
+		requiredIndicator: '必須',
 		description:
 			'車検証の「車台番号」欄に記載されている英数字を、ハイフンも含めてそのまま入力してください。',
 		children: (
@@ -360,7 +592,7 @@ export const InteractionTest: Story = {
 		controls: { disable: true },
 	},
 	render: () => (
-		<FlexStack gap="5">
+		<FlexStack gap="2">
 			{LABELLED_CONTROLS.map(({ field }) => (
 				<Field key={field.htmlFor} {...field} />
 			))}

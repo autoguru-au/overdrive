@@ -1,4 +1,4 @@
-import type { ClassValue } from 'clsx';
+import clsx, { type ClassValue } from 'clsx';
 import React, { type FunctionComponent, type ReactNode } from 'react';
 
 import type { TestIdProp } from '../../types';
@@ -75,6 +75,8 @@ export interface FieldProps extends TestIdProp {
  *   />
  * </Field>
  */
+const WORD_JOINER = '\u2060';
+
 export const Field: FunctionComponent<FieldProps> = ({
 	label,
 	htmlFor,
@@ -87,10 +89,14 @@ export const Field: FunctionComponent<FieldProps> = ({
 	const { Component: Root, componentProps: rootProps } = useBox({
 		// a tight gap, so the label reads as belonging to its control rather
 		// than to the field above it
-		className: [stack({ gap: '1' }), className],
+		className: [stack({ gap: 'none' }), styles.root, className],
 		odComponent: 'field',
 		testId,
 	});
+
+	const hasDescription = !(
+		description == null || typeof description === 'boolean'
+	);
 
 	return (
 		<Root {...rootProps}>
@@ -100,16 +106,24 @@ export const Field: FunctionComponent<FieldProps> = ({
 				size={styles.LABEL_TEXT_SIZE}
 				weight="semiBold"
 				color="primary"
-				className={styles.label}
+				className={clsx(
+					styles.label,
+					!hasDescription && styles.aboveControl,
+				)}
 			>
 				{label}
 				{/*
 				 * The indicator follows a real space, so it stays a separate
-				 * word in the control's accessible name.
+				 * word in the control's accessible name. A word joiner after
+				 * the space takes away the line break there, so the indicator
+				 * moves to a new line with the last word of the label and is
+				 * never left on a line of its own. The joiner is hidden from
+				 * assistive technology and leaves the name as it was.
 				 */}
 				{requiredIndicator ? (
 					<>
 						{' '}
+						<span aria-hidden="true">{WORD_JOINER}</span>
 						<Text
 							size={styles.LABEL_TEXT_SIZE}
 							weight="normal"
@@ -120,7 +134,7 @@ export const Field: FunctionComponent<FieldProps> = ({
 					</>
 				) : null}
 			</Text>
-			{description == null || typeof description === 'boolean' ? null : (
+			{hasDescription ? (
 				// a span, not a paragraph: block content passed by a caller
 				// would otherwise be re-parented by the HTML parser and break
 				// hydration
@@ -128,11 +142,12 @@ export const Field: FunctionComponent<FieldProps> = ({
 					id={`${htmlFor}-description`}
 					size={styles.DESCRIPTION_TEXT_SIZE}
 					color="secondary"
-					className={styles.description}
+					wrap="pretty"
+					className={clsx(styles.description, styles.aboveControl)}
 				>
 					{description}
 				</Text>
-			)}
+			) : null}
 			{children}
 		</Root>
 	);
