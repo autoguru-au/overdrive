@@ -1,4 +1,17 @@
+export {
+	ActionCard,
+	type ActionCardAnchorProps,
+	type ActionCardButtonProps,
+	type ActionCardLinkProps,
+	type ActionCardProps,
+} from './ActionCard';
 export { Actions } from './Actions';
+export {
+	ActivityBadge,
+	type ActivityBadgeLabel,
+	type ActivityBadgeProps,
+	type ActivityBadgeStatus,
+} from './ActivityBadge';
 export {
 	Alert,
 	type AlertActionProps,
@@ -13,8 +26,15 @@ export {
 	type AutoSuggestValue,
 	type AutoSuggestItemRenderer,
 } from './AutoSuggest';
+export { Avatar, type AvatarProps, type AvatarType } from './Avatar';
 export { Badge } from './Badge';
 export { Box, type BoxProps, useBox, type UseBoxProps } from './Box';
+export {
+	BreadcrumbItem,
+	Breadcrumbs,
+	type BreadcrumbItemProps,
+	type BreadcrumbsProps,
+} from './Breadcrumbs';
 export { BulletList, Bullet } from './BulletList';
 export { BulletText } from './BulletText';
 export { Button } from './Button';
@@ -22,6 +42,13 @@ export { Calendar, type CalendarProps } from './Calendar';
 export { CheckBox } from './CheckBox';
 export { ColourInput } from './ColourInput';
 export { Columns, Column } from './Columns';
+export {
+	CopyButton,
+	type CopyButtonProps,
+	type CopyButtonSize,
+	type CopyButtonVariant,
+} from './CopyButton';
+export { CopyField, type CopyFieldProps } from './CopyField';
 export { DateInput } from './DateInput';
 export { DatePicker } from './DatePicker';
 export {
@@ -34,6 +61,15 @@ export {
 	type CommonSelectorProps,
 } from './DateTimeField';
 export { DataTable, type DataTableProps } from './DataTable';
+export {
+	DescriptionList,
+	DescriptionListItem,
+	type DescriptionListColumns,
+	type DescriptionListLayout,
+	type DescriptionListProps,
+	type DescriptionListSize,
+	type DescriptionListItemProps,
+} from './DescriptionList';
 export { DividerLine } from './DividerLine';
 export {
 	DonutChart,
@@ -42,6 +78,20 @@ export {
 } from './DonutChart';
 export { DropDown, DropDownOption } from './DropDown';
 export { EditableText } from './EditableText';
+export {
+	EmptyState,
+	type EmptyStateHeadingLevel,
+	type EmptyStateProps,
+	type EmptyStateSize,
+} from './EmptyState';
+export { Field, type FieldProps } from './Field';
+export { FileDropZone, type FileDropZoneProps } from './FileDropZone';
+export {
+	FileRow,
+	type FileRowElement,
+	type FileRowProps,
+	type FileRowStatus,
+} from './FileRow';
 export { FillHeightBox } from './FillHeightBox';
 export {
 	FilterChip,
@@ -117,6 +167,14 @@ export { ScrollPane } from './ScrollPane';
 export { SearchBar, type SearchBarProps } from './SearchBar';
 export { Section } from './Section';
 export { SelectInput } from './SelectInput';
+export {
+	SideNav,
+	SideNavItem,
+	SideNavSection,
+	type SideNavProps,
+	type SideNavItemProps,
+	type SideNavSectionProps,
+} from './SideNav';
 export { SimplePagination, EPageChangeDirection } from './SimplePagination';
 export { Slider, type SliderProps } from './Slider';
 export { SliderProgress } from './SliderProgress';
@@ -127,11 +185,26 @@ export {
 	type StackedBarChartDatum,
 	type StackedBarChartProps,
 } from './StackedBarChart';
+export {
+	StageStatusList,
+	StageStatusItem,
+	type StageStatusListProps,
+	type StageStatus,
+	type StageStatusItemProps,
+} from './StageStatusList';
 export { StandardModal, EStandardModalSize } from './StandardModal';
 export { StarRating, EStarRatingSize } from './StarRating';
 export {
+	StatTile,
+	type StatTileDelta,
+	type StatTileProps,
+	type StatTileTone,
+	type StatTileTrend,
+} from './StatTile';
+export {
 	StepProgress,
 	type StepProgressArrangement,
+	type StepProgressCompletedIndicator,
 	type StepProgressItemProps,
 	type StepProgressLayout,
 	type StepProgressProps,
