@@ -26,9 +26,11 @@ it is up to, and the actions the user can take on it.
 > ⚠️ **It is presentational.** The caller owns the upload, the status and every
 > word on screen. Nothing in it needs translating, and nothing in it uploads.
 
-**The name leads.** It sits beside the icon and the actions and is shown in
-full, on a second and third line where the row is narrow. The size and the
-status share one quieter line under it, which runs the width of the row.
+**The name leads.** It sits on one line beside the actions. Where the row is
+too narrow for it, it is cut in the middle, so its end and its extension stay
+in view: \`fleet-vehi…2026.csv\`. The size and the status share one quieter
+line under it, which runs the width of the row. The icon spans the two lines,
+and the action buttons are centred on the name.
 
 **Each status looks like itself.** A file being worked on draws the progress
 bar when \`progress\` is known, and a turning ring when it is not. A finished file
@@ -39,12 +41,12 @@ are always there: none of this rests on colour or on the bar alone.
 **It stays put.** With a few words of status, the row is the same height in
 all five statuses, and the status line has the same room whether the row holds
 two buttons, one or none. A list of these does not move as its files progress.
-The one exception is a second button on a narrow row: it takes its room from
-the name, which can then need another line.
+A second button takes its room from the name, which is then cut sooner.
 
-**Nothing is cut to keep it there.** A status too long for its line wraps and
-the row grows. Only a name longer than three lines ends in an ellipsis, with
-the whole name still read out and offered as the \`title\` on hover.
+**Only the name is cut.** CSS makes the cut, so nothing is measured and
+nothing moves once drawn. The whole name is still read out and offered as the
+\`title\` on hover. A status too long for its line is never cut: it wraps and
+the row grows.
 
 **Copy.** Pass \`statusText\` for every status and keep it to a few words.
 While the bar shows, \`statusText\` sits after it, so that is the place for
@@ -54,7 +56,8 @@ as \`meta\`, for example with \`Intl.NumberFormat\` and \`style: 'unit'\`. Give
 name, so that two rows on one page can be told apart.
 
 **Actions.** The slot is as wide as its buttons and never narrower than one,
-so a row with no action lines up with a row that has one. A second button,
+and is held while it is empty, so a row keeps its places when a button comes
+or goes; the name runs on into an empty slot. A second button,
 such as a retry on a failed file, takes its room from the name. Icon-only
 buttons need a tooltip as well as a name: the stories wrap each in
 \`Tooltip\`.
@@ -404,8 +407,8 @@ const LISTED_FILES: ListedFile[] = [
  * All five statuses as a list. Render each row `as="li"` inside a `ul` so the
  * page says how many files there are. Overdrive's reset takes the markers off
  * every list, and Safari then stops reporting it as one, so give the `ul`
- * `role="list"`. Rows with one-line names are the same height, and the
- * icons, names and remove buttons line up down the list.
+ * `role="list"`. Every row is the same height, and the icons, names and
+ * remove buttons line up down the list.
  */
 export const AsListItems: Story = {
 	render: (args) => (
@@ -529,7 +532,7 @@ const MANY_FILES: BusyFile[] = [
 /**
  * The densest use: a batch of files in a narrow panel, several on their way
  * at once. Sizes of different lengths, rows with two buttons, one and none,
- * and a name that takes a second line all sit in one list. The icons and the
+ * and a name cut in the middle all sit in one list. The icons and the
  * remove buttons keep to their columns, and every bar ends at the same edge.
  */
 export const ManyFiles: Story = {
@@ -588,7 +591,6 @@ const renderBesideShortRow = (args: FileRowProps) => (
 );
 
 const ROW_SELECTOR = '[data-od-component="file-row"]';
-const NAME_LINE_LIMIT = 3;
 
 const lineHeightOf = (element: Element) =>
 	Number.parseFloat(getComputedStyle(element).lineHeight);
@@ -609,18 +611,15 @@ const playLongCopy: Story['play'] = async ({ args, canvasElement, step }) => {
 		);
 	});
 
-	await step(
-		'keeps the name to three lines, and keeps all of it',
-		async () => {
-			const name = within(long).getAllByTitle(args.name)[0];
+	await step('keeps the name to one line, and keeps all of it', async () => {
+		const name = within(long).getAllByTitle(args.name)[0];
 
-			await expect(name).toHaveTextContent(args.name);
-			// Sub-pixel layout lands a fraction either side of a whole line.
-			await expect(
-				name.getBoundingClientRect().height,
-			).toBeLessThanOrEqual(lineHeightOf(name) * NAME_LINE_LIMIT + 1);
-		},
-	);
+		await expect(name).toHaveTextContent(args.name);
+		// Sub-pixel layout lands a fraction either side of a whole line.
+		await expect(name.getBoundingClientRect().height).toBeLessThanOrEqual(
+			lineHeightOf(name) + 1,
+		);
+	});
 
 	await step('shows the whole status text inside the row', async () => {
 		const status = within(long).getAllByRole('status')[0];
@@ -645,10 +644,10 @@ const playLongCopy: Story['play'] = async ({ args, canvasElement, step }) => {
 };
 
 /**
- * German copy, far longer than a row is meant to hold. Nothing is cut to keep
- * the row short. The name wraps, and only past its third line does it end in
- * an ellipsis. The status drops under the size and wraps in full, so the row
- * grows. The icon and the buttons stay at the top, beside the name.
+ * German copy, far longer than a row is meant to hold. The name keeps to its
+ * line, cut in the middle so its extension shows. The status drops under the
+ * size and wraps in full, so the row grows downwards. The icon and the buttons
+ * stay where they are in a short row.
  *
  * A screen reader reads the whole name, and the whole name is the `title` on
  * hover. A status this long moves the rows under it when it arrives, so keep
@@ -688,47 +687,70 @@ export const LongCopyInJapanese: Story = {
 	play: playLongCopy,
 };
 
-const ARABIC_FILES: Array<
+const PERSIAN_FILES: Array<
 	Pick<
 		FileRowProps,
 		'name' | 'icon' | 'status' | 'progress' | 'statusText' | 'progressLabel'
 	> & { megabytes: number; retryLabel?: string; removeLabel: string }
 > = [
 	{
-		name: 'مركبات-الأسطول-2026.csv',
+		name: 'خودروهای-ناوگان-2026.csv',
 		icon: FileCsvIcon,
 		megabytes: 2.4,
 		status: 'complete',
-		statusText: 'تم الرفع',
-		progressLabel: 'جارٍ رفع مركبات-الأسطول-2026.csv',
-		removeLabel: 'إزالة مركبات-الأسطول-2026.csv',
+		statusText: 'بارگذاری شد',
+		progressLabel: 'در حال بارگذاری خودروهای-ناوگان-2026.csv',
+		removeLabel: 'حذف خودروهای-ناوگان-2026.csv',
 	},
 	{
-		name: 'سجل-الصيانة.xlsx',
+		name: 'سوابق-سرویس.xlsx',
 		icon: FileXlsIcon,
 		megabytes: 8.1,
 		status: 'uploading',
 		progress: 0.45,
-		statusText: percent(0.45, 'ar'),
-		progressLabel: 'جارٍ رفع سجل-الصيانة.xlsx',
-		removeLabel: 'إزالة سجل-الصيانة.xlsx',
+		statusText: percent(0.45, 'fa'),
+		progressLabel: 'در حال بارگذاری سوابق-سرویس.xlsx',
+		removeLabel: 'حذف سوابق-سرویس.xlsx',
 	},
 	{
 		name: 'driver-licences.pdf',
 		icon: FilePdfIcon,
 		megabytes: 14.6,
 		status: 'error',
-		statusText: 'فشل الرفع',
-		progressLabel: 'جارٍ رفع driver-licences.pdf',
-		retryLabel: 'إعادة رفع driver-licences.pdf',
-		removeLabel: 'إزالة driver-licences.pdf',
+		statusText: 'بارگذاری ناموفق بود',
+		progressLabel: 'در حال بارگذاری driver-licences.pdf',
+		retryLabel: 'بارگذاری دوباره driver-licences.pdf',
+		removeLabel: 'حذف driver-licences.pdf',
+	},
+	{
+		name: 'گزارش-بازدید-Q3-2026.pdf',
+		icon: FilePdfIcon,
+		megabytes: 0.9,
+		status: 'processing',
+		statusText: 'در حال بررسی',
+		progressLabel: 'در حال بررسی گزارش-بازدید-Q3-2026.pdf',
+		removeLabel: 'حذف گزارش-بازدید-Q3-2026.pdf',
+	},
+	{
+		name: 'گواهی-بیمه-شخص-ثالث-خودروهای-ناوگان-۱۴۰۵.pdf',
+		icon: FilePdfIcon,
+		megabytes: 3.7,
+		status: 'queued',
+		statusText: 'در صف',
+		progressLabel:
+			'در حال بارگذاری گواهی-بیمه-شخص-ثالث-خودروهای-ناوگان-۱۴۰۵.pdf',
+		removeLabel: 'حذف گواهی-بیمه-شخص-ثالث-خودروهای-ناوگان-۱۴۰۵.pdf',
 	},
 ];
 
 /**
- * Arabic, set right to left. The row mirrors: the icon leads from the right,
- * the buttons sit on the left, and the bar fills from the right. A file with
- * a Latin name keeps its own direction inside the row.
+ * Persian, set right to left. The row mirrors: the icon leads from the right,
+ * the buttons sit on the left, and the bar fills from the right. A long name
+ * is cut in the middle in either direction, and a file with a Latin name keeps
+ * its own direction inside the row, so it reads left to right with its
+ * extension at its end. A Persian name with a Latin run where it would be cut
+ * — `Q3-2026.pdf` here — is cut at its end instead, so the run keeps its
+ * order.
  */
 export const RightToLeft: Story = {
 	render: (args) => (
@@ -738,10 +760,10 @@ export const RightToLeft: Story = {
 			display="flex"
 			flexDirection="column"
 			gap="2"
-			lang="ar"
+			lang="fa"
 			role="list"
 		>
-			{ARABIC_FILES.map((file) => (
+			{PERSIAN_FILES.map((file) => (
 				<FileRow
 					{...args}
 					actions={
@@ -750,16 +772,16 @@ export const RightToLeft: Story = {
 								? retryButton(
 										file.retryLabel,
 										undefined,
-										'إعادة المحاولة',
+										'تلاش دوباره',
 									)
 								: null}
-							{removeButton(file.removeLabel, undefined, 'إزالة')}
+							{removeButton(file.removeLabel, undefined, 'حذف')}
 						</>
 					}
 					as="li"
 					icon={file.icon}
 					key={file.name}
-					meta={megabytes(file.megabytes, 'ar')}
+					meta={megabytes(file.megabytes, 'fa')}
 					name={file.name}
 					progress={file.progress}
 					progressLabel={file.progressLabel}
@@ -771,44 +793,85 @@ export const RightToLeft: Story = {
 	),
 };
 
+const LONG_LATIN_NAME = 'registration-papers-queensland-2026-final-signed.pdf';
+
 /**
  * A regression guard, not a usage example. In a narrow column a name far too
- * long for three lines is cut at the third, and the whole name is still in
- * the DOM and in the `title`.
+ * long for its line keeps to one line. The stem gives way and ends in an
+ * ellipsis, the extension and the characters before it stay in view, and the
+ * whole name is still in the DOM and in the `title`.
  */
-export const NameLineLimit: Story = {
+export const NameStaysOnOneLine: Story = {
 	tags: TEST_ONLY_TAGS,
 	render: (args) => (
-		<div style={{ maxInlineSize: '20rem' }}>
-			<FileRow {...args} />
-		</div>
+		<Stack space="2">
+			{[
+				{ name: LONG_LATIN_NAME, icon: FilePdfIcon },
+				{ name: JAPANESE_NAME, icon: FileCsvIcon },
+			].map(({ name, icon }) => (
+				<div key={name} style={{ maxInlineSize: '20rem' }}>
+					<FileRow {...args} icon={icon} name={name} />
+				</div>
+			))}
+		</Stack>
 	),
 	args: {
-		name: JAPANESE_NAME,
 		status: 'complete',
 		progress: undefined,
 		statusText: COPY.uploaded,
 	},
-	play: async ({ args, canvasElement, step }) => {
+	play: async ({ canvasElement, step }) => {
 		await document.fonts.ready;
 
-		const name = within(canvasElement).getAllByTitle(args.name)[0];
+		const rows = canvasElement.querySelectorAll<HTMLElement>(ROW_SELECTOR);
 
-		await step('cuts the name at its third line', async () => {
-			await expect(name.scrollHeight).toBeGreaterThan(name.clientHeight);
-			await expect(
-				Math.round(
-					name.getBoundingClientRect().height / lineHeightOf(name),
-				),
-			).toBe(NAME_LINE_LIMIT);
-		});
+		for (const [index, name] of [
+			LONG_LATIN_NAME,
+			JAPANESE_NAME,
+		].entries()) {
+			const row = rows[index];
+			const shown = within(row).getByTitle(name);
+			const drawn = row.querySelector('[dir="auto"]') as HTMLElement;
+			const stem = drawn.children[0];
+			const tail = drawn.children[1];
+			const extension = name.slice(name.lastIndexOf('.'));
 
-		await step(
-			'keeps the whole name for assistive technology',
-			async () => {
-				await expect(name).toHaveTextContent(args.name);
-			},
-		);
+			await step(
+				`keeps the name to one line: ${extension} ${index}`,
+				async () => {
+					await expect(
+						shown.getBoundingClientRect().height,
+					).toBeLessThanOrEqual(lineHeightOf(shown) + 1);
+				},
+			);
+
+			await step(
+				`cuts the stem and shows the end whole: ${index}`,
+				async () => {
+					await expect(stem.scrollWidth).toBeGreaterThan(
+						stem.clientWidth,
+					);
+					await expect(tail.textContent?.endsWith(extension)).toBe(
+						true,
+					);
+					await expect(tail.scrollWidth).toBeLessThanOrEqual(
+						tail.clientWidth,
+					);
+					await expect(
+						tail.getBoundingClientRect().right,
+					).toBeLessThanOrEqual(
+						shown.getBoundingClientRect().right + 1,
+					);
+				},
+			);
+
+			await step(
+				`keeps the whole name for assistive technology: ${index}`,
+				async () => {
+					await expect(shown).toHaveTextContent(name);
+				},
+			);
+		}
 	},
 };
 

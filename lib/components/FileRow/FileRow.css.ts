@@ -1,6 +1,7 @@
 import {
 	createContainer,
 	globalLayer,
+	globalStyle,
 	keyframes,
 	style,
 	styleVariants,
@@ -12,11 +13,11 @@ import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
 
-/**
- * The first row of the grid is this tall: the tile behind the file-type
- * glyph and the action slot both are, and a one-line name is centred in it.
- */
-const LEAD_ROW_BLOCK_SIZE = vars.space['8'];
+/** The tile behind the file-type glyph. */
+const TILE_SIZE = vars.space['8'];
+
+/** The name's line. The action slot is as tall, so its buttons centre on the name. */
+const NAME_LINE = vars.typography.size['4'].lineHeight;
 
 /**
  * Room for one `small` icon-only button. The slot is never narrower than
@@ -29,25 +30,30 @@ const ACTION_SLOT_OUTDENT = vars.space['2'];
 const STATUS_LINE = vars.typography.size['3'];
 
 /**
+ * The tile spans the name and the status line and is centred on the two of
+ * them. It is placed by a margin worked out from the line heights rather than
+ * centred by the grid, so a status that wraps grows the row downwards without
+ * moving the tile: it sits in the same place in every status.
+ */
+const TILE_OFFSET = `max(0px, calc((${NAME_LINE} + ${STATUS_LINE.lineHeight} - ${TILE_SIZE}) / 2))`;
+
+/**
  * A grid or flex item refuses to shrink below its content by default.
  * `minmax(0, 1fr)` takes that floor away, so a long file name wraps inside
  * the column instead of widening it.
  */
 const SHRINKABLE_COLUMN = 'minmax(0, 1fr)';
 
-/** A name longer than this many lines is cut with an ellipsis. */
-const NAME_LINES = 3;
-
 /**
- * Two rows. The first holds the tile, the name and the actions. The second
- * is the status line, which starts under the name and runs to the end of
- * the row, under the actions. So the status has the same room whether the
+ * Two rows beside the tile. The first holds the name and the actions. The
+ * second is the status line, which starts under the name and runs to the end
+ * of the row, under the actions. So the status has the same room whether the
  * row holds two buttons, one or none, and a failed file that gains a retry
  * button does not squeeze its own message.
  *
- * Nothing in the row depends on the status for its height: the name does
- * not change, the status line is one line tall whether it holds the bar, a
- * few words or nothing, and the action slot is fixed.
+ * Nothing in the row depends on the status for its height: the name keeps to
+ * one line, the status line is one line tall whether it holds the bar, a few
+ * words or nothing, and the action slot is fixed.
  */
 export const root = style({
 	'@layer': {
@@ -60,7 +66,7 @@ export const root = style({
 			borderWidth: vars.border.width['1'],
 			columnGap: vars.space['3'],
 			display: 'grid',
-			gridTemplateColumns: `${LEAD_ROW_BLOCK_SIZE} ${SHRINKABLE_COLUMN} auto`,
+			gridTemplateColumns: `${TILE_SIZE} ${SHRINKABLE_COLUMN} auto`,
 			paddingBlock: vars.space['3'],
 			paddingInline: vars.space['4'],
 		},
@@ -73,13 +79,14 @@ export const iconTile = recipe({
 		'@layer': {
 			[cssLayerComponent]: {
 				alignItems: 'center',
-				blockSize: LEAD_ROW_BLOCK_SIZE,
+				blockSize: TILE_SIZE,
 				borderRadius: vars.border.radius.md,
 				display: 'flex',
 				gridColumn: 1,
-				gridRow: 1,
-				inlineSize: LEAD_ROW_BLOCK_SIZE,
+				gridRow: '1 / span 2',
+				inlineSize: TILE_SIZE,
 				justifyContent: 'center',
+				marginBlockStart: TILE_OFFSET,
 			},
 		},
 	},
@@ -106,15 +113,6 @@ export const iconTile = recipe({
 	},
 });
 
-/**
- * The name is shown in full. It wraps, breaking inside a word where it has
- * to, since file names seldom have spaces. Only a name that would run past
- * three lines is cut, with an ellipsis at the end of the third.
- *
- * The margin centres a one-line name in the first row, beside the tile. A
- * longer name keeps its first line there and grows downwards. It is a margin
- * and not padding: a clamped box shows part of its next line in its padding.
- */
 /** The file-type glyph, large enough for its letters to be read. */
 export const tileGlyph = style({
 	'@layer': {
@@ -126,28 +124,51 @@ export const tileGlyph = style({
 });
 
 /**
- * A long run with no space in it has no good place to break, and breaking it
- * only after its hyphens can leave a line holding a single character. It
- * fills each line to the edge instead.
+ * The name keeps to one line. It is a flex box so that the drawn name, which
+ * takes the name's own direction, starts at the row's start edge in either
+ * direction.
  */
-export const longRun = style({
-	'@layer': {
-		[cssLayerComponent]: { wordBreak: 'break-all' },
-	},
-});
-
 export const name = style({
 	'@layer': {
 		[cssLayerComponent]: {
-			display: '-webkit-box',
+			display: 'flex',
 			gridColumn: 2,
 			gridRow: 1,
-			marginBlock: `calc((${LEAD_ROW_BLOCK_SIZE} - 1lh) / 2)`,
+			minInlineSize: 0,
 			overflow: 'hidden',
-			overflowWrap: 'anywhere',
-			WebkitBoxOrient: 'vertical',
-			WebkitLineClamp: NAME_LINES,
+			whiteSpace: 'nowrap',
 		},
+	},
+});
+
+/**
+ * The name as drawn, in two pieces: the stem, which gives way first and ends
+ * in an ellipsis, and the tail — the last few characters and the extension —
+ * which always shows. Where the whole name fits, the two read as one. CSS
+ * alone does the cut, so nothing is measured and nothing moves once drawn.
+ */
+export const nameParts = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			display: 'flex',
+			minInlineSize: 0,
+		},
+	},
+});
+
+export const nameStem = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			minInlineSize: 0,
+			overflow: 'hidden',
+			textOverflow: 'ellipsis',
+		},
+	},
+});
+
+export const nameTail = style({
+	'@layer': {
+		[cssLayerComponent]: { flexShrink: 0 },
 	},
 });
 
@@ -414,15 +435,16 @@ export const glyph = styleVariants(
 );
 
 /**
- * The slot is as wide as its buttons. It sits in the first row, beside the
- * name, and its height is fixed, so a control taller than it spills over
- * rather than stretching the row.
+ * The slot is as wide as its buttons. It sits in the first row and is one
+ * name line tall, so its buttons are centred on the name. A button is taller
+ * than the line and spills evenly over and under it, into the row's padding
+ * and beside the status line, rather than stretching the row.
  */
 export const actions = style({
 	'@layer': {
 		[cssLayerComponent]: {
 			alignItems: 'center',
-			blockSize: LEAD_ROW_BLOCK_SIZE,
+			blockSize: NAME_LINE,
 			columnGap: vars.space['2'],
 			display: 'flex',
 			gridColumn: 3,
@@ -434,6 +456,17 @@ export const actions = style({
 			marginInlineEnd: `calc(${ACTION_SLOT_OUTDENT} * -1)`,
 			minInlineSize: ACTION_SLOT_MIN_INLINE_SIZE,
 		},
+	},
+});
+
+/**
+ * The action slot is held even when it is empty, so the row keeps its places
+ * when a button comes or goes. The name runs on into an empty slot rather
+ * than being cut beside a gap.
+ */
+globalStyle(`${root}:has(> ${actions}:empty) > ${name}`, {
+	'@layer': {
+		[cssLayerComponent]: { gridColumn: '2 / -1' },
 	},
 });
 

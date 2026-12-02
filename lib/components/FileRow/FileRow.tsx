@@ -14,6 +14,7 @@ import { useBox } from '../Box/useBox/useBox';
 import { Icon } from '../Icon/Icon';
 import { ProgressBar } from '../ProgressBar/ProgressBar';
 import { Text } from '../Text/Text';
+import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 
 import * as styles from './FileRow.css';
 
@@ -30,13 +31,12 @@ export type FileRowElement = 'div' | 'li';
 
 export interface FileRowProps extends TestIdProp {
 	/**
-	 * The file's name, shown in full. It wraps onto a second and a third line
-	 * when the row is too narrow for it. Only a name that would run past three
-	 * lines is cut,
-	 * with an ellipsis; the whole name stays in the DOM for assistive
-	 * technology and is offered as the `title` on hover. A `title` cannot be
-	 * reached by keyboard or touch, so where names run that long, show the
-	 * full name somewhere else as well.
+	 * The file's name. It stays on one line. A name too long for the row is
+	 * cut in the middle with an ellipsis, so its end and its extension stay in
+	 * view: "fleet-vehi…2026.csv". Assistive technology reads the whole name,
+	 * and it is offered as the `title` on hover. A `title` cannot be reached
+	 * by keyboard or touch, so where names run long, show the full name
+	 * somewhere else as well.
 	 */
 	name: string;
 	/**
@@ -95,9 +95,10 @@ export interface FileRowProps extends TestIdProp {
 	/**
 	 * Buttons that act on the file, such as remove and retry. The slot is as
 	 * wide as its buttons, never narrower than one `small` icon-only button,
-	 * and stays in the first row, beside the name. A second button takes its
-	 * room from the name; the status line under it is not affected. Give each
-	 * button an accessible name that includes the file's name, and a tooltip.
+	 * and stays in the first row, beside the name; while it is empty the name
+	 * runs on into it. A second button takes its room from the name; the
+	 * status line under it is not affected. Give each button an accessible
+	 * name that includes the file's name, and a tooltip.
 	 */
 	actions?: ReactNode;
 	/**
@@ -127,14 +128,73 @@ const OUTCOME_ICON = {
 	error: WarningCircleIcon,
 } as const;
 
-/** Splits a name into its runs of text and the spaces between them. */
-const RUNS = /(\s+)/;
+/**
+ * How much of the name before its extension stays in view when the name is
+ * cut, so names that differ only near their end can still be told apart.
+ */
+const TAIL_STEM_CHARACTERS = 4;
+
+/** Longer than this, or holding a space, what follows the last dot is not an extension. */
+const EXTENSION_MAX_CHARACTERS = 10;
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+const RIGHT_TO_LEFT_SCRIPT =
+	/[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u;
+
+/** Letters set a direction; digits, marks and punctuation take the one around them. */
+const isLetter = (character: string) => /\p{L}/u.test(character);
+
+/** The direction set by the first letter, as `dir="auto"` reads it. */
+const firstDirection = (characters: string[]) => {
+	const letter = characters.find((character) => isLetter(character));
+
+	return letter && (RIGHT_TO_LEFT_SCRIPT.test(letter) ? 'rtl' : 'ltr');
+};
 
 /**
- * A run with no space in it longer than this has no good place to break at
- * any width a row is likely to have, so it fills each line.
+ * Splits a name into the part that may be cut and the end that always shows:
+ * the extension and a few characters before it. A name with no extension has
+ * no such end, and is cut at its end instead.
+ *
+ * Each piece is set in the name's direction on its own, so a run of the other
+ * direction that crosses the cut would be drawn out of order — a Latin
+ * "Q3-2026.pdf" inside a Persian name, say. Such a name is not split either.
  */
-const LONG_RUN = 40;
+const splitName = (name: string) => {
+	const dot = name.lastIndexOf('.');
+	const extension = dot > 0 ? name.slice(dot + 1) : '';
+	const characters = Array.from(
+		graphemes.segment(extension),
+		({ segment }) => segment,
+	);
+
+	if (
+		characters.length === 0 ||
+		characters.length > EXTENSION_MAX_CHARACTERS ||
+		/\s/.test(extension)
+	) {
+		return { stem: name, tail: '' };
+	}
+
+	const stem = Array.from(
+		graphemes.segment(name.slice(0, dot)),
+		({ segment }) => segment,
+	);
+	const kept = stem.slice(-TAIL_STEM_CHARACTERS);
+	const rest = stem.slice(0, stem.length - kept.length);
+	const nameDirection = firstDirection([...stem, ...characters]);
+	const cutDirection = firstDirection(rest.toReversed());
+
+	if (cutDirection && cutDirection !== nameDirection) {
+		return { stem: name, tail: '' };
+	}
+
+	return {
+		stem: rest.join(''),
+		tail: `${kept.join('')}.${extension}`,
+	};
+};
 
 /** Whether a slot holds something React will draw. */
 const hasContent = (node: ReactNode) =>
@@ -150,16 +210,17 @@ const hasContent = (node: ReactNode) =>
  * The row is presentational. The caller owns the upload, the status and every
  * word on screen, so nothing here needs translating.
  *
- * The name leads, in full, beside the icon and the actions. The size and the
- * status share one quieter line under it, which runs the width of the row. A
+ * The name leads, on one line beside the actions, cut in the middle when the
+ * row is too narrow for it. The size and the status share one quieter line
+ * under it, which runs the width of the row. A
  * file being worked on gets a turning ring or a bar, and a finished or failed one
  * gets a glyph and a colour beside its words.
  *
  * It is built to stay put. With a few words of status the row has the same
  * height in all five statuses, and the status line has the same room whether
  * the row holds two buttons, one or none — a list of these does not move as
- * its files progress. Copy is never cut to keep that promise: a long name
- * takes a second and a third line, and a long status wraps. The row fills
+ * its files progress. A long name keeps to its line, cut in the middle; a long
+ * status is never cut, and wraps. The row fills
  * its container, so give that container a width of its own rather than one
  * that follows its content.
  *
@@ -189,6 +250,7 @@ export const FileRow: FunctionComponent<FileRowProps> = ({
 			? clamp(progress, 0, 1)
 			: undefined;
 	const showProgress = value !== undefined;
+	const { stem, tail } = splitName(name);
 	const hasMeta = hasContent(meta);
 	const showsWords = hasContent(statusText);
 	const outcomeIcon = isOutcome && showsWords ? OUTCOME_ICON[status] : null;
@@ -221,16 +283,12 @@ export const FileRow: FunctionComponent<FileRowProps> = ({
 				title={name}
 				weight="semiBold"
 			>
-				{name.split(RUNS).map((run, index) =>
-					run.length > LONG_RUN ? (
-						// eslint-disable-next-line react/no-array-index-key -- the runs of one name, in order; they are never reordered
-						<span className={styles.longRun} key={index}>
-							{run}
-						</span>
-					) : (
-						run
-					),
-				)}
+				<VisuallyHidden as="span">{name}</VisuallyHidden>
+				{/* Drawn in two pieces so the end survives a cut. The pieces take the name's own direction, so a Latin name in a right-to-left row keeps its order. */}
+				<span aria-hidden className={styles.nameParts} dir="auto">
+					<span className={styles.nameStem}>{stem}</span>
+					<span className={styles.nameTail}>{tail}</span>
+				</span>
 			</Text>
 			<div className={styles.statusLine({ progress: showProgress })}>
 				{hasMeta ? (
