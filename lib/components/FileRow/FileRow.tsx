@@ -137,7 +137,20 @@ const TAIL_STEM_CHARACTERS = 4;
 /** Longer than this, or holding a space, what follows the last dot is not an extension. */
 const EXTENSION_MAX_CHARACTERS = 10;
 
-const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+/**
+ * A name's characters as a reader sees them, so a cut never splits an accent
+ * from its letter or an emoji from its parts. Where `Intl.Segmenter` is
+ * missing, code points are the nearest fallback, as in `Avatar`.
+ */
+const charactersOf = (text: string) =>
+	typeof Intl.Segmenter === 'function'
+		? Array.from(
+				new Intl.Segmenter(undefined, {
+					granularity: 'grapheme',
+				}).segment(text),
+				({ segment }) => segment,
+			)
+		: [...text];
 
 const RIGHT_TO_LEFT_SCRIPT =
 	/[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u;
@@ -164,10 +177,7 @@ const firstDirection = (characters: string[]) => {
 const splitName = (name: string) => {
 	const dot = name.lastIndexOf('.');
 	const extension = dot > 0 ? name.slice(dot + 1) : '';
-	const characters = Array.from(
-		graphemes.segment(extension),
-		({ segment }) => segment,
-	);
+	const characters = charactersOf(extension);
 
 	if (
 		characters.length === 0 ||
@@ -177,14 +187,11 @@ const splitName = (name: string) => {
 		return { stem: name, tail: '' };
 	}
 
-	const stem = Array.from(
-		graphemes.segment(name.slice(0, dot)),
-		({ segment }) => segment,
-	);
+	const stem = charactersOf(name.slice(0, dot));
 	const kept = stem.slice(-TAIL_STEM_CHARACTERS);
 	const rest = stem.slice(0, stem.length - kept.length);
 	const nameDirection = firstDirection([...stem, ...characters]);
-	const cutDirection = firstDirection(rest.toReversed());
+	const cutDirection = firstDirection([...rest].reverse());
 
 	if (cutDirection && cutDirection !== nameDirection) {
 		return { stem: name, tail: '' };
