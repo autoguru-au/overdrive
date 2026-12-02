@@ -4,6 +4,7 @@ import * as React from 'react';
 import { createContext, PropsWithChildren, useContext, useMemo } from 'react';
 
 import type { ThemeTokens as Tokens } from '../../themes';
+import type { IntentStripeProps } from '../IntentStripe/IntentStripe';
 
 export interface TableContext {
 	/**
@@ -27,6 +28,13 @@ export interface TableRowContext {
 	 * Defaults to `true`.
 	 */
 	hover?: boolean;
+
+	/**
+	 * The row's intent accent. When set, every `TableCell` of the row renders
+	 * an `IntentStripe` of this intent along its left edge, and CSS
+	 * shows only the one in the row's first cell.
+	 */
+	intent?: IntentStripeProps['intent'];
 }
 
 const tableContext = createContext<TableContext | null>(null);
@@ -49,12 +57,13 @@ export const TableContextProvider: FunctionComponent<
 
 export const TableRowContextProvider: FunctionComponent<
 	PropsWithChildren<TableRowContext>
-> = ({ hover = true, children }) => {
+> = ({ hover = true, intent, children }) => {
 	const value = useMemo(
 		() => ({
 			hover,
+			intent,
 		}),
-		[hover],
+		[hover, intent],
 	);
 	return (
 		<tableRowContext.Provider value={value}>

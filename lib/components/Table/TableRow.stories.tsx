@@ -1,14 +1,19 @@
 import { Meta, type StoryObj } from '@storybook/react-vite';
-import React from 'react';
-import { expect } from 'storybook/test';
+import React, { useState } from 'react';
+import { expect, userEvent, within } from 'storybook/test';
 
+import { Box } from '../Box/Box';
+import { Button } from '../Button/Button';
 import { DataTable } from '../DataTable/DataTable';
+import { FlexStack } from '../Flex/FlexStack';
+import { Heading } from '../Heading/Heading';
+import { Text } from '../Text/Text';
 
 import { Table } from './Table';
 import { TableCell } from './TableCell';
 import { root as tableCellRoot } from './TableCell.css';
 import { TableHeadCell } from './TableHeadCell';
-import { TableRow } from './TableRow';
+import { TableRow, type TableRowProps } from './TableRow';
 import { rowEntering } from './TableRow.css';
 import { TableRowGroup } from './TableRowGroup';
 
@@ -34,6 +39,18 @@ const meta: Meta<typeof TableRow> = {
 			table: {
 				type: { summary: 'number' },
 				defaultValue: { summary: 'undefined (no animation)' },
+			},
+		},
+		intent: {
+			control: 'select',
+			options: [undefined, 'danger', 'information', 'success', 'warning'],
+			description:
+				"Opt-in intent accent. Paints an `IntentStripe` along the left edge of the row's first cell and sets `data-intent` on the row. Decorative: put the status it stands for in a cell as text too.",
+			table: {
+				type: {
+					summary: "'danger' | 'information' | 'success' | 'warning'",
+				},
+				defaultValue: { summary: 'undefined (no accent)' },
 			},
 		},
 		hover: {
@@ -441,5 +458,463 @@ export const ConsumerBackgroundBeatsWash: Story = {
 				'component',
 			]);
 		});
+	},
+};
+
+type Intent = NonNullable<TableRowProps['intent']>;
+
+interface IntentRow {
+	id: string;
+	intent?: Intent;
+	asset: string;
+	/** A second, quieter line under the asset */
+	detail?: string;
+	status: string;
+	amount: string;
+}
+
+interface IntentTableArgs {
+	assetHeading: string;
+	statusHeading: string;
+	amountHeading: string;
+	rows: IntentRow[];
+}
+
+/* The first and last columns hug their copy and the status takes the rest. */
+const HUG_COLUMNS = 'auto minmax(0, 1fr) auto';
+/* The first column takes the rest and wraps, for copy too long to hug. */
+const WRAP_COLUMNS = 'minmax(0, 1fr) auto auto';
+
+/*
+ * `strongStatus` sets the status of a row with an intent in strong text. That
+ * is the story's own choice, not something `intent` does.
+ */
+const IntentTable = ({
+	assetHeading,
+	statusHeading,
+	amountHeading,
+	rows,
+	columnTemplate = HUG_COLUMNS,
+	strongStatus = false,
+}: IntentTableArgs & { columnTemplate?: string; strongStatus?: boolean }) => (
+	<Table columnTemplate={columnTemplate}>
+		<TableRowGroup>
+			<TableRow>
+				<TableHeadCell>{assetHeading}</TableHeadCell>
+				<TableHeadCell>{statusHeading}</TableHeadCell>
+				<TableHeadCell align="right">{amountHeading}</TableHeadCell>
+			</TableRow>
+		</TableRowGroup>
+		<TableRowGroup>
+			{rows.map((row) => (
+				<TableRow key={row.id} intent={row.intent}>
+					<TableCell>
+						<FlexStack>
+							<Text
+								as="span"
+								breakWord
+								color="primary"
+								display="block"
+								size="3"
+							>
+								{row.asset}
+							</Text>
+							{row.detail ? (
+								<Text
+									as="span"
+									color="secondary"
+									display="block"
+									size="2"
+								>
+									{row.detail}
+								</Text>
+							) : null}
+						</FlexStack>
+					</TableCell>
+					<TableCell>
+						<Text
+							as="span"
+							color="primary"
+							display="block"
+							size="3"
+							strong={strongStatus && Boolean(row.intent)}
+						>
+							{row.status}
+						</Text>
+					</TableCell>
+					<TableCell align="right">{row.amount}</TableCell>
+				</TableRow>
+			))}
+		</TableRowGroup>
+	</Table>
+);
+
+const intentTableArgs: IntentTableArgs = {
+	assetHeading: 'Intent',
+	statusHeading: 'Status',
+	amountHeading: 'Jobs',
+	rows: [
+		{
+			id: 'danger',
+			intent: 'danger',
+			asset: 'danger',
+			status: 'Overdue',
+			amount: '3',
+		},
+		{
+			id: 'warning',
+			intent: 'warning',
+			asset: 'warning',
+			status: 'Due soon',
+			amount: '12',
+		},
+		{
+			id: 'information',
+			intent: 'information',
+			asset: 'information',
+			status: 'Quoted',
+			amount: '5',
+		},
+		{
+			id: 'success',
+			intent: 'success',
+			asset: 'success',
+			status: 'Serviced',
+			amount: '41',
+		},
+		{
+			id: 'none',
+			asset: 'none',
+			status: 'On track',
+			amount: '127',
+		},
+	],
+};
+
+/* The intent stories take table copy as args, not TableRow props. */
+const intentControls = {
+	controls: {
+		include: ['assetHeading', 'statusHeading', 'amountHeading', 'rows'],
+	},
+};
+
+const INTENT_STRIPE = '[data-od-component="intent-stripe"]';
+const DATA_INTENT = 'data-intent';
+
+const firstVisibleStripes = (row: HTMLElement) =>
+	Array.from(row.querySelectorAll<HTMLElement>(INTENT_STRIPE)).filter(
+		(stripe) => getComputedStyle(stripe).display !== 'none',
+	);
+
+/**
+ * `intent` paints an `IntentStripe` along the left edge of the row's
+ * first cell. Here is one row for each value, named in its first cell, and a
+ * plain row for comparison. The stripe is all the prop adds: it is decorative,
+ * so each row also states its status as text in a cell, and colour is never
+ * the only signal.
+ */
+export const Intents: StoryObj<IntentTableArgs> = {
+	parameters: intentControls,
+	args: intentTableArgs,
+	render: (args) => (
+		<Box width="full" maxWidth="small">
+			<IntentTable {...args} />
+		</Box>
+	),
+};
+
+/**
+ * How the accent reads in a real table: most rows are plain, and only the
+ * ones that need attention carry an intent. Sorted with the most urgent
+ * first, the accents gather at the top and the eye lands there before
+ * reading a word. The status sits in the next column, one glance away from
+ * the accent. This table also sets it in strong text for the rows that need
+ * attention: that is the table's own choice, not part of `intent`.
+ */
+export const IntentSchedule: StoryObj<IntentTableArgs> = {
+	parameters: intentControls,
+	args: {
+		assetHeading: 'Vehicle',
+		statusHeading: 'Status',
+		amountHeading: 'Due',
+		rows: [
+			{
+				id: 'DB40ZI',
+				intent: 'danger',
+				asset: 'Triton',
+				detail: 'DB40ZI',
+				status: 'Overdue',
+				amount: '19 Nov',
+			},
+			{
+				id: 'FA18PQ',
+				intent: 'warning',
+				asset: 'HiLux',
+				detail: 'FA18PQ',
+				status: 'Due soon',
+				amount: '4 Dec',
+			},
+			{
+				id: 'CX72RM',
+				intent: 'warning',
+				asset: 'Outlander',
+				detail: 'CX72RM',
+				status: 'Due soon',
+				amount: '10 Dec',
+			},
+			{
+				id: 'EK55TW',
+				asset: 'D-Max',
+				detail: 'EK55TW',
+				status: 'On track',
+				amount: '14 Jan',
+			},
+			{
+				id: 'BN31LC',
+				asset: 'Ranger',
+				detail: 'BN31LC',
+				status: 'On track',
+				amount: '2 Feb',
+			},
+			{
+				id: 'GH07KD',
+				asset: 'HiAce',
+				detail: 'GH07KD',
+				status: 'On track',
+				amount: '23 Feb',
+			},
+			{
+				id: 'JT64NV',
+				asset: 'Transit',
+				detail: 'JT64NV',
+				status: 'On track',
+				amount: '9 Mar',
+			},
+		],
+	},
+	render: (args) => (
+		<Box width="full" maxWidth="small">
+			<FlexStack gap="4">
+				<FlexStack gap="1">
+					<Heading as="h3" size="5">
+						Service schedule
+					</Heading>
+					<Text size="3" color="secondary">
+						3 of 7 vehicles need attention
+					</Text>
+				</FlexStack>
+				<IntentTable {...args} strongStatus />
+			</FlexStack>
+		</Box>
+	),
+};
+
+/**
+ * Long German and Japanese copy, passed as args. The first column takes the
+ * width that is left, so its copy wraps inside the cell and a word longer than
+ * the cell breaks. The stripe stretches with the row and still takes no space
+ * of its own. Soft hyphens in the long German words say where they may break.
+ */
+export const IntentLongCopy: StoryObj<IntentTableArgs> = {
+	parameters: intentControls,
+	args: {
+		assetHeading: 'Fahrzeug',
+		statusHeading: 'Status',
+		amountHeading: '金額',
+		rows: [
+			{
+				id: 'de-danger',
+				intent: 'danger',
+				asset: 'Nutz\u00ADfahr\u00ADzeug\u00ADflot\u00ADten\u00ADwar\u00ADtungs\u00ADver\u00ADein\u00ADba\u00ADrung DB40ZI',
+				status: 'Überfällig',
+				amount: '1.284 €',
+			},
+			{
+				id: 'ja-warning',
+				intent: 'warning',
+				asset: '三菱トライトン 業務用車両 定期点検の期限間近 DB40ZI',
+				status: '期限間近',
+				amount: '¥128,400',
+			},
+			{
+				id: 'de-success',
+				intent: 'success',
+				asset: 'Kraft\u00ADfahr\u00ADzeug\u00ADhaft\u00ADpflicht\u00ADver\u00ADsi\u00ADche\u00ADrung CX72RM',
+				status: 'Erledigt',
+				amount: '642 €',
+			},
+		],
+	},
+	render: (args) => (
+		<Box width="full" maxWidth="small">
+			<IntentTable {...args} columnTemplate={WRAP_COLUMNS} />
+		</Box>
+	),
+};
+
+/**
+ * Interaction Test: the accent sits in the first cell only, at its
+ * left edge and full height, paints a distinct colour per intent, is
+ * mirrored to `data-intent`, and leaves a plain row untouched.
+ */
+export const IntentInteractionTest: StoryObj<IntentTableArgs> = {
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { ...intentControls, chromatic: { disable: true } },
+	args: intentTableArgs,
+	render: (args) => <IntentTable {...args} />,
+	play: async ({ args, canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const bodyRows = canvas.getAllByRole('row').slice(1);
+
+		await step('each row mirrors its intent to data-intent', async () => {
+			await expect(bodyRows.length).toBe(args.rows.length);
+			for (const [index, row] of bodyRows.entries()) {
+				const { intent } = args.rows[index];
+				await (intent
+					? expect(row).toHaveAttribute(DATA_INTENT, intent)
+					: expect(row).not.toHaveAttribute(DATA_INTENT));
+			}
+		});
+
+		await step('only the first cell shows the stripe', async () => {
+			for (const [index, row] of bodyRows.entries()) {
+				const stripes = firstVisibleStripes(row);
+				if (!args.rows[index].intent) {
+					await expect(
+						row.querySelectorAll(INTENT_STRIPE),
+					).toHaveLength(0);
+					continue;
+				}
+				await expect(stripes).toHaveLength(1);
+				await expect(stripes[0].parentElement).toBe(
+					within(row).getAllByRole('gridcell')[0],
+				);
+			}
+		});
+
+		await step(
+			'the stripe spans the left edge of the first cell',
+			async () => {
+				const row = bodyRows[0];
+				const cell = within(row).getAllByRole('gridcell')[0];
+				const [stripe] = firstVisibleStripes(row);
+				const cellBox = cell.getBoundingClientRect();
+				const stripeBox = stripe.getBoundingClientRect();
+
+				// An absolute 100% height fills the padding box, which stops
+				// above the cell's bottom border.
+				const paddingBoxHeight =
+					cellBox.height -
+					Number.parseFloat(getComputedStyle(cell).borderBottomWidth);
+
+				await expect(stripeBox.left).toBeCloseTo(cellBox.left, 1);
+				await expect(stripeBox.top).toBeCloseTo(cellBox.top, 1);
+				await expect(stripeBox.height).toBeCloseTo(paddingBoxHeight, 1);
+				await expect(stripeBox.width).toBeGreaterThan(0);
+			},
+		);
+
+		await step('each intent paints its own colour', async () => {
+			const colours = bodyRows
+				.filter((_, index) => args.rows[index].intent)
+				.map(
+					(row) =>
+						getComputedStyle(firstVisibleStripes(row)[0])
+							.backgroundColor,
+				);
+
+			for (const colour of colours) {
+				await expect(colour).not.toBe('rgba(0, 0, 0, 0)');
+			}
+			await expect(new Set(colours).size).toBe(colours.length);
+		});
+	},
+};
+
+interface IntentLayoutArgs extends IntentTableArgs {
+	nextIntentLabel: string;
+}
+
+const intentCycle: Array<Intent | undefined> = [
+	undefined,
+	'danger',
+	'information',
+	'success',
+	'warning',
+];
+
+const IntentCycler = ({ nextIntentLabel, ...table }: IntentLayoutArgs) => {
+	const [step, setStep] = useState(0);
+	const intent = intentCycle[step % intentCycle.length];
+
+	return (
+		<Box display="flex" flexDirection="column" gap="4">
+			<Box>
+				<Button
+					size="small"
+					withDoubleClicks
+					onClick={() => setStep((s) => s + 1)}
+				>
+					{nextIntentLabel}
+				</Button>
+			</Box>
+			<IntentTable
+				{...table}
+				rows={table.rows.map((row) => ({ ...row, intent }))}
+			/>
+		</Box>
+	);
+};
+
+const boxesOf = (elements: HTMLElement[]) =>
+	elements.map((element) => {
+		const { x, y, width, height } = element.getBoundingClientRect();
+		return [x, y, width, height];
+	});
+
+/**
+ * Zero layout shift: the table, every cell and the text inside it keep the
+ * same box while the rows go from no intent through each of the four and back
+ * to none.
+ */
+export const IntentNoLayoutShift: StoryObj<IntentLayoutArgs> = {
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: {
+		controls: {
+			include: [...intentControls.controls.include, 'nextIntentLabel'],
+		},
+		chromatic: { disable: true },
+	},
+	args: {
+		...intentTableArgs,
+		rows: intentTableArgs.rows.slice(0, 2),
+		nextIntentLabel: 'Next intent',
+	},
+	render: (args) => <IntentCycler {...args} />,
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const table = canvas.getAllByRole('grid')[0];
+		const measured = () => {
+			const cells = within(table).getAllByRole('gridcell');
+			const texts = cells.flatMap((cell) =>
+				Array.from(cell.querySelectorAll<HTMLElement>('span')),
+			);
+			return boxesOf([table, ...cells, ...texts]);
+		};
+		const before = measured();
+
+		// Each click moves to the next intent, wrapping back to none at the end.
+		for (const intent of [...intentCycle.slice(1), intentCycle[0]]) {
+			await step(`${intent ?? 'no intent'} keeps every box`, async () => {
+				await userEvent.click(canvas.getAllByRole('button')[0]);
+				const rows = within(table).getAllByRole('row').slice(1);
+				for (const row of rows) {
+					await (intent
+						? expect(row).toHaveAttribute(DATA_INTENT, intent)
+						: expect(row).not.toHaveAttribute(DATA_INTENT));
+				}
+				await expect(measured()).toEqual(before);
+			});
+		}
 	},
 };
