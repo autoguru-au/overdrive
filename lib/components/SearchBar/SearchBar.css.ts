@@ -184,12 +184,19 @@ const narrowBar = `${searchBarContainer} (width < ${END_SLOT_ROOMY_WIDTH})`;
  * tells a disabled bar from a hovered one.
  *
  * A bar without a slot keeps its own disabled look.
+ *
+ * A query container takes no width from its content, so a bar with a slot
+ * would shrink to its padding in a parent that sizes it to its content (a
+ * flex row, a centred column, `fit-content`). It takes the full width of
+ * its parent instead, which is what a block-level bar does anyway.
  */
 export const searchBarWithEndSlotStyle = style({
 	'@layer': {
 		[cssLayerComponent]: {
+			boxSizing: 'border-box',
 			containerName: searchBarContainer,
 			containerType: 'inline-size',
+			inlineSize: '100%',
 			selectors: {
 				'&:disabled, &[data-disabled]': {
 					backgroundColor: tokens.color.background.emphasisInactive,

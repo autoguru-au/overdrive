@@ -197,6 +197,13 @@ const ROOMY_BAR_WIDTH = 480;
 /** A width well under that, for a bar in a side panel or a narrow column. */
 const NARROW_BAR_WIDTH = 320;
 
+/**
+ * Stories whose play functions check layout, which jsdom cannot reach, drop
+ * the component's `beta` tag so that `bun run test:a11y` runs them; it
+ * skips `beta` stories.
+ */
+const PLAY_TAGS = ['!beta'];
+
 const endSlotArgs = {
 	lang: { label: COPY.placeholder, clear: COPY.clear },
 	maxLength: undefined,
@@ -215,6 +222,7 @@ const endSlotArgs = {
  * small buttons, so there the whole placeholder can still be read.
  */
 export const WithEndSlot: Story = {
+	tags: PLAY_TAGS,
 	args: { ...endSlotArgs },
 	render: (args) => (
 		<AskBar args={args} dictateLabel={COPY.dictate} sendLabel={COPY.send} />
@@ -260,6 +268,7 @@ export const WithEndSlot: Story = {
  */
 export const EndSlotWithValue: Story = {
 	...WithEndSlot,
+	tags: PLAY_TAGS,
 	args: {
 		...endSlotArgs,
 		defaultValue: COPY.question,
@@ -297,6 +306,7 @@ export const EndSlotWithValue: Story = {
  */
 export const EndSlotWithValueFocused: Story = {
 	...EndSlotWithValue,
+	tags: PLAY_TAGS,
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
 		const field = canvas.getAllByRole('searchbox')[0];
@@ -330,6 +340,7 @@ export const EndSlotWithValueFocused: Story = {
  * a caller short of room can pass one control at a time.
  */
 export const EndSlotInNarrowBar: Story = {
+	tags: PLAY_TAGS,
 	args: { ...endSlotArgs },
 	render: (args) => (
 		<div style={{ maxWidth: NARROW_BAR_WIDTH, width: '100%' }}>
@@ -394,6 +405,7 @@ export const EndSlotWithOneControl: Story = {
  * `TaskSearch`.
  */
 export const EndSlotReserved: Story = {
+	tags: PLAY_TAGS,
 	args: {
 		...endSlotArgs,
 		endSlot: null,
