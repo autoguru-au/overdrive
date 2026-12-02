@@ -2,10 +2,11 @@ import { CarIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { type ComponentProps } from 'react';
 import { action } from 'storybook/actions';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 
 import { argTypesExampleIcons } from '../../stories/shared/argTypes';
 import { DateInput } from '../DateInput/DateInput';
+import { FlexStack } from '../Flex/FlexStack';
 
 import { AutoSuggest } from './AutoSuggest';
 
@@ -174,5 +175,124 @@ export const A11yOpenList: Story = {
 		});
 
 		await expect(portal.getAllByRole('option').length).toBeGreaterThan(0);
+	},
+};
+
+const germanLabels = {
+	clear: 'Eingabe löschen',
+	close: 'Vollbildansicht schließen',
+};
+
+const japaneseLabels = {
+	clear: '入力内容をクリア',
+	close: '全画面表示を閉じる',
+};
+
+/** Width and height of an element's box, for comparing two instances. */
+const boxSize = (element: HTMLElement) => {
+	const { width, height } = element.getBoundingClientRect();
+
+	return { width, height };
+};
+
+/**
+ * `lang` replaces the two labels the component owns: `clear` names the button
+ * that empties a focused field, and `close` names the button that closes the
+ * full-screen view on small screens. Neither is visible text. The story
+ * focuses the field so the clear button is on screen; below the `desktop`
+ * breakpoint the close button joins it.
+ */
+export const TranslatedLabels: Story = {
+	args: {
+		lang: germanLabels,
+		placeholder: 'Automarke auswählen',
+	},
+	play: async ({ canvasElement, userEvent }) => {
+		const [input] = within(canvasElement).getAllByRole('searchbox');
+
+		await userEvent.click(input);
+
+		const [clear] = await within(document.body).findAllByRole('button', {
+			name: germanLabels.clear,
+		});
+
+		await expect(clear).toBeVisible();
+	},
+};
+
+/**
+ * The first field keeps the English defaults and the second takes its labels
+ * from `lang`, so the two boxes can be compared. The `close` label only
+ * renders below the `desktop` breakpoint and is covered by the unit spec.
+ */
+export const TranslatedLabelsInteractionTest: Story = {
+	args: {
+		lang: japaneseLabels,
+		onChange: fn(),
+	},
+	// Out of Chromatic and theme runs: `TranslatedLabels` already snapshots the
+	// translated labels, and this play function checks names and box sizes,
+	// which no theme changes.
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disableSnapshot: true } },
+	render: (args) => (
+		<FlexStack gap="6">
+			<AutoSuggest {...args} name="reference" lang={undefined} />
+			<AutoSuggest {...args} />
+		</FlexStack>
+	),
+	play: async ({ args, canvasElement, step, userEvent }) => {
+		const canvas = within(canvasElement);
+		const [reference, translated] = canvas.getAllByRole('combobox');
+		const [referenceInput, translatedInput] =
+			canvas.getAllByRole('searchbox');
+		let translatedBox = boxSize(translated);
+
+		await step('the clear button takes its name from lang', async () => {
+			await userEvent.click(translatedInput);
+
+			const [clear] = await within(translated).findAllByRole('button', {
+				name: japaneseLabels.clear,
+			});
+
+			await expect(clear).toBeVisible();
+
+			translatedBox = boxSize(translated);
+		});
+
+		await step('the default holds without lang', async () => {
+			await userEvent.click(referenceInput);
+
+			const [clear] = await within(reference).findAllByRole('button', {
+				name: 'clear',
+			});
+
+			await expect(clear).toBeVisible();
+		});
+
+		await step('a translated label leaves the box unchanged', async () => {
+			await expect(translatedBox).toEqual(boxSize(reference));
+		});
+
+		await step(
+			'the translated clear button empties the field',
+			async () => {
+				await userEvent.click(translatedInput);
+
+				const [clear] = await within(translated).findAllByRole(
+					'button',
+					{
+						name: japaneseLabels.clear,
+					},
+				);
+
+				await userEvent.click(clear);
+
+				await expect(args.onChange).toHaveBeenLastCalledWith({
+					text: '',
+					payload: undefined,
+				});
+			},
+		);
 	},
 };

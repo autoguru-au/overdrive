@@ -20,7 +20,7 @@ import { DropDownOptionsList } from './DropDownOptionsList';
 
 type ButtonProps = Omit<
 	ComponentProps<typeof Button>,
-	'is' | 'children' | 'onClick'
+	'is' | 'children' | 'onClick' | 'aria-pressed'
 >;
 type FlyoutProps = Pick<ComponentProps<typeof Flyout>, 'alignment'>;
 

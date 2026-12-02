@@ -199,6 +199,75 @@ describe('<LoadingBox />', () => {
 			}
 		});
 
+		it('ends a stack of lines short', () => {
+			render(<LoadingBox lines={3} data-testid="loading-box" />);
+
+			const [first, second, last] = Array.from(
+				screen.getByTestId('loading-box').children,
+			);
+			expect(first).not.toHaveClass(styles.lastLine);
+			expect(second).not.toHaveClass(styles.lastLine);
+			expect(last).toHaveClass(styles.lastLine);
+		});
+
+		it('keeps a single box full width', () => {
+			render(<LoadingBox data-testid="loading-box" />);
+
+			expect(screen.getByTestId('loading-box')).not.toHaveClass(
+				styles.lastLine,
+			);
+		});
+
+		it('rounds each line and leaves the wrapper square', () => {
+			render(
+				<>
+					<LoadingBox lines={2} data-testid="square" />
+					<LoadingBox
+						lines={2}
+						borderRadius="sm"
+						data-testid="rounded"
+					/>
+				</>,
+			);
+
+			const square = screen.getByTestId('square');
+			const rounded = screen.getByTestId('rounded');
+			expect(rounded.className).toBe(square.className);
+			for (const [index, line] of Array.from(rounded.children).entries())
+				expect(line.className).not.toBe(
+					square.children[index].className,
+				);
+		});
+
+		it('rounds a text line with a clip, not a border radius', () => {
+			render(
+				<>
+					<LoadingBox textLine data-testid="square" />
+					<LoadingBox
+						textLine
+						borderRadius="pill"
+						data-testid="single"
+					/>
+					<LoadingBox
+						textLine
+						lines={2}
+						borderRadius="pill"
+						data-testid="stack"
+					/>
+				</>,
+			);
+
+			const square = screen.getByTestId('square');
+			const single = screen.getByTestId('single');
+			expect(square).not.toHaveClass(styles.textLineRadius.pill);
+			expect(single).toHaveClass(styles.textLineRadius.pill);
+			expect(
+				single.className.replace(styles.textLineRadius.pill, '').trim(),
+			).toBe(square.className);
+			for (const line of Array.from(screen.getByTestId('stack').children))
+				expect(line).toHaveClass(styles.textLineRadius.pill);
+		});
+
 		it('renders a single box for lines={1}', () => {
 			const { container } = render(<LoadingBox lines={1} />);
 			const { container: expected } = render(<LoadingBox />);

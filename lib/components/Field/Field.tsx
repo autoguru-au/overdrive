@@ -1,4 +1,4 @@
-import type { ClassValue } from 'clsx';
+import clsx, { type ClassValue } from 'clsx';
 import React, { type FunctionComponent, type ReactNode } from 'react';
 
 import type { TestIdProp } from '../../types';
@@ -51,6 +51,9 @@ export interface FieldProps extends TestIdProp {
 	className?: ClassValue;
 }
 
+/** Ends the label's text, so no line breaks between it and the indicator. */
+const WORD_JOINER = '\u2060';
+
 /**
  * Puts a label, and optionally a description, above a form control.
  *
@@ -87,10 +90,14 @@ export const Field: FunctionComponent<FieldProps> = ({
 	const { Component: Root, componentProps: rootProps } = useBox({
 		// a tight gap, so the label reads as belonging to its control rather
 		// than to the field above it
-		className: [stack({ gap: '1' }), className],
+		className: [stack({ gap: 'none' }), styles.root, className],
 		odComponent: 'field',
 		testId,
 	});
+
+	const hasDescription = !(
+		description == null || typeof description === 'boolean'
+	);
 
 	return (
 		<Root {...rootProps}>
@@ -100,16 +107,25 @@ export const Field: FunctionComponent<FieldProps> = ({
 				size={styles.LABEL_TEXT_SIZE}
 				weight="semiBold"
 				color="primary"
-				className={styles.label}
+				className={clsx(
+					styles.label,
+					requiredIndicator && styles.labelWithIndicator,
+					!hasDescription && styles.aboveControl,
+				)}
 			>
-				{label}
 				{/*
-				 * The indicator follows a real space, so it stays a separate
-				 * word in the control's accessible name.
+				 * With an indicator, the label does not wrap but the caller's
+				 * text inside it does. A word joiner, hidden from assistive
+				 * technology, ends that text, so Chromium cannot break the line
+				 * after the space that follows. The indicator moves to a new
+				 * line with the label's last word and is never left alone. The
+				 * real space keeps the indicator a separate word in the
+				 * control's accessible name.
 				 */}
 				{requiredIndicator ? (
 					<>
-						{' '}
+						<span className={styles.labelText}>{label}</span>
+						<span aria-hidden="true">{WORD_JOINER}</span>{' '}
 						<Text
 							size={styles.LABEL_TEXT_SIZE}
 							weight="normal"
@@ -118,9 +134,11 @@ export const Field: FunctionComponent<FieldProps> = ({
 							{requiredIndicator}
 						</Text>
 					</>
-				) : null}
+				) : (
+					label
+				)}
 			</Text>
-			{description == null || typeof description === 'boolean' ? null : (
+			{hasDescription ? (
 				// a span, not a paragraph: block content passed by a caller
 				// would otherwise be re-parented by the HTML parser and break
 				// hydration
@@ -128,11 +146,12 @@ export const Field: FunctionComponent<FieldProps> = ({
 					id={`${htmlFor}-description`}
 					size={styles.DESCRIPTION_TEXT_SIZE}
 					color="secondary"
-					className={styles.description}
+					wrap="pretty"
+					className={clsx(styles.description, styles.aboveControl)}
 				>
 					{description}
 				</Text>
-			)}
+			) : null}
 			{children}
 		</Root>
 	);

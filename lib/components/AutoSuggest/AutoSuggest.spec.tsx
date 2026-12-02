@@ -234,4 +234,142 @@ describe('<AutoSuggest />', () => {
 			}),
 		);
 	});
+
+	describe('lang', () => {
+		it('names the clear button from lang', async () => {
+			const user = userEvent.setup();
+
+			render(
+				<AutoSuggest
+					{...defaultProps}
+					value={mockSuggestions[0]}
+					lang={{ clear: 'Eingabe löschen' }}
+					inlineOptions
+				/>,
+			);
+
+			await user.click(screen.getByDisplayValue('Apple'));
+
+			expect(
+				await screen.findByRole('button', { name: 'Eingabe löschen' }),
+			).toBeInTheDocument();
+			expect(
+				screen.queryByRole('button', { name: 'clear' }),
+			).not.toBeInTheDocument();
+		});
+
+		it('names the full-screen close button "close" by default', async () => {
+			const user = userEvent.setup();
+
+			render(<AutoSuggest {...defaultProps} />);
+
+			await user.click(screen.getByDisplayValue(''));
+
+			expect(
+				await screen.findByRole('button', { name: 'close' }),
+			).toBeInTheDocument();
+		});
+
+		it('names the full-screen close and clear buttons from lang', async () => {
+			const user = userEvent.setup();
+
+			render(
+				<AutoSuggest
+					{...defaultProps}
+					value={mockSuggestions[0]}
+					lang={{ clear: '入力をクリア', close: '閉じる' }}
+				/>,
+			);
+
+			await user.click(screen.getByDisplayValue('Apple'));
+
+			expect(
+				await screen.findByRole('button', { name: '閉じる' }),
+			).toBeInTheDocument();
+			expect(
+				await screen.findByRole('button', { name: '入力をクリア' }),
+			).toBeInTheDocument();
+			expect(
+				screen.queryByRole('button', { name: 'close' }),
+			).not.toBeInTheDocument();
+		});
+
+		it('renames a mounted clear button when lang changes', async () => {
+			const user = userEvent.setup();
+			const props = {
+				...defaultProps,
+				value: mockSuggestions[0],
+				inlineOptions: true,
+			};
+
+			const { rerender } = render(
+				<AutoSuggest {...props} lang={{ clear: 'Eingabe löschen' }} />,
+			);
+
+			await user.click(screen.getByDisplayValue('Apple'));
+			await screen.findByRole('button', { name: 'Eingabe löschen' });
+
+			rerender(
+				<AutoSuggest {...props} lang={{ clear: '入力をクリア' }} />,
+			);
+
+			expect(
+				screen.getByRole('button', { name: '入力をクリア' }),
+			).toBeInTheDocument();
+			expect(
+				screen.queryByRole('button', { name: 'Eingabe löschen' }),
+			).not.toBeInTheDocument();
+		});
+
+		it('falls back to the default for a label lang leaves out', async () => {
+			const user = userEvent.setup();
+
+			render(
+				<AutoSuggest
+					{...defaultProps}
+					value={mockSuggestions[0]}
+					lang={{ close: 'Schließen' }}
+					inlineOptions
+				/>,
+			);
+
+			await user.click(screen.getByDisplayValue('Apple'));
+
+			expect(
+				await screen.findByRole('button', { name: 'clear' }),
+			).toBeInTheDocument();
+		});
+
+		it('keeps a translation object off the input', () => {
+			render(
+				<AutoSuggest
+					{...defaultProps}
+					lang={{ clear: 'Eingabe löschen' }}
+				/>,
+			);
+
+			expect(screen.getByRole('searchbox')).not.toHaveAttribute('lang');
+		});
+
+		it('still forwards a string to the input as the native lang attribute', async () => {
+			const user = userEvent.setup();
+
+			render(
+				<AutoSuggest
+					{...defaultProps}
+					value={mockSuggestions[0]}
+					lang="de"
+					inlineOptions
+				/>,
+			);
+
+			expect(screen.getByRole('searchbox')).toHaveAttribute('lang', 'de');
+
+			await user.click(screen.getByDisplayValue('Apple'));
+
+			expect(
+				await screen.findByRole('button', { name: 'clear' }),
+			).toBeInTheDocument();
+		});
+	});
 });

@@ -14,16 +14,36 @@ export enum EChangeDirection {
 
 type TOnChangeEventHandler = (event: EChangeDirection) => void;
 
+const defaultEnglish = {
+	label: 'pagination',
+	next: 'next page',
+	prev: 'previous page',
+} as const;
+
+export type SimplePaginationTextContent = Record<
+	keyof typeof defaultEnglish,
+	string
+>;
+
 export interface SimplePaginationProps {
+	/** Whether there is a next page. The next button is disabled without one. */
 	hasNext?: boolean;
+	/** Whether there is a previous page. The previous button is disabled without one. */
 	hasPrevious?: boolean;
+	/** Called with the direction when either button is pressed. */
 	onChange?: TOnChangeEventHandler;
+	/**
+	 * Language content override. `label` names the navigation landmark;
+	 * `next` and `prev` are the accessible names of the two buttons.
+	 */
+	lang?: Partial<SimplePaginationTextContent>;
 }
 
 export const SimplePagination: FunctionComponent<SimplePaginationProps> = ({
 	hasNext = false,
 	hasPrevious = false,
 	onChange = noop,
+	lang,
 }) => {
 	const handleClick = (direction: EChangeDirection) => () => {
 		onChange(direction);
@@ -32,7 +52,7 @@ export const SimplePagination: FunctionComponent<SimplePaginationProps> = ({
 	return (
 		<nav
 			className={inline({ gap: '6', center: true })}
-			aria-label="pagination"
+			aria-label={lang?.label ?? defaultEnglish.label}
 		>
 			<Button
 				rounded
@@ -40,7 +60,7 @@ export const SimplePagination: FunctionComponent<SimplePaginationProps> = ({
 				disabled={!hasPrevious}
 				size="small"
 				variant="secondary"
-				aria-label="previous page"
+				aria-label={lang?.prev ?? defaultEnglish.prev}
 				onClick={handleClick(EChangeDirection.Previous)}
 			>
 				<Icon size="medium" icon={CaretLeftIcon} />
@@ -51,7 +71,7 @@ export const SimplePagination: FunctionComponent<SimplePaginationProps> = ({
 				disabled={!hasNext}
 				size="small"
 				variant="secondary"
-				aria-label="next page"
+				aria-label={lang?.next ?? defaultEnglish.next}
 				onClick={handleClick(EChangeDirection.Next)}
 			>
 				<Icon size="medium" icon={CaretRightIcon} />
@@ -59,3 +79,5 @@ export const SimplePagination: FunctionComponent<SimplePaginationProps> = ({
 		</nav>
 	);
 };
+
+SimplePagination.displayName = 'SimplePagination';

@@ -62,9 +62,7 @@ export interface AlertBaseProps extends IntentStripeProps, TestIdProp {
 export interface AlertActionProps {
 	/**
 	 * Action slot beside the body copy, intended for a `Button`. Only rendered
-	 * under `appearance="detail"`. An alert carries either an action or a
-	 * dismiss control, never both, so this cannot be combined with
-	 * `dismissible` or `onRequestClose`.
+	 * under `appearance="detail"`.
 	 */
 	action?: ReactNode;
 	dismissible?: false;
@@ -76,21 +74,45 @@ export interface AlertDismissProps {
 
 	/**
 	 * Renders the close control. Defaults to `true` when `onRequestClose` is
-	 * given. Cannot be combined with `action`, and never rendered under
-	 * `appearance="message"`.
+	 * given. Never rendered under `appearance="message"`.
 	 */
 	dismissible?: boolean;
 
 	/**
-	 * Called when the close control is activated. Cannot be combined with
-	 * `action`, and never called under `appearance="message"`, which renders
-	 * no close control.
+	 * Called when the close control is activated. Never called under
+	 * `appearance="message"`, which renders no close control.
+	 */
+	onRequestClose?: ComponentProps<typeof Button>['onClick'];
+}
+
+/**
+ * An action and the close control together, under `appearance="detail"`.
+ * Each keeps its own slot: the action sits beside the body copy and the close
+ * control follows it at the end of the row. Other appearances render no
+ * action, as with `AlertActionProps`.
+ */
+interface AlertActionAndDismissProps {
+	/**
+	 * Action slot beside the body copy, intended for a `Button`. Only rendered
+	 * under `appearance="detail"`.
+	 */
+	action: ReactNode;
+
+	/**
+	 * Renders the close control. Defaults to `true` when `onRequestClose` is
+	 * given. Never rendered under `appearance="message"`.
+	 */
+	dismissible?: boolean;
+
+	/**
+	 * Called when the close control is activated. Never called under
+	 * `appearance="message"`, which renders no close control.
 	 */
 	onRequestClose?: ComponentProps<typeof Button>['onClick'];
 }
 
 export type AlertProps = AlertBaseProps &
-	(AlertActionProps | AlertDismissProps);
+	(AlertActionProps | AlertDismissProps | AlertActionAndDismissProps);
 
 export const Alert = ({
 	children,

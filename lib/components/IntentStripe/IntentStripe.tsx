@@ -24,3 +24,5 @@ export const IntentStripe: FunctionComponent<IntentStripeProps> = ({
 		odComponent="intent-stripe"
 	/>
 );
+
+IntentStripe.displayName = 'IntentStripe';
