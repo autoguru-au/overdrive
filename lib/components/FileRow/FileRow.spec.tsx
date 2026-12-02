@@ -26,7 +26,10 @@ describe('<FileRow />', () => {
 	it('keeps the whole name for assistive technology and in the title', () => {
 		const { drawn } = renderName(NAME);
 
-		expect(screen.getByText(NAME)).toBeInTheDocument();
+		// Matched on its own text: the copy that is read out, not the drawn pieces.
+		expect(
+			screen.getByText(NAME).closest('[aria-hidden="true"]'),
+		).toBeNull();
 		expect(screen.getByTitle(NAME)).toBeInTheDocument();
 		expect(drawn).toHaveAttribute('aria-hidden', 'true');
 	});
