@@ -1,5 +1,435 @@
 # @autoguru/overdrive
 
+## 7.2.0
+
+### Minor Changes
+
+- d0b9e6d: Add `ActionCard`, a card that is one link or one button: a heading with optional
+  supporting copy, media before it and a chevron after it.
+  
+  - Pass `href` to render a link (optionally through a router's link component
+    with `as`), or `onClick` to render a button. The card holds no other
+    interactive content.
+  - The card's accessible name is everything it shows: the heading, then the
+    description, then any custom `trailing` content. So the name holds the visible
+    label (WCAG 2.5.3, Label in Name). `media` and the default chevron are
+    decorative.
+  - Every state occupies the same box: hover, pressed, focus and disabled change
+    colour, outline and cursor, never size or position. The media slot is a fixed
+    square on a tinted tile, which holds its place while an image loads. The
+    default chevron sits level with it, and a disabled card mutes its image.
+  - On hover and focus the chevron moves a step the way it points, and colours
+    ease between states, unless the user asks for less motion.
+  - Custom `trailing` content sits beside the copy while the copy keeps half the
+    room, and moves beneath it, on the copy's leading edge, when there is not room
+    for both, so it is shown in full at any width.
+  - It takes its look from the existing theme: an `OptionGrid` item's padding and
+    minimum height, an interactive `FilterChip`'s hover colours and the shared
+    focus outline.
+  - Layout uses logical properties, and the default chevron mirrors in
+    right-to-left layouts.
+  - Import it from `@autoguru/overdrive/components/ActionCard`. It joins the
+    package barrels, and with them the precompiled entry, in a separate change.
+  - All copy arrives through props, so the component carries no text of its own.
+- abe9dee: Add `DescriptionList` and `DescriptionListItem`: a native description list (`dl`
+  with a `div` around each `dt` and `dd` pair) for the details of one thing, such
+  as a vehicle, a booking or an account.
+  
+  - `layout` is `stacked` (value beneath its term) or `inline` (value beside its
+    term, on the same baseline). The `inline` term column has a fixed width built
+    from the theme's space steps, wide enough for an everyday term of two or three
+    words. A longer or translated term wraps inside its own cell, hyphenated where
+    the browser knows the language, and the values do not move sideways. An item
+    too narrow for the term and a value wide enough for a date or an identifier,
+    as on a narrow phone, shows the value beneath its term.
+  - `columns` is `1`, `2` or `3`, the most columns of items. The list drops to
+    fewer when its container is too narrow, with no media or container query.
+  - `size` is `standard` or `small`, using the theme's text sizes through the same
+    `typography()` utility as `Text`. `small` also narrows the term column.
+  - Every value reserves one line at the list's size, so a one-line value that
+    loads late does not change the height of the list.
+  - Import it from `@autoguru/overdrive/components/DescriptionList`. It joins the
+    package barrels, and with them the precompiled entry, in a separate change.
+  
+  The component holds no text: terms and values arrive through
+  `DescriptionListItem`, already translated and formatted.
+- abc1071: Alert: allow `action` together with `dismissible` or `onRequestClose` under
+  `appearance="detail"`. The action keeps its slot beside the body copy and the
+  close control follows it at the end of the row. Dismiss-only call sites are
+  unchanged.
+  
+  Two things move in a detail alert that has an action, with or without a close
+  control. Beside copy taller than a title and two lines, the action now sits near
+  the top of the alert, level with the start of the copy, where it used to sit at
+  the middle of the paragraph. With no title, the icon and the close control now
+  sit on the same line as the copy and the action, where they used to sit a few
+  pixels above it.
+- f20ef7e: Badge: add `look="outlined"`, a bordered badge on the default surface for labels
+  such as a registration plate. `colour` sets the border and the label stays in
+  body ink. It is as tall as the `standard` and `inverted` looks, which are
+  unchanged, and wider by its border.
+- 0e12c41: Button: add an opt-in `aria-pressed` prop so a Button can act as a toggle
+  button. It is forwarded to the rendered element; when it is unset no attribute
+  is rendered and the output is unchanged.
+- 47db60b: Add `CopyButton` and `CopyField` components.
+  
+  `CopyButton` writes a string to the clipboard and confirms it. It comes as an
+  icon-only button or a text button, with or without a border (`minimal`). It
+  holds the same box in both states, confirms with a green tick in a circle,
+  announces the confirmation through a polite live region that is always mounted,
+  and reverts after two seconds. The icon-only button shows its label in a tooltip
+  on hover and keyboard focus, and the confirmation in the same place. A text
+  label cut short by its container shows in full in a tooltip too. The tooltip is
+  drawn in a portal, so the button needs an `OverdriveProvider` above it.
+  
+  `CopyField` is a `Field` label over a tinted, read-only `TextInput`, with a
+  bordered `CopyButton` of the same height beside it. It takes an optional
+  `description`, and has opt-in monospace and masked values. A long value ends in
+  an ellipsis. A masked field shows a fixed row of dots, so neither the value nor
+  its length is on show.
+  
+  Neither component ships any text: every label is a required prop. A failed copy
+  is reported through `onCopy(false)` for the caller to surface.
+  
+  Until they are added to the package barrels, import them from
+  `@autoguru/overdrive/components/CopyButton` and
+  `@autoguru/overdrive/components/CopyField`. The precompiled entry,
+  `@autoguru/overdrive/compiled`, is built from the barrels and does not include
+  them yet.
+- cc84270: Add an optional `label` prop to `DividerLine`.
+  
+  `label` places text in the middle of the divider with a rule on either side, for
+  separators such as "or sign in with a password". It takes any `ReactNode`, so
+  the copy arrives translated from the caller; the component holds no text of its
+  own. The label is set as a `Badge` sets its label: small, medium weight,
+  uppercase and lightly tracked, in the secondary text colour. The rules follow
+  the existing `size` prop and share the free space equally. With no `colour` they
+  take the theme's border colour, so they match the borders of the fields and
+  cards around them; pass `colour` to change it. Long copy wraps between the rules
+  in at most 70% of the divider, so the rules keep some length, and a word too
+  long for a line breaks at a syllable where the browser can hyphenate the
+  language. It works with `isVertical` too, as rule, label, rule in a column; keep
+  that label short.
+  
+  With a label, `className` and `space` apply to the element that holds the label
+  and both rules. A labelled divider is as tall as its label's line, so set the
+  label from the first render.
+  
+  The label is plain text to assistive technology and the two rules are
+  `aria-hidden`. `DividerLine` still sets no role, with or without a label.
+  
+  A divider with no `label` renders exactly the markup it did before.
+  
+  `DividerLine` also accepts `testId` now, like the rest of the library, and sets
+  a `displayName`.
+- 3d6d833: Add ActivityBadge component (DS-2026): active/pending/inactive status indicator.
+  
+  A small coloured dot with the status in words beside it. The dot is never the
+  only signal: the type requires a visible `label`, which is the badge's only
+  name, and the dot beside it is decorative and hidden from assistive technology.
+  With copy that draws nothing, such as an empty string, the badge draws nothing
+  at all, so a dot never shows without its words. `detail` adds secondary text
+  after the label, one size smaller, such as a relative time formatted by the
+  caller. The dot is a saturated core in a soft halo of the same hue, and it holds
+  a fixed box, so a status change moves nothing.
+  
+  Import it from `@autoguru/overdrive/components/ActivityBadge`.
+- 7484241: Add Avatar component (DS-2026): initials/icon/profilePic types,
+  small/medium/large sizes, circle/square shapes, optional padding. `initials`
+  takes one or two characters; given more, the avatar shows its icon instead of
+  drawing part of them.
+- 987e464: LoadingBox: add three opt-in props for text placeholders.
+  
+  - `textLine` makes the placeholder one line of the surrounding text tall, so it
+    sits in a `Text` or `Heading` the way the loaded text will.
+  - `lines` stacks several placeholder lines, spaced by the `2` space token.
+  - `statusLabel` makes the box a `status` region with the label as visually
+    hidden text.
+  
+  With these props unset, LoadingBox renders exactly as before.
+- 57bc111: Add `EmptyState`, the block that stands in for content that is not there: a list
+  with no items yet, a search with no results, a panel waiting on its first
+  upload.
+  
+  - `heading` is required and renders a real heading; `headingLevel` (`h2`, `h3`
+    or `h4`, default `h2`) sets the element without changing the look.
+  - `icon` leads the empty state with an Overdrive icon on a soft disc. `media`
+    takes its place when you have an illustration, in a fixed square per `size`,
+    so an image that loads late moves nothing. Both are hidden from assistive
+    technology, unless the element passed to `media` carries `aria-label`,
+    `aria-labelledby` or a non-empty `alt`.
+  - `description` and `actions` are optional. The copy keeps to a short, centred
+    measure. Actions sit side by side while they fit and stack at one shared width
+    when they do not. Every word arrives through props, so the component holds no
+    copy to translate.
+  - `size` is `standard` (default) or `compact`.
+  - The root fills and centres itself in a flex or grid container that stretches
+    its items, and takes a `min-block-size` through `className`, so the space of
+    the content it replaces can be reserved.
+  
+  Additive: a net-new component that uses semantic tokens only. Until it is added
+  to the barrels it is reachable at `@autoguru/overdrive/components/EmptyState`
+  only, and is not part of `@autoguru/overdrive/compiled`. Nothing existing
+  changes.
+- 9ab9c04: Add `Field`, which puts a label, and optionally a description, above a form
+  control. Overdrive's inputs draw their label inside the border, and with
+  `notch={false}` they draw none; `Field` supplies it for `TextInput`,
+  `SelectInput`, `TextAreaInput` and `NumberInput`.
+  
+  `Field` renders a native `<label>` tied to the control by `htmlFor`, an optional
+  `requiredIndicator` after the label, and an optional `description` with the id
+  `${htmlFor}-description` for the control's `aria-describedby`. It holds no text
+  of its own. It reserves at least one line for the label and, when a description
+  is given (an empty string counts), for the description, so copy that arrives
+  late does not move the control. Hint and error text stay on the input
+  (`hintText`, `reserveHintSpace`).
+  
+  Import it from `@autoguru/overdrive/components/Field`.
+- d237bb3: Add FileDropZone component: a drop target for files with a browse button that
+  opens the system file picker. Filters by `accept`, reports files through
+  `onFiles`, and takes all of its copy through props.
+- 41cf924: Add FileRow component: one file in an upload list, with its type icon, name,
+  size, status and actions. The name leads on one line beside the actions. A name
+  too long for the row is cut in the middle, so its extension stays in view, and
+  the whole name is still read out and offered as the `title`. A row less than 360
+  px wide inside its padding is compact: a smaller tile, tighter gaps and a
+  shorter end to a cut name keep enough of the name in view to recognise it. The
+  size and the status share one quieter line under the name, which runs the width
+  of the row. The icon spans the two lines and the action buttons are centred on
+  the name. A file being worked on draws the progress bar when `progress` is
+  known, with `statusText` after it for the figure, and a turning ring when it is
+  not. A finished file gets a tick, and a failed one a warning and a tinted icon.
+  With a few words of status the row keeps the same height across its five
+  statuses (`queued`, `uploading`, `processing`, `complete`, `error`), so a list
+  of files does not move as they progress. A long status is never cut: it wraps
+  and the row grows. The action slot is as wide as its buttons and never narrower
+  than one; while it is empty the name runs on into it. The progress bar is
+  exposed as a `progressbar`, and the outcome (complete or failed) is announced
+  from a polite live region. All copy comes from props. Import it from
+  `@autoguru/overdrive/components/FileRow`.
+- 6009efb: Add StageStatusList and StageStatusItem components: a vertical list of named
+  stages, each `complete`, `inProgress`, `waiting` or `error`, for a job the user
+  is waiting on. A rail joins each stage to the next and fills below a finished
+  one, so the list reads as a sequence. Each status has its own marker: a green
+  ring with a tick, `ProgressSpinner` on a dark disc, a hollow grey ring and a red
+  disc with a cross. Every stage has a fixed marker column and a reserved line for
+  its detail, so the list does not move as the stages progress. It is an ordered
+  list and a polite live region: each status is text for assistive technology
+  through `statusLabel`, and each stage is atomic so that it is read out whole
+  when it changes. All copy comes from props. Import them from
+  `@autoguru/overdrive/components/StageStatusList`.
+  
+  The `@autoguru/icons` peer dependency floor rises from `>=2.0.0` to `>=2.1.0`,
+  because `StarRating` already uses `StarFilledIcon`, which 2.0.x does not export.
+- 1be43db: Add Breadcrumbs component (DS-2026): Breadcrumbs + BreadcrumbItem with
+  large/small sizes. The current page carries the emphasis and link crumbs use
+  TextLink's quieter linked-text appearance. A trail that does not fit wraps, so
+  every label shows in full; only a crumb longer than a whole row truncates, and
+  it gives its full label in a tooltip on hover and keyboard focus.
+- 056d4e6: Export the new components from the package root: `ActionCard`, `ActivityBadge`,
+  `Avatar`, `Breadcrumbs` and `BreadcrumbItem`, `CopyButton`, `CopyField`,
+  `DescriptionList` and `DescriptionListItem`, `EmptyState`, `Field`,
+  `FileDropZone`, `FileRow`, `SideNav`, `SideNavItem` and `SideNavSection`,
+  `StageStatusList` and `StageStatusItem`, and `StatTile`, with their types. Also
+  export the `StepProgressCompletedIndicator` and `TypographyFontProps` types.
+  Because `@autoguru/overdrive/compiled` is built from these exports, it now
+  includes these components and their styles too. The deep imports keep working.
+- 161c0e4: Add a `lang` prop to StandardModal, TabList, SimplePagination and Pagination so
+  the English labels they own can be translated: the modal's close button, the tab
+  list's scroll buttons, and the pagination root and arrow button labels. Every
+  default is unchanged.
+  
+  AutoSuggest's `lang` now also takes an object of labels, `clear` and `close`,
+  for its clear and full-screen close buttons. A string is still forwarded to the
+  input as the native `lang` attribute. The prop's type widens from `string` to
+  `string` or that object, so a wrapper that reads `lang` from AutoSuggest's props
+  and hands it to something that wants a string needs to narrow it first.
+- e22d6fc: Add `OverdriveLiteProvider`, a lighter provider for apps whose colours are fixed
+  at build time. It supplies the same contexts and markup as `OverdriveProvider`
+  but leaves out the theme's token values and the runtime colour library, saving
+  about 8 kB of gzipped JavaScript in a minimal app. Brand colours can be resolved
+  ahead of time with the new `makeColorOverrideStyles` (also on
+  `@autoguru/overdrive/themes/colorOverrides`) and passed as
+  `colorOverrideStyles`. `OverdriveProvider` is unchanged.
+- 8d54b99: **OptionGrid**: an option item can now carry a `tag` and `media`. Both are
+  optional and must not be interactive.
+  
+  - `tag` (`ReactNode`) is shown on its own line above the label, in a slot of
+    fixed height. While any option has a tag every option keeps room for one, so
+    options are the same height with and without a tag, and no option moves or
+    changes size when a tag comes, goes or changes. An option without a tag
+    centres its copy in that room. The room arrives with the first tag and goes
+    with the last, so the options grow or shrink once when that happens: where
+    tags load or clear after the first render, keep at least one tag on screen.
+    Keep tags short: a tag wider than its option is cut short. A string is shown
+    as a neutral `Badge`, and so is a number, formatted for the current locale.
+    The tag is read out as part of the option's name, before the label.
+  - `media` (`ReactElement`) is shown before the label in a fixed square box, so
+    nothing moves when an image loads. It is decorative: hidden from assistive
+    technology and inert. A photo or video fades when its option is disabled.
+  
+  A grid that uses neither keeps its look, behaviour, markup and classes.
+- 9abff1d: ProgressBar: add opt-in `aria-label` and `aria-labelledby` props. Passing either
+  exposes the bar as `role="progressbar"` with `aria-valuenow` (the value as a
+  whole percent), `aria-valuemin` and `aria-valuemax` (0 to 100). Without a label
+  the bar stays decorative, as before. A labelled bar whose value is `NaN` reports
+  no `aria-valuenow` and shows an empty track.
+  
+  ProgressBar and ProgressBarGroup: add `testId`.
+  
+  Nothing changes unless a new prop is set: the markup, the class names and the
+  look of existing bars are the same.
+- c7ab432: **SearchBar**: add an `endSlot` prop for controls at the end of the bar, such as
+  a dictation button and a send button. In a bar at least 480px wide the slot
+  keeps room for two controls, so the input is the same width whether the slot
+  holds two, one or none. A narrower bar gives the slot only the room its controls
+  take, sets its controls closer together and its text and search icon smaller, so
+  a short placeholder beside two small buttons can be read in full. A disabled bar
+  looks the same with a slot as without one. A press in a slot that holds controls
+  stays with them and does not focus the input; a slot with nothing in it yet is
+  still part of the bar. Beside a slot, a placeholder or a value longer than the
+  input ends in an ellipsis until the input has focus. Without the prop the bar
+  looks, behaves and renders as before.
+- f75ec67: Add SideNav (DS-2026): `SideNav`, `SideNavSection` and `SideNavItem`, the
+  vertical navigation rail of an application shell, in a `textIcon` and an
+  `iconOnly` layout.
+  
+  Rows are rounded and sit inside the rail's padding, and the rail draws its own
+  trailing border. The current page is tinted, carries a bar on its leading edge
+  and has a heavier label, the same at every level. A closed section that holds
+  the current page carries that mark on its header. A section's items run beside a
+  rule dropped from its icon, start where its label starts and are set a step
+  smaller. A section header is a disclosure button whose caret turns. A section
+  that cannot be closed has a small group label for a header.
+  
+  The expanded rail fills the column its shell gives it and is never narrower than
+  four icon-only rails. From the tablet breakpoint up a label too long for it is
+  cut with an ellipsis and shown in full in a tooltip; below that breakpoint it
+  wraps. The icon-only rail draws no label: the label is the accessible name and a
+  tooltip, and an item without an icon shows the first two characters of its
+  label. Every row keeps its place when the layout changes.
+- 708eb3b: Add `StatTile`, a tile for one figure with its name: a count, a total, an
+  average.
+  
+  - `label` and `value` are required. `value` arrives already formatted for the
+    user's locale and asks the font for tabular figures. The default theme's font,
+    Averta, has none, so its digits stay proportional for now. Every word arrives
+    through props, so the component holds no copy to translate.
+  - `unit` sits after the value, a space apart, in smaller type.
+  - `delta` shows how the figure changed: `trend` (`up`, `down` or `flat`) points
+    the arrow and `tone` (`positive`, `negative` or `neutral`, the default) picks
+    the colour. They are separate because a falling cost is good news. The arrow
+    is hidden from assistive technology, so `delta.text` carries the meaning.
+    Leave `trend` out and no arrow is drawn, for a delta that is still loading.
+  - `caption` is a line of supporting copy, the quietest line of the tile.
+  - The figure leads: it is the largest, heaviest line, with its name set quietly
+    above it. Only the lines that are passed take up room.
+  - Tiles placed straight into a CSS grid, with nothing else in it, share their
+    lines across each row of the grid, so the figures line up even where one label
+    wraps. Anywhere else a tile keeps to itself.
+  - There is no loading prop: pass a placeholder as `value`, such as a
+    `LoadingBox` in an inline-block wrapper, and as `delta.text`, and the tile
+    stays still when the figures arrive.
+  - `as` is `div` (default), a group named by its label, or `li` for a tile in a
+    list of figures.
+  
+  Additive: a net-new component that uses semantic tokens only. Until it is added
+  to the barrels it is reachable at `@autoguru/overdrive/components/StatTile`
+  only, and is not part of `@autoguru/overdrive/compiled`. Nothing existing
+  changes.
+- 9409dcb: **StepProgress**: add an opt-in completed tick and vertical group labels.
+  
+  - `completedIndicator="tick"` swaps the number of every step behind `activeStep`
+    for a green tick on a tinted circle ringed in green, the way `StageStatusList`
+    draws a finished stage. With `onDark` it is a white tick on a solid green
+    circle. The default, `number`, keeps today's look, where a completed step is
+    drawn like an upcoming one. The circle keeps its size, so moving through the
+    flow shifts nothing. A tick that replaces a number fades in as it grows to
+    size, except under `prefers-reduced-motion: reduce`.
+  - `completedLabel` is the completed state in words for assistive technology. It
+    is not drawn. Pass translated text with the tick; the component has no English
+    default.
+  - `groupLabels` puts a label above the first step of each group in the
+    `vertical` layout, keyed by 1-based step number:
+    `groupLabels={{ 1: 'Account', 4: 'Fleet' }}`. The connector into a step that
+    starts a group is left out.
+  - `groupLabelLevel` (`'h2'` to `'h6'`) makes each group label a real heading at
+    that level, so assistive technology can list and jump between groups. Unset,
+    each label is text.
+  - `StepProgressItem` gains the matching `completed` and `completedLabel` props.
+  - `activeStep` one past the last step leaves no step current, with every step
+    behind it.
+  
+  One visual fix that changes an existing default: in the `vertical` layout, a
+  step label that wraps onto a second line now starts each line at the leading
+  edge. It used to centre each line beside the circle, which read as broken.
+  One-line labels are as wide as their text, so they do not move, and labels under
+  the circle in the `horizontal` layout stay centred. No existing story changes.
+  
+  Nothing else changes unless a new prop is set: the markup and the class names of
+  existing sequences are the same.
+- fce3db7: Add an opt-in `intent` prop to `TableRow`
+  (`'danger' | 'information' | 'success' | 'warning'`). It paints an
+  `IntentStripe` along the left edge of the row's first cell (which must be a
+  `TableCell`) and mirrors the value to `data-intent` on the row. The stripe is
+  decorative and takes no space, so put the status it stands for in a cell as text
+  too.
+  
+  Without `intent` the row renders exactly as before.
+- 591ac7a: Add opt-in `family` and `tabularNums` props to `Text`, and to the `typography`
+  and `textStyles` style functions.
+  
+  - `family` takes `sans` or `mono` and sets the theme's `typography.fontFamily`
+    or `typography.fontFamilyMono` stack. Unset, the font is inherited as before.
+    Mixing the two families inline on one line can make that line taller by the
+    difference in the fonts' metrics.
+  - `tabularNums` sets `font-variant-numeric: tabular-nums`, so digits share one
+    width: figures align in columns and a changing number does not shift what sits
+    beside it. It needs a font that has tabular figures (OpenType `tnum`).
+    AvertaStandard, the font of the themes shipped today, has none, so there the
+    figures are unchanged until the font carries them. Set figures in the default
+    family with `tabularNums`. Keep `family="mono"` for identifiers, and for
+    figures that are compared digit by digit.
+  
+  ```tsx
+  <Text family="mono">1FTFW1ET5DFC10312</Text>;
+  
+  // figures: the default family, with tabular figures where the font has them
+  <Text tabularNums>{formattedTotal}</Text>;
+  ```
+  
+  Both are additive. With neither prop set, the class list and the rendered markup
+  are unchanged. The props are typed by the new `TypographyFontProps` interface,
+  importable from `@autoguru/overdrive/styles/typography`. `TypographyProps` and
+  `TextStylesProps` are unchanged, so `Heading` and `TextLink` do not accept the
+  new props.
+
+### Patch Changes
+
+- 75961ad: Field: the label and description now sit a little further from the control, so
+  they read as one block that belongs to it. A required or optional indicator
+  moves to a new line together with the last word of the label and is never left
+  on a line of its own; the control's accessible name does not change. Where the
+  browser can hyphenate the page's language, a word of 20 letters or more that is
+  too long for the field breaks between syllables with a hyphen. The description
+  avoids a one-word last line where the browser supports `text-wrap: pretty`.
+- 92acd61: LoadingBox: design pass over the text placeholder props.
+  
+  - A stack of `lines` now ends short. The last line is two thirds as wide, the
+    way a paragraph ends.
+  - `borderRadius` on a LoadingBox with `lines` rounds each line. It used to go to
+    the wrapper, where it showed nothing. A `textLine` bar keeps its rounded ends
+    too.
+  - A `textLine` bar stays near the height of the letters at every text size. It
+    used to thin to a 4px rule in the smallest text and grow into a block in the
+    largest. Body text sizes are unchanged.
+  - The blink stops for people who ask their system for less motion
+    (`prefers-reduced-motion: reduce`). The placeholder holds still at full
+    strength. Nothing changes for anyone else.
+- a7ffe5a: Switch the package manager from Yarn to Bun. Tooling only: the published package
+  contents are unchanged apart from the version. Contributors need Bun 1.4.5 or
+  later.
+
 ## 7.1.0
 
 ### Minor Changes
