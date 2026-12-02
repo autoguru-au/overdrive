@@ -917,7 +917,7 @@ export const LongCopyInJapanese: Story = {
 };
 
 /**
- * Arabic, set right to left. The rail mirrors: icons lead from the right, the
+ * Persian, set right to left. The rail mirrors: icons lead from the right, the
  * current page's bar is on the right, and a closed caret points left.
  */
 export const RightToLeft: Story = {
@@ -929,29 +929,29 @@ export const RightToLeft: Story = {
 		),
 	],
 	args: {
-		'aria-label': 'التنقل الرئيسي',
+		'aria-label': 'ناوبری اصلی',
 		entries: [
 			{
-				label: 'الرئيسية',
+				label: 'خانه',
 				icon: HouseLineIcon,
 				href: '#home',
 				selected: true,
 			},
-			{ label: 'الحجوزات', icon: ClipboardCheckIcon, href: '#bookings' },
-			{ label: 'المركبات', icon: CarIcon, href: '#vehicles' },
+			{ label: 'نوبت‌ها', icon: ClipboardCheckIcon, href: '#bookings' },
+			{ label: 'خودروها', icon: CarIcon, href: '#vehicles' },
 			{
-				label: 'التقارير',
+				label: 'گزارش‌ها',
 				icon: ChartBarIcon,
 				items: [
-					{ label: 'الإنفاق', href: '#spend' },
-					{ label: 'الفواتير', href: '#invoices' },
+					{ label: 'هزینه‌ها', href: '#spend' },
+					{ label: 'فاکتورها', href: '#invoices' },
 				],
 			},
 			{
-				label: 'الإعدادات',
+				label: 'تنظیمات',
 				icon: GearIcon,
 				open: false,
-				items: [{ label: 'الملف الشخصي', href: '#profile' }],
+				items: [{ label: 'پروفایل', href: '#profile' }],
 			},
 		],
 	},
