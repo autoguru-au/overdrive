@@ -33,10 +33,12 @@ export interface FileRowProps extends TestIdProp {
 	/**
 	 * The file's name. It stays on one line. A name too long for the row is
 	 * cut in the middle with an ellipsis, so its end and its extension stay in
-	 * view: "fleet-vehi…2026.csv". Assistive technology reads the whole name,
-	 * and it is offered as the `title` on hover. A `title` cannot be reached
-	 * by keyboard or touch, so where names run long, show the full name
-	 * somewhere else as well.
+	 * view: "fleet-vehi…2026.csv". In a compact row, less than 360 px wide
+	 * inside its padding, the end keeps two characters before the extension,
+	 * not four, so more of the start shows: "fleet-vehi…26.csv". Assistive
+	 * technology reads the whole name, and it is offered as the `title` on
+	 * hover. A `title` cannot be reached by keyboard or touch, so where names
+	 * run long, show the full name somewhere else as well.
 	 */
 	name: string;
 	/**
@@ -130,9 +132,11 @@ const OUTCOME_ICON = {
 
 /**
  * How much of the name before its extension stays in view when the name is
- * cut, so names that differ only near their end can still be told apart.
+ * cut, so names that differ only near their end can still be told apart. A
+ * compact row keeps fewer, so more of the name's start shows.
  */
 const TAIL_STEM_CHARACTERS = 4;
+const TAIL_STEM_CHARACTERS_COMPACT = 2;
 
 /** Longer than this, or holding a space, what follows the last dot is not an extension. */
 const EXTENSION_MAX_CHARACTERS = 10;
@@ -158,6 +162,16 @@ const RIGHT_TO_LEFT_SCRIPT =
 /** Letters set a direction; digits, marks and punctuation take the one around them. */
 const isLetter = (character: string) => /\p{L}/u.test(character);
 
+const isDigit = (character: string) => /\p{Nd}/u.test(character);
+
+/**
+ * Marks that can join the digits either side of them into one number:
+ * "2.10", "12,345", "10:30", "1/2", "12-345". A hyphen or plus joins digits
+ * only in some right-to-left text, but treating it as joining everywhere
+ * costs no more than a name left unsplit.
+ */
+const NUMBER_SEPARATOR = /^[-+,./:\u060C\u066B\u066C\u2212]$/u;
+
 /** The direction set by the first letter, as `dir="auto"` reads it. */
 const firstDirection = (characters: string[]) => {
 	const letter = characters.find((character) => isLetter(character));
@@ -170,11 +184,16 @@ const firstDirection = (characters: string[]) => {
  * the extension and a few characters before it. A name with no extension has
  * no such end, and is cut at its end instead.
  *
+ * `shared` is the characters a compact row moves from the end to the stem.
+ * It is empty where that shorter cut would cross a change of direction.
+ *
  * Each piece is set in the name's direction on its own, so a run of the other
- * direction that crosses the cut would be drawn out of order — a Latin
- * "Q3-2026.pdf" inside a Persian name, say. Such a name is not split either.
+ * direction that crosses a cut would be drawn out of order — a Latin
+ * "Q3-2026.pdf" inside a Persian name, say, or a number cut in two in a
+ * right-to-left name. Such a name is not split either.
  */
 const splitName = (name: string) => {
+	const whole = { stem: name, shared: '', tail: '' };
 	const dot = name.lastIndexOf('.');
 	const extension = dot > 0 ? name.slice(dot + 1) : '';
 	const characters = charactersOf(extension);
@@ -184,22 +203,48 @@ const splitName = (name: string) => {
 		characters.length > EXTENSION_MAX_CHARACTERS ||
 		/\s/.test(extension)
 	) {
-		return { stem: name, tail: '' };
+		return whole;
 	}
 
 	const stem = charactersOf(name.slice(0, dot));
-	const kept = stem.slice(-TAIL_STEM_CHARACTERS);
-	const rest = stem.slice(0, stem.length - kept.length);
+	const rest = stem.slice(0, Math.max(0, stem.length - TAIL_STEM_CHARACTERS));
+	const restCompact = stem.slice(
+		0,
+		Math.max(0, stem.length - TAIL_STEM_CHARACTERS_COMPACT),
+	);
 	const nameDirection = firstDirection([...stem, ...characters]);
-	const cutDirection = firstDirection([...rest].reverse());
+	// A number, with any separators inside it, is drawn left to right. Cut
+	// in two in a right-to-left name, its halves would swap places.
+	const inNumber = (index: number) =>
+		isDigit(stem[index] ?? '') ||
+		(NUMBER_SEPARATOR.test(stem[index] ?? '') &&
+			isDigit(stem[index - 1] ?? '') &&
+			isDigit(stem[index + 1] ?? ''));
+	const crossesCut = (before: string[]) => {
+		const cutDirection = firstDirection([...before].reverse());
+		// A name with no letters takes the page's direction, which may be right to left.
+		const splitsNumber =
+			nameDirection !== 'ltr' &&
+			inNumber(before.length - 1) &&
+			inNumber(before.length);
 
-	if (cutDirection && cutDirection !== nameDirection) {
-		return { stem: name, tail: '' };
+		return (
+			(Boolean(cutDirection) && cutDirection !== nameDirection) ||
+			splitsNumber
+		);
+	};
+
+	if (crossesCut(rest)) {
+		return whole;
 	}
+
+	// Where only the compact cut would cross, a compact row keeps the longer end.
+	const compactCut = crossesCut(restCompact) ? rest : restCompact;
 
 	return {
 		stem: rest.join(''),
-		tail: `${kept.join('')}.${extension}`,
+		shared: compactCut.slice(rest.length).join(''),
+		tail: `${stem.slice(compactCut.length).join('')}.${extension}`,
 	};
 };
 
@@ -218,10 +263,12 @@ const hasContent = (node: ReactNode) =>
  * word on screen, so nothing here needs translating.
  *
  * The name leads, on one line beside the actions, cut in the middle when the
- * row is too narrow for it. The size and the status share one quieter line
- * under it, which runs the width of the row. A
- * file being worked on gets a turning ring or a bar, and a finished or failed one
- * gets a glyph and a colour beside its words.
+ * row is too narrow for it. A row less than 360 px wide inside its padding is
+ * compact: a smaller tile, tighter gaps and a shorter end to a cut name leave
+ * the name more room. The size and the status share one quieter line under the
+ * name, which runs the width of the row. A file being worked on gets a turning
+ * ring or a bar, and a finished or failed one gets a glyph and a colour beside
+ * its words.
  *
  * It is built to stay put. With a few words of status the row has the same
  * height in all five statuses, and the status line has the same room whether
@@ -257,7 +304,7 @@ export const FileRow: FunctionComponent<FileRowProps> = ({
 			? clamp(progress, 0, 1)
 			: undefined;
 	const showProgress = value !== undefined;
-	const { stem, tail } = splitName(name);
+	const { stem, shared, tail } = splitName(name);
 	const hasMeta = hasContent(meta);
 	const showsWords = hasContent(statusText);
 	const outcomeIcon = isOutcome && showsWords ? OUTCOME_ICON[status] : null;
@@ -293,8 +340,14 @@ export const FileRow: FunctionComponent<FileRowProps> = ({
 				<VisuallyHidden as="span">{name}</VisuallyHidden>
 				{/* Drawn in two pieces so the end survives a cut. The pieces take the name's own direction, so a Latin name in a right-to-left row keeps its order. */}
 				<span aria-hidden className={styles.nameParts} dir="auto">
-					<span className={styles.nameStem}>{stem}</span>
-					<span className={styles.nameTail}>{tail}</span>
+					<span className={styles.nameStem}>
+						{stem}
+						<span className={styles.nameInStem}>{shared}</span>
+					</span>
+					<span className={styles.nameTail}>
+						<span className={styles.nameInTail}>{shared}</span>
+						{tail}
+					</span>
 				</span>
 			</Text>
 			<div className={styles.statusLine({ progress: showProgress })}>

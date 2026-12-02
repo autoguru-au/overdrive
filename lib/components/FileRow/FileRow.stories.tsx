@@ -28,9 +28,13 @@ it is up to, and the actions the user can take on it.
 
 **The name leads.** It sits on one line beside the actions. Where the row is
 too narrow for it, it is cut in the middle, so its end and its extension stay
-in view: \`fleet-vehi…2026.csv\`. The size and the status share one quieter
-line under it, which runs the width of the row. The icon spans the two lines,
-and the action buttons are centred on the name.
+in view: \`fleet-vehi…2026.csv\`. A row less than 360 px wide inside its
+padding is compact: the icon tile, the gaps and the space between the buttons
+tighten, and the cut keeps two characters before the extension instead of four
+(\`fleet-vehi…26.csv\`), so the start of the name stays recognisable. The
+row's own width decides, not the viewport's. The size and the status share one
+quieter line under the name, which runs the width of the row. The icon spans
+the two lines, and the action buttons are centred on the name.
 
 **Each status looks like itself.** A file being worked on draws the progress
 bar when \`progress\` is known, and a turning ring when it is not. A finished file

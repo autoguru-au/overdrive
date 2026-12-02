@@ -13,8 +13,27 @@ import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
 
+/**
+ * A row less than this wide inside its padding (a container query reads the
+ * content box) is compact: a smaller tile, tighter gaps and a shorter end to
+ * a cut name, so the name keeps enough of itself to be recognised. The row is
+ * queried, not the viewport, so a row in a narrow column of a wide page is
+ * compact as well. It is a plain number because a container query cannot
+ * read a token, as with `WIDTH_ALIGNED_BARS`.
+ */
+const COMPACT_ROW_MAX_INLINE_SIZE = 360;
+
+export const rowContainer = createContainer();
+
+const COMPACT = `${rowContainer} (width < ${COMPACT_ROW_MAX_INLINE_SIZE}px)`;
+
 /** The tile behind the file-type glyph. */
 const TILE_SIZE = vars.space['8'];
+const TILE_SIZE_COMPACT = vars.space['7'];
+
+/** Between the tile, the name and the actions. */
+const COLUMN_GAP = vars.space['3'];
+const COLUMN_GAP_COMPACT = vars.space['2'];
 
 /** The name's line. The action slot is as tall, so its buttons centre on the name. */
 const NAME_LINE = vars.typography.size['4'].lineHeight;
@@ -35,7 +54,8 @@ const STATUS_LINE = vars.typography.size['3'];
  * centred by the grid, so a status that wraps grows the row downwards without
  * moving the tile: it sits in the same place in every status.
  */
-const TILE_OFFSET = `max(0px, calc((${NAME_LINE} + ${STATUS_LINE.lineHeight} - ${TILE_SIZE}) / 2))`;
+const tileOffset = (size: string) =>
+	`max(0px, calc((${NAME_LINE} + ${STATUS_LINE.lineHeight} - ${size}) / 2))`;
 
 /**
  * A grid or flex item refuses to shrink below its content by default.
@@ -54,6 +74,10 @@ const SHRINKABLE_COLUMN = 'minmax(0, 1fr)';
  * Nothing in the row depends on the status for its height: the name keeps to
  * one line, the status line is one line tall whether it holds the bar, a few
  * words or nothing, and the action slot is fixed.
+ *
+ * The row is the container its compact layout is queried against. The tile
+ * column is as wide as the tile, and the gaps are the tile's and the action
+ * slot's margins, so both can tighten in a compact row.
  */
 export const root = style({
 	'@layer': {
@@ -64,9 +88,10 @@ export const root = style({
 			borderRadius: vars.border.radius.md,
 			borderStyle: 'solid',
 			borderWidth: vars.border.width['1'],
-			columnGap: vars.space['3'],
+			containerName: rowContainer,
+			containerType: 'inline-size',
 			display: 'grid',
-			gridTemplateColumns: `${TILE_SIZE} ${SHRINKABLE_COLUMN} auto`,
+			gridTemplateColumns: `auto ${SHRINKABLE_COLUMN} auto`,
 			paddingBlock: vars.space['3'],
 			paddingInline: vars.space['4'],
 		},
@@ -86,7 +111,16 @@ export const iconTile = recipe({
 				gridRow: '1 / span 2',
 				inlineSize: TILE_SIZE,
 				justifyContent: 'center',
-				marginBlockStart: TILE_OFFSET,
+				marginBlockStart: tileOffset(TILE_SIZE),
+				marginInlineEnd: COLUMN_GAP,
+				'@container': {
+					[COMPACT]: {
+						blockSize: TILE_SIZE_COMPACT,
+						inlineSize: TILE_SIZE_COMPACT,
+						marginBlockStart: tileOffset(TILE_SIZE_COMPACT),
+						marginInlineEnd: COLUMN_GAP_COMPACT,
+					},
+				},
 			},
 		},
 	},
@@ -169,6 +203,29 @@ export const nameStem = style({
 export const nameTail = style({
 	'@layer': {
 		[cssLayerComponent]: { flexShrink: 0 },
+	},
+});
+
+/**
+ * The tail is shorter in a compact row: two characters and the extension,
+ * not four. The two characters it gives up are drawn twice, once at the start
+ * of the tail and once at the end of the stem, and the row's width decides
+ * which copy shows, so the name reads the same either way.
+ */
+export const nameInTail = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			'@container': { [COMPACT]: { display: 'none' } },
+		},
+	},
+});
+
+export const nameInStem = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			display: 'none',
+			'@container': { [COMPACT]: { display: 'inline' } },
+		},
 	},
 });
 
@@ -454,7 +511,17 @@ export const actions = style({
 			// slot is pulled towards the edge, so the glyph, not the empty
 			// box around it, lines up with the end of the status line.
 			marginInlineEnd: `calc(${ACTION_SLOT_OUTDENT} * -1)`,
+			marginInlineStart: COLUMN_GAP,
 			minInlineSize: ACTION_SLOT_MIN_INLINE_SIZE,
+			// In a compact row the buttons close up. Each keeps its own box,
+			// well over the 24 by 24 minimum target, and the boxes do not
+			// overlap.
+			'@container': {
+				[COMPACT]: {
+					columnGap: vars.space['1'],
+					marginInlineStart: COLUMN_GAP_COMPACT,
+				},
+			},
 		},
 	},
 });
