@@ -567,15 +567,15 @@ export const LongCopyInJapanese: Story = {
 	play: playLongCopy,
 };
 
-const ARABIC_STATUS: StatusLabels = {
-	complete: 'مكتمل',
-	inProgress: 'قيد التنفيذ',
-	waiting: 'في الانتظار',
-	error: 'فشل',
+const PERSIAN_STATUS: StatusLabels = {
+	complete: 'انجام شد',
+	inProgress: 'در حال انجام',
+	waiting: 'در انتظار',
+	error: 'ناموفق',
 };
 
 /**
- * Arabic, set right to left. The list mirrors: the markers and the rail lead
+ * Persian, set right to left. The list mirrors: the markers and the rail lead
  * from the right and the text follows them.
  */
 export const RightToLeft: Story = {
@@ -587,27 +587,27 @@ export const RightToLeft: Story = {
 		),
 	],
 	args: {
-		'aria-label': 'تقدّم الاستيراد',
+		'aria-label': 'روند ورود اطلاعات',
 		children: renderStages(
 			[
 				{
 					status: 'complete',
-					label: 'رفع الملف',
+					label: 'بارگذاری فایل',
 					detail: COPY.uploaded,
 				},
 				{
 					status: 'complete',
-					label: 'قراءة المركبات',
-					detail: `تم العثور على ${count(1240, 'ar-EG')} مركبة`,
+					label: 'خواندن خودروها',
+					detail: `${count(1240, 'fa')} خودرو پیدا شد`,
 				},
 				{
 					status: 'inProgress',
-					label: 'مطابقة سجل الصيانة',
-					detail: 'قد يستغرق ذلك دقيقة',
+					label: 'تطبیق سوابق سرویس',
+					detail: 'ممکن است یک دقیقه طول بکشد',
 				},
-				{ status: 'waiting', label: 'إنشاء الأسطول' },
+				{ status: 'waiting', label: 'ساخت ناوگان' },
 			],
-			ARABIC_STATUS,
+			PERSIAN_STATUS,
 		),
 	},
 };
