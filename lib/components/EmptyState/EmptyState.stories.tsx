@@ -512,15 +512,15 @@ export const LongCopyInANarrowPanel: Story = {
  * leads from the right.
  */
 export const RightToLeft: Story = {
-	decorators: [inLanguage('ar', 'rtl')],
+	decorators: [inLanguage('fa', 'rtl')],
 	args: {
-		heading: 'لا توجد مركبات بعد',
+		heading: 'هنوز خودرویی ندارید',
 		description:
-			'تظهر هنا المركبات التي تضيفها إلى أسطولك مع سجل الصيانة والتكاليف.',
+			'خودروهایی که به ناوگانتان اضافه می‌کنید، همراه با سوابق سرویس و هزینه‌ها اینجا نمایش داده می‌شوند.',
 		actions: (
 			<>
-				<Button variant="primary">إضافة مركبة</Button>
-				<Button variant="secondary">استيراد من ملف</Button>
+				<Button variant="primary">افزودن خودرو</Button>
+				<Button variant="secondary">وارد کردن از فایل</Button>
 			</>
 		),
 	},
