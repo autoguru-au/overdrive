@@ -659,21 +659,21 @@ export const LongCopyInJapanese: Story = {
 export const RightToLeft: Story = {
 	decorators: [
 		(Story) => (
-			<div dir="rtl" lang="ar" style={COLUMN}>
+			<div dir="rtl" lang="fa" style={COLUMN}>
 				<Story />
 			</div>
 		),
 	],
 	args: {
-		label: 'إجمالي الإنفاق',
+		label: 'مجموع هزینه‌ها',
 		value: wholeNumber.format(186_420),
-		unit: 'ريال',
+		unit: 'تومان',
 		delta: {
-			text: 'انخفاض 4.2% عن العام الماضي',
+			text: 'کاهش 4.2% نسبت به سال گذشته',
 			trend: 'down',
 			tone: 'positive',
 		},
-		caption: 'آخر 12 شهرًا',
+		caption: '12 ماه گذشته',
 	},
 };
 
