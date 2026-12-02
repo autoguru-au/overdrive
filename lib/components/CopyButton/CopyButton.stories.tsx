@@ -464,11 +464,11 @@ export const LongCopyInJapanese: Story = {
 };
 
 /**
- * Arabic, set right to left. The icon leads from the right and the label
+ * Persian, set right to left. The icon leads from the right and the label
  * follows it.
  */
 export const RightToLeft: Story = {
-	args: { label: 'نسخ الرابط', copiedLabel: 'تم النسخ' },
+	args: { label: 'کپی لینک', copiedLabel: 'کپی شد' },
 	render: (args) => (
 		<div dir="rtl">
 			<Row>

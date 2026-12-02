@@ -431,16 +431,16 @@ export const LongCopyInJapanese: Story = {
 };
 
 /**
- * Arabic, set right to left. The label starts from the right and the button
+ * Persian, set right to left. The label starts from the right and the button
  * sits on the left. The value sets its own direction: a web address still
  * reads left to right, with its start in view and the ellipsis at its end.
  */
 export const RightToLeft: Story = {
 	args: {
-		label: 'رابط المشاركة',
+		label: 'لینک اشتراک‌گذاری',
 		value: 'https://fleet.example.com/reports/2026-11/utilisation?share=8f3b2c1d9e7a4f60',
-		copyLabel: 'نسخ رابط المشاركة',
-		copiedLabel: 'تم النسخ',
+		copyLabel: 'کپی لینک اشتراک‌گذاری',
+		copiedLabel: 'کپی شد',
 	},
 	parameters: { direction: 'rtl' },
 };
