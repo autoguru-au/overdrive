@@ -64,6 +64,26 @@ export const description = style({
 });
 
 /**
+ * A label with an indicator does not wrap, so no line breaks between its last
+ * word and the indicator. The caller's text inside it wraps as usual.
+ */
+export const labelWithIndicator = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			whiteSpace: 'nowrap',
+		},
+	},
+});
+
+export const labelText = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			whiteSpace: 'normal',
+		},
+	},
+});
+
+/**
  * The last line of text above the control. The label and its description sit
  * close together and read as one block. Room after that block sets it apart
  * from the control it belongs to.
@@ -76,19 +96,19 @@ export const aboveControl = style({
 	},
 });
 
+/** A field whose control is disabled; a disabled `option` or button inside it does not count. */
+const disabledRoot = `${root}:has(:is(input, select, textarea):disabled)`;
+
 /**
  * A disabled control dims its label and indicator. They stay readable, a step
  * lighter than the description, so the field can still be told apart from
  * its neighbours. The description keeps its colour, so the reason the control
  * cannot be used can still be read.
  */
-globalStyle(
-	`${root}:has(:disabled) > ${label}, ${root}:has(:disabled) > ${label} *`,
-	{
-		'@layer': {
-			[cssLayerComponent]: {
-				color: vars.color.foreground.tertiary,
-			},
+globalStyle(`${disabledRoot} > ${label}, ${disabledRoot} > ${label} *`, {
+	'@layer': {
+		[cssLayerComponent]: {
+			color: vars.color.foreground.tertiary,
 		},
 	},
-);
+});

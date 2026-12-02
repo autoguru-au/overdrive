@@ -178,7 +178,11 @@ export const WithDecorativeRequiredMarker: Story = {
 				await canvasElement.ownerDocument.fonts.ready;
 
 				const label = canvasElement.querySelector('label')!;
-				const marker = label.querySelector('[aria-hidden="true"]')!;
+				// the visible marker inside the indicator, the label's last child
+				const marker = label.querySelector(
+					':scope > :last-child [aria-hidden="true"]',
+				)!;
+				await expect(marker).toHaveTextContent('*');
 				const oneLine = label.getBoundingClientRect().height;
 				const restore = canvasElement.style.inlineSize;
 				// a field just too narrow for the marker to fit beside the label
@@ -454,7 +458,7 @@ export const InAForm: Story = {
 				</Field>
 				{/* the form's action stands apart from the last field */}
 				<Box paddingTop="4">
-					<Button type="submit" variant="primary">
+					<Button type="submit" variant="secondary">
 						Request booking
 					</Button>
 				</Box>

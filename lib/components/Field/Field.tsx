@@ -51,6 +51,9 @@ export interface FieldProps extends TestIdProp {
 	className?: ClassValue;
 }
 
+/** Ends the label's text, so no line breaks between it and the indicator. */
+const WORD_JOINER = '\u2060';
+
 /**
  * Puts a label, and optionally a description, above a form control.
  *
@@ -75,8 +78,6 @@ export interface FieldProps extends TestIdProp {
  *   />
  * </Field>
  */
-const WORD_JOINER = '\u2060';
-
 export const Field: FunctionComponent<FieldProps> = ({
 	label,
 	htmlFor,
@@ -108,22 +109,23 @@ export const Field: FunctionComponent<FieldProps> = ({
 				color="primary"
 				className={clsx(
 					styles.label,
+					requiredIndicator && styles.labelWithIndicator,
 					!hasDescription && styles.aboveControl,
 				)}
 			>
-				{label}
 				{/*
-				 * The indicator follows a real space, so it stays a separate
-				 * word in the control's accessible name. A word joiner after
-				 * the space takes away the line break there, so the indicator
-				 * moves to a new line with the last word of the label and is
-				 * never left on a line of its own. The joiner is hidden from
-				 * assistive technology and leaves the name as it was.
+				 * With an indicator, the label does not wrap but the caller's
+				 * text inside it does. A word joiner, hidden from assistive
+				 * technology, ends that text, so Chromium cannot break the line
+				 * after the space that follows. The indicator moves to a new
+				 * line with the label's last word and is never left alone. The
+				 * real space keeps the indicator a separate word in the
+				 * control's accessible name.
 				 */}
 				{requiredIndicator ? (
 					<>
-						{' '}
-						<span aria-hidden="true">{WORD_JOINER}</span>
+						<span className={styles.labelText}>{label}</span>
+						<span aria-hidden="true">{WORD_JOINER}</span>{' '}
 						<Text
 							size={styles.LABEL_TEXT_SIZE}
 							weight="normal"
@@ -132,7 +134,9 @@ export const Field: FunctionComponent<FieldProps> = ({
 							{requiredIndicator}
 						</Text>
 					</>
-				) : null}
+				) : (
+					label
+				)}
 			</Text>
 			{hasDescription ? (
 				// a span, not a paragraph: block content passed by a caller
