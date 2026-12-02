@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { focusOutlineStyle } from '../../styles/focusOutline.css';
@@ -12,6 +12,11 @@ export const contained = style({
 
 const TAB_WIDTH = '6px';
 const BODY_MIN_SHARE = '60%';
+const DETAIL_GAP = vars.space['3'];
+const CLOSE_SIZE = vars.space['6'];
+const COPY_LINE = vars.typography.size.p1;
+const CONTENT_GAP = vars.space['1'];
+const ACTION_BAND = `calc(${COPY_LINE.lineHeight} * 3 + ${CONTENT_GAP})`;
 
 const tinted = (backgroundColor: string) => ({
 	'@layer': {
@@ -101,7 +106,7 @@ export const detailBody = style({
 		[cssLayerComponent]: {
 			display: 'flex',
 			flex: '1',
-			gap: vars.space['3'],
+			gap: DETAIL_GAP,
 			minWidth: 0,
 			padding: `${vars.space['4']} ${vars.space['5']}`,
 		},
@@ -127,7 +132,7 @@ export const content = style({
 			display: 'flex',
 			flex: `1 1 ${BODY_MIN_SHARE}`,
 			flexDirection: 'column',
-			gap: vars.space['1'],
+			gap: CONTENT_GAP,
 			minWidth: 0,
 		},
 	},
@@ -155,12 +160,24 @@ export const messageIconSlot = style({
 	},
 });
 
+/**
+ * The action is centred on the copy beside it while that copy is short. The
+ * slot is as tall as the row, up to a title and two lines of copy, and centres
+ * the action inside itself, so beside longer copy the action stays near the
+ * top, with the close control and the start of the text, and does not drift
+ * down to the middle of a paragraph. An action taller than that keeps its own
+ * height.
+ */
 export const actionSlot = style({
 	'@layer': {
 		[cssLayerComponent]: {
-			alignSelf: 'center',
+			alignItems: 'center',
+			alignSelf: 'stretch',
+			display: 'flex',
 			flex: 'none',
+			maxBlockSize: ACTION_BAND,
 			maxWidth: '100%',
+			minBlockSize: 'min-content',
 		},
 	},
 });
@@ -202,8 +219,8 @@ export const closeButton = style([
 				display: 'flex',
 				flex: 'none',
 				justifyContent: 'center',
-				minHeight: vars.space['6'],
-				minWidth: vars.space['6'],
+				minHeight: CLOSE_SIZE,
+				minWidth: CLOSE_SIZE,
 				padding: 0,
 				selectors: {
 					'&:hover': {
@@ -214,5 +231,65 @@ export const closeButton = style([
 		},
 	},
 ]);
+
+/**
+ * The action slot of an alert that has a close control as well. The close
+ * control stands in a column of its own at the end of the alert, which leaves
+ * the copy and the action that much less room. An action that has wrapped
+ * below the copy sits on a line of its own, lower than the close control, so
+ * there it may run on under that column as far as the alert's padding. A
+ * label that fits the alert then stays on one line where the narrower column
+ * would have broken it in two. Beside the copy the action is never that
+ * wide, so nothing changes there.
+ */
+export const actionSlotBesideClose = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			maxWidth: `calc(100% + ${DETAIL_GAP} + ${CLOSE_SIZE})`,
+		},
+	},
+});
+
+/**
+ * The body of a detail alert that has an action and no title. Its one line of
+ * copy is shorter than the action beside it, so the row is as tall as the
+ * action and the copy is centred in it. The icon and the close control would
+ * otherwise stay at the top of the row, above the line they belong to. Here
+ * they are set on the baseline of the copy's first line instead, wherever the
+ * row puts it, so the icon, the copy, the action and the close control share
+ * one centre line. Copy that wraps keeps them on its first line, as in every
+ * other detail alert.
+ *
+ * The icon and the cross are images and have no baseline of their own, so
+ * each slot gets one from an empty character set in the type of the copy.
+ */
+export const detailBodyOnCopyBaseline = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			alignItems: 'baseline',
+		},
+	},
+});
+
+globalStyle(
+	`${detailBodyOnCopyBaseline} > ${iconSlot}::before, ${detailBodyOnCopyBaseline} > ${closeButton}::before`,
+	{
+		'@layer': {
+			[cssLayerComponent]: {
+				content: String.raw`"\200b"`,
+				fontSize: COPY_LINE.fontSize,
+				lineHeight: COPY_LINE.lineHeight,
+			},
+		},
+	},
+);
+
+globalStyle(`${detailBodyOnCopyBaseline} > ${closeButton}`, {
+	'@layer': {
+		[cssLayerComponent]: {
+			alignSelf: 'baseline',
+		},
+	},
+});
 
 export type StyledAlertProps = NonNullable<RecipeVariants<typeof styledAlert>>;

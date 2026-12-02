@@ -1,0 +1,5 @@
+area: quality-gates
+expect: raise
+files:
+    - path: .changeset/config.json
+      added: ['\t"ignore": ["@autoguru/overdrive"]']

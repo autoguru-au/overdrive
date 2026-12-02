@@ -1,3 +1,4 @@
 {
-	"extends": ["autoguru"]
+	"extends": ["autoguru"],
+	"postUpdateOptions": []
 }

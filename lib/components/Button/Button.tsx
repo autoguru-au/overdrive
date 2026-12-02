@@ -77,6 +77,15 @@ export interface ButtonProps
 	 * Language content overrides
 	 */
 	localeText?: LocaleText;
+	/**
+	 * Makes the button a toggle button and sets its pressed state. Opt-in: when
+	 * unset, no `aria-pressed` attribute is rendered. Use it only on a
+	 * `button` element, not with `as="a"`. Keep the accessible name the same
+	 * in both states; only the pressed state should change. Set
+	 * `withDoubleClicks` on a toggle, or a quick second press is swallowed by
+	 * the double-click guard.
+	 */
+	'aria-pressed'?: AriaAttributes['aria-pressed'];
 }
 
 const Spinner = ({
@@ -154,6 +163,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 			'aria-describedby': ariaDescribedBy,
 			'aria-expanded': ariaExpanded,
 			'aria-haspopup': ariaHasPopup,
+			'aria-pressed': ariaPressed,
 		},
 		ref,
 	) => {
@@ -212,6 +222,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 			'aria-describedby': ariaDescribedBy,
 			'aria-expanded': ariaExpanded,
 			'aria-haspopup': ariaHasPopup,
+			// Only when set, so an `as` element keeps its own aria-pressed.
+			...(ariaPressed === undefined
+				? {}
+				: { 'aria-pressed': ariaPressed }),
 			'data-loading': isLoading ? '' : undefined,
 
 			onBlur,

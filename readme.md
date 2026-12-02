@@ -34,10 +34,10 @@ specifications:
 
 ## Usage
 
-To use Overdrive in your project, install it via yarn:
+To use Overdrive in your project, install it with Bun:
 
 ```sh
-yarn add @autoguru/overdrive react react-dom
+bun add @autoguru/overdrive react react-dom
 ```
 
 Then, import the reset and configure the Overdrive Provider with the theme you

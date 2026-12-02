@@ -6,6 +6,7 @@ export type {
 } from './StepProgressItem';
 export { StepProgress } from './StepProgress';
 export type {
+	StepProgressCompletedIndicator,
 	StepProgressLayout,
 	StepProgressProps,
 	StepProgressVariant,

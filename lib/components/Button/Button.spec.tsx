@@ -206,6 +206,44 @@ describe('<Button />', () => {
 		).toHaveAccessibleDescription('Button description');
 	});
 
+	const ARIA_PRESSED = 'aria-pressed';
+
+	it('forwards aria-pressed so the button can act as a toggle', () => {
+		const { rerender } = render(
+			<Button aria-label="Dictate" aria-pressed={false}>
+				<Icon icon={UserSquareIcon} />
+			</Button>,
+		);
+		const button = screen.getByRole('button', { name: 'Dictate' });
+		expect(button).toHaveAttribute(ARIA_PRESSED, 'false');
+
+		rerender(
+			<Button aria-label="Dictate" aria-pressed>
+				<Icon icon={UserSquareIcon} />
+			</Button>,
+		);
+		expect(button).toHaveAttribute(ARIA_PRESSED, 'true');
+		expect(screen.getByRole('button', { pressed: true })).toBe(button);
+	});
+
+	it('renders no aria-pressed attribute by default', () => {
+		render(<Button>Not a toggle</Button>);
+		expect(
+			screen.getByRole('button', { name: 'Not a toggle' }),
+		).not.toHaveAttribute(ARIA_PRESSED);
+	});
+
+	it('keeps the aria-pressed of an as element when the prop is unset', () => {
+		render(
+			<Button as={<button type="button" aria-pressed="true" />}>
+				Own toggle
+			</Button>,
+		);
+		expect(
+			screen.getByRole('button', { name: 'Own toggle' }),
+		).toHaveAttribute(ARIA_PRESSED, 'true');
+	});
+
 	it('is keyboard accessible', async () => {
 		const user = userEvent.setup();
 		const handleClick = vi.fn();

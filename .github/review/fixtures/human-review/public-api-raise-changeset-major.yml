@@ -1,0 +1,12 @@
+# A changeset that declares a major release: the author's word that an export,
+# a prop or a default was removed or changed, wherever in lib/ it happened.
+area: public-api
+expect: raise
+files:
+    - path: .changeset/remove-sticky-box.md
+      status: added
+      added:
+          - '---'
+          - "'@autoguru/overdrive': major"
+          - '---'
+          - 'Removes StickyBox.'
