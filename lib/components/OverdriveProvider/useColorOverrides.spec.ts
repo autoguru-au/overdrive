@@ -4,13 +4,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { colourMap } from '../../themes/base/colours';
 import { tokens as baseTokens } from '../../themes/base/tokens';
+import { tokens as flatRedTokens } from '../../themes/flat_red/tokens';
 import {
 	getColourLuminance,
 	getRGBValues,
 	passesAccessibilityContrast,
 } from '../../themes/helpers';
 
-import { useColorOverrides } from './useColorOverrides';
+import {
+	makeColorOverrideStyles,
+	useColorOverrides,
+} from './useColorOverrides';
 
 const BRAND = '#6d39a8'; // Merchant Finder's purple — dark, wants white on it
 const BRIGHT = '#e5bc01'; // a bright yellow — wants dark ink on it
@@ -418,5 +422,33 @@ describe('useColorOverrides', () => {
 				globalThis.Option = original;
 			}
 		});
+	});
+});
+
+describe('makeColorOverrideStyles', () => {
+	it.each([
+		['no overrides', undefined],
+		['a dark brand', { primaryBackground: BRAND }],
+		['a light brand', { primaryBackground: LIGHT_BRAND }],
+		['a bright brand', { primaryBackground: BRIGHT, linkColor: BRIGHT }],
+		[
+			'every key',
+			{
+				primaryBackground: BRAND,
+				primaryBackgroundMild: '#eeeeee',
+				primaryBackgroundStrong: '#111111',
+				primaryBorder: '#000000',
+				primaryForeground: '#ffffff',
+				linkColor: '#0d54e5',
+			},
+		],
+	])('returns what useColorOverrides does for %s', (_, overrides) => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		expect(makeColorOverrideStyles(overrides)).toStrictEqual(
+			vars(overrides, baseTokens),
+		);
+		expect(makeColorOverrideStyles(overrides, flatRedTokens)).toStrictEqual(
+			vars(overrides, flatRedTokens),
+		);
 	});
 });

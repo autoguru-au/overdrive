@@ -50,9 +50,16 @@ export const Standard: Story = {
 				name: 'Primary Button',
 			})[0];
 			await expect(button).toBeVisible();
+			// Storybook's decorator wraps every story in an OverdriveProvider,
+			// so the lite provider's wrapper is the nearest one that sits
+			// inside another provider wrapper.
+			const wrapper = button.closest('[data-od-component="provider"]');
 			await expect(
-				button.closest('[data-od-component="provider"]')?.className,
+				wrapper?.parentElement?.closest(
+					'[data-od-component="provider"]',
+				),
 			).toBeTruthy();
+			await expect(wrapper?.className).toBeTruthy();
 		});
 	},
 };
