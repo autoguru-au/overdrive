@@ -1,6 +1,15 @@
-import { createVar, globalStyle, keyframes, style } from '@vanilla-extract/css';
+import {
+	createVar,
+	globalLayer,
+	globalStyle,
+	keyframes,
+	style,
+} from '@vanilla-extract/css';
 
+import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
+
+globalLayer(LAYER_ORDER);
 
 /*
  * Staggered row-entrance animation — slide-up with fade.
@@ -42,6 +51,26 @@ globalStyle(`${rowEntering} > [role="gridcell"]`, {
 	'@media': {
 		'(prefers-reduced-motion: reduce)': {
 			animation: 'none',
+		},
+	},
+});
+
+/*
+ * Intent accent.
+ *
+ * A row has no box of its own (the `<tr>` is display: contents) and may hold
+ * only cells, so the `IntentStripe` is painted by a cell. A cell cannot know
+ * its own column index without measuring, so every `TableCell` of an intent
+ * row renders the stripe and only the row's first cell shows it.
+ */
+export const intentStripe = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			selectors: {
+				':not(:first-child) > &': {
+					display: 'none',
+				},
+			},
 		},
 	},
 });

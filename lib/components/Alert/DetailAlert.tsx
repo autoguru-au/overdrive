@@ -11,8 +11,8 @@ import { type Intent } from './intents';
 
 interface DetailAlertProps {
 	/**
-	 * Action slot beside the body copy, intended for a `Button`. Mutually
-	 * exclusive with `dismissible` at the `Alert` boundary.
+	 * Action slot beside the body copy, intended for a `Button`. Sits before
+	 * the close control when both are given.
 	 */
 	action?: ReactNode;
 
@@ -83,7 +83,12 @@ export const DetailAlert = ({
 			aria-hidden
 			odComponent="alert-tab"
 		/>
-		<Box className={styles.detailBody}>
+		<Box
+			className={clsx(
+				styles.detailBody,
+				Boolean(action) && !title && styles.detailBodyOnCopyBaseline,
+			)}
+		>
 			<AlertIcon appearance="detail" intent={intent} />
 			<Box className={styles.detailMain}>
 				<Box className={styles.content}>
@@ -93,7 +98,14 @@ export const DetailAlert = ({
 					{body}
 				</Box>
 				{action ? (
-					<Box className={styles.actionSlot}>{action}</Box>
+					<Box
+						className={clsx(
+							styles.actionSlot,
+							dismissible && styles.actionSlotBesideClose,
+						)}
+					>
+						{action}
+					</Box>
 				) : null}
 			</Box>
 			{dismissible && (

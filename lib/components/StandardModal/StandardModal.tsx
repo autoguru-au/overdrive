@@ -27,9 +27,24 @@ export enum ESize {
 
 type Size = 'skinny' | 'narrow' | 'standard';
 
+const defaultEnglish = {
+	close: 'close',
+} as const;
+
+export type StandardModalTextContent = Record<
+	keyof typeof defaultEnglish,
+	string
+>;
+
 export interface StandardModalProps extends ComponentProps<typeof Modal> {
+	/**
+	 * How wide the modal grows on tablet and larger screens, widest at
+	 * `standard`, the default.
+	 */
 	size?: ESize | Size;
+	/** Class name added to the dialog element. */
 	className?: string;
+	/** Heading shown in the header. It also labels the dialog. */
 	title: string;
 	/**
 	 * Optional slot rendered as a sticky footer below the scrollable body.
@@ -38,6 +53,11 @@ export interface StandardModalProps extends ComponentProps<typeof Modal> {
 	 * divider — inner spacing and buttons are the consumer's.
 	 */
 	footer?: ReactNode;
+	/**
+	 * Language content override. `close` is the accessible name of the close
+	 * button in the header.
+	 */
+	lang?: Partial<StandardModalTextContent>;
 }
 
 export const StandardModal: FunctionComponent<StandardModalProps> = ({
@@ -51,6 +71,7 @@ export const StandardModal: FunctionComponent<StandardModalProps> = ({
 	onRequestClose,
 	closeOnEscapeKeyDown,
 	footer,
+	lang,
 	children,
 }) => {
 	const titleId = useId();
@@ -139,14 +160,16 @@ export const StandardModal: FunctionComponent<StandardModalProps> = ({
 						borderColor="muted"
 					>
 						<Box flexGrow="0" id={titleId!}>
-							<Heading as="h2" color="primary">{title}</Heading>
+							<Heading as="h2" color="primary">
+								{title}
+							</Heading>
 						</Box>
 						<Button
 							minimal
 							rounded
 							variant="secondary"
 							size="small"
-							aria-label="close"
+							aria-label={lang?.close ?? defaultEnglish.close}
 							onClick={closeButtonHandler}
 						>
 							<Icon
@@ -183,3 +206,5 @@ export const StandardModal: FunctionComponent<StandardModalProps> = ({
 		</Modal>
 	);
 };
+
+StandardModal.displayName = 'StandardModal';

@@ -23,13 +23,33 @@ interface OnChangeObject {
 
 export type TOnChangeEventHandler = (event: OnChangeObject) => void;
 
+const defaultEnglish = {
+	label: 'pagination',
+	next: 'navigate forward',
+	prev: 'navigate back',
+} as const;
+
+export type PaginationTextContent = Record<keyof typeof defaultEnglish, string>;
+
 export interface PaginationProps {
+	/** Maximum number of page bubbles shown at once, counting the gap. Defaults to `5`. */
 	numPagesDisplayed?: number;
+	/** The current page, counted from 1. */
 	activePage: number;
+	/** Total number of items across every page. */
 	total: number;
+	/** Number of items on each page. */
 	pageSize: number;
+	/** Show placeholder bubbles in place of the page numbers. */
 	loading?: boolean;
+	/** Called with the page to move to, as `{ pageNumber }`. */
 	onChange?: TOnChangeEventHandler;
+	/**
+	 * Language content override. `label` is the `aria-label` on the root
+	 * element; `next` and `prev` are the accessible names of the two arrow
+	 * buttons.
+	 */
+	lang?: Partial<PaginationTextContent>;
 }
 
 interface NavButtonProps {
@@ -95,6 +115,7 @@ export const Pagination: FunctionComponent<PaginationProps> = ({
 	numPagesDisplayed = 5,
 	loading = false,
 	onChange = noop,
+	lang,
 }) => {
 	const numPages: number = useMemo(
 		() => calcPagesNum(total, pageSize),
@@ -114,10 +135,13 @@ export const Pagination: FunctionComponent<PaginationProps> = ({
 	);
 
 	return !loading && total && pageSize && activePage && numPagesDisplayed ? (
-		<span className={inline({ gap: '3' })} aria-label="pagination">
+		<span
+			className={inline({ gap: '3' })}
+			aria-label={lang?.label ?? defaultEnglish.label}
+		>
 			<NavButton
 				disabled={activePage <= 1}
-				label="navigate back"
+				label={lang?.prev ?? defaultEnglish.prev}
 				icon={CaretLeftIcon}
 				onClick={handleClick(activePage - 1)}
 			/>
@@ -140,7 +164,7 @@ export const Pagination: FunctionComponent<PaginationProps> = ({
 
 			<NavButton
 				disabled={activePage >= numPages}
-				label="navigate forward"
+				label={lang?.next ?? defaultEnglish.next}
 				icon={CaretRightIcon}
 				onClick={handleClick(allowedActive + 1)}
 			/>
@@ -149,6 +173,8 @@ export const Pagination: FunctionComponent<PaginationProps> = ({
 		<Loading placeholderBubblesNum={3} />
 	);
 };
+
+Pagination.displayName = 'Pagination';
 
 function calcPagesNum(total: number, pageSize: number): number {
 	return Math.ceil(total / pageSize);

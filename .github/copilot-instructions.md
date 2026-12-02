@@ -2,7 +2,7 @@
 
 ## Tech Stack
 
-- Yarn 4 (package manager)
+- Bun (package manager and script runner; Node is the runtime)
 - React 19+ (compiler optimizations reduce need for memo/useCallback)
 - React Aria (for interactive components to acheive excellent accessibility)
 - vanilla-extract (all styling via sprinkles)

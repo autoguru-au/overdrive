@@ -8,9 +8,11 @@ import type { Alignment } from '../../utils';
 import { alignmentToFlexAlignment } from '../../utils';
 import { dataAttrs } from '../../utils/dataAttrs';
 import { Box } from '../Box/Box';
+import { IntentStripe } from '../IntentStripe/IntentStripe';
 import { Text } from '../Text/Text';
 
 import * as styles from './TableCell.css';
+import { intentStripe } from './TableRow.css';
 import { useTableContext, useTableRowContext } from './context';
 
 export interface TableCellProps
@@ -60,6 +62,7 @@ export const TableCell = forwardRef<HTMLTableCellElement, TableCellProps>(
 
 		const padding = incomingPadding ?? tableContext?.padding ?? 'none';
 		const hover = incomingHover ?? rowContext?.hover ?? true;
+		const intent = rowContext?.intent;
 
 		return (
 			<Box
@@ -78,6 +81,9 @@ export const TableCell = forwardRef<HTMLTableCellElement, TableCellProps>(
 				testId={testId}
 				{...dataAttrs({ hover })}
 			>
+				{intent ? (
+					<IntentStripe intent={intent} className={intentStripe} />
+				) : null}
 				{typeof children === 'string' ||
 				typeof children === 'number' ? (
 					<Text as="span" color="primary" display="block" size="3">

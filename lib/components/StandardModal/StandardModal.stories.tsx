@@ -1,9 +1,11 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
-import React, { type ComponentProps } from 'react';
+import React, { type ComponentProps, useState } from 'react';
 import { action } from 'storybook/actions';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { useModalOpenState } from '../../stories/helpers';
 import { Box } from '../Box/Box';
+import { Button } from '../Button/Button';
 import { ModalFooter } from '../ModalFooter/ModalFooter';
 import { Text } from '../Text/Text';
 
@@ -237,4 +239,154 @@ export const WithFooterActions: StoryObj<WithFooterArgs> = {
 		/>
 	),
 	decorators: [withPageBackground],
+};
+
+const germanLabels = { close: 'Dialogfenster schließen' };
+
+const germanBody = (
+	<Box padding="7">
+		<Text size="p1" color="secondary">
+			Das Fahrzeug wurde zu Ihrer Flotte hinzugefügt.
+		</Text>
+	</Box>
+);
+
+const japaneseLabels = { close: 'ダイアログを閉じる' };
+
+/**
+ * `lang` replaces the one label the modal owns: the accessible name of the
+ * close button in the header. It is not visible text.
+ */
+export const TranslatedLabels: Story = {
+	args: {
+		title: 'Fahrzeug hinzugefügt',
+		isOpen: true,
+		onRequestClose: action('onRequestClose'),
+		children: germanBody,
+		lang: germanLabels,
+	},
+	decorators: [withPageBackground],
+};
+
+type LabelSwitchArgs = ComponentProps<typeof StandardModal> & {
+	switchLabel: string;
+};
+
+const LabelSwitchingModal = ({
+	switchLabel,
+	lang,
+	isOpen,
+	onRequestClose,
+	...args
+}: LabelSwitchArgs) => {
+	const [translated, setTranslated] = useState(false);
+
+	return (
+		<StandardModal
+			{...args}
+			{...useModalOpenState(isOpen, onRequestClose)}
+			lang={translated ? lang : undefined}
+		>
+			<Box padding="7">
+				<Button onClick={() => setTranslated((value) => !value)}>
+					{switchLabel}
+				</Button>
+			</Box>
+		</StandardModal>
+	);
+};
+
+const nextFrame = () =>
+	new Promise<void>((resolve) => {
+		requestAnimationFrame(() => resolve());
+	});
+
+/**
+ * An element's box once it has held still for three frames in a row, so the
+ * open transition is over.
+ */
+const settledBox = async (
+	element: HTMLElement,
+	previous = '',
+	stillFrames = 0,
+): Promise<string> => {
+	if (stillFrames === 3) return previous;
+
+	await nextFrame();
+
+	const { left, top, width, height } = element.getBoundingClientRect();
+	const current = [left, top, width, height].join(' ');
+
+	return settledBox(
+		element,
+		current,
+		current === previous ? stillFrames + 1 : 0,
+	);
+};
+
+/**
+ * The button in the body switches the modal between its English default and
+ * the labels in `lang`, so one modal can be measured in both states.
+ */
+export const TranslatedLabelsInteractionTest: StoryObj<LabelSwitchArgs> = {
+	args: {
+		title: '車両を追加',
+		isOpen: true,
+		onRequestClose: fn(),
+		lang: japaneseLabels,
+		switchLabel: 'ラベルを切り替える',
+	},
+	argTypes: {
+		children: { control: false },
+	},
+	// Out of Chromatic and theme runs: `TranslatedLabels` already snapshots the
+	// translated labels, and this play function checks names and box sizes,
+	// which no theme changes.
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disableSnapshot: true } },
+	render: (args) => <LabelSwitchingModal {...args} />,
+	play: async ({ args, step }) => {
+		const body = within(document.body);
+		const [dialog] = await body.findAllByRole('dialog');
+		const closeButton = within(dialog).getAllByRole('button', {
+			name: 'close',
+		})[0];
+
+		await waitFor(async () => {
+			await expect(dialog).toBeVisible();
+		});
+
+		const dialogBox = await settledBox(dialog);
+		const closeButtonBox = await settledBox(closeButton);
+
+		await step('the close button takes its name from lang', async () => {
+			await userEvent.click(
+				within(dialog).getAllByRole('button', {
+					name: args.switchLabel,
+				})[0],
+			);
+
+			await expect(
+				within(dialog).getAllByRole('button', {
+					name: japaneseLabels.close,
+				})[0],
+			).toBe(closeButton);
+		});
+
+		await step('switching labels leaves the box unchanged', async () => {
+			await expect(await settledBox(dialog)).toBe(dialogBox);
+			await expect(await settledBox(closeButton)).toBe(closeButtonBox);
+		});
+
+		await step('the translated close button closes the modal', async () => {
+			await userEvent.click(closeButton);
+
+			await expect(args.onRequestClose).toHaveBeenCalledWith('button');
+			await waitFor(async () => {
+				await expect(
+					body.queryByRole('dialog'),
+				).not.toBeInTheDocument();
+			});
+		});
+	},
 };

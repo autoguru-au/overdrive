@@ -1,0 +1,14 @@
+# A component change with its changeset: a changeset under .changeset/ must
+# not raise this area, or nearly every pull request would.
+area: review-system
+expect: clear
+files:
+    - path: lib/components/Button/Button.tsx
+      added: ["\t\t\tisLoading={isLoading}"]
+    - path: .changeset/brave-buttons-wait.md
+      status: added
+      added:
+          [
+              "'@autoguru/overdrive': patch",
+              'Button: keeps its width while loading.',
+          ]

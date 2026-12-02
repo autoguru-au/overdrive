@@ -1,5 +1,5 @@
 ---
-allowed-tools: Bash(yarn plop *), Bash(yarn test *), Bash(yarn lint*), Read, Glob, Grep, mcp__figma-dev-mode-mcp-server__get_code, mcp__figma-dev-mode-mcp-server__get_metadata, mcp__figma-dev-mode-mcp-server__get_image
+allowed-tools: Bash(bun run plop *), Bash(bun run test *), Bash(bun run lint*), Read, Glob, Grep, mcp__figma-dev-mode-mcp-server__get_code, mcp__figma-dev-mode-mcp-server__get_metadata, mcp__figma-dev-mode-mcp-server__get_image
 argument-hint: [ComponentName] [FigmaURL|--design-attachment]
 description: Generate a new Overdrive component with design input
 ---
@@ -81,7 +81,7 @@ Then attach your design file(s).
 ## Component Generation
 
 {{#if designInput}}
-!yarn plop component "{{componentName}}"
+!bun run plop component "{{componentName}}"
 {{else}}
 <!-- Generation will resume after design input is provided -->
 {{/if}}
@@ -162,9 +162,9 @@ lib/components/{{componentName}}/
 - [ ] **Accessibility Story**: Keyboard navigation and screen reader testing
 
 #### 6. Quality Assurance
-- [ ] **TypeScript**: No TypeScript errors (`yarn lint:tsc`)
-- [ ] **ESLint**: No linting errors (`yarn lint:eslint`)
-- [ ] **Tests**: Unit tests pass (`yarn test {{componentName}} --update --run`)
+- [ ] **TypeScript**: No TypeScript errors (`bun run lint:tsc`)
+- [ ] **ESLint**: No linting errors (`bun run lint:eslint`)
+- [ ] **Tests**: Unit tests pass (`bun run test {{componentName}} --update --run`)
 
 ### Design Requirements
 
@@ -191,20 +191,20 @@ lib/components/{{componentName}}/
 
 ```bash
 # Generate component
-yarn plop component
+bun run plop component
 
 # Start Storybook development
-yarn storybook
+bun run storybook
 
 # Run tests for specific component
-yarn test ComponentName
+bun run test ComponentName
 
 # Run quality checks
-yarn lint
-yarn test:ci
+bun run lint
+bun run test:ci
 
 # Build component library
-yarn build
+bun run build
 ```
 
 ### Component Architecture Guidelines

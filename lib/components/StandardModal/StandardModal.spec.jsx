@@ -44,6 +44,46 @@ describe('<StandardModal />', () => {
 		expect(mockCloseReq).toHaveBeenCalledTimes(1);
 	});
 
+	describe('lang', () => {
+		it('should name the close button "close" by default', () => {
+			const { getByRole } = render(
+				<StandardModal isOpen title={testTitle} />,
+			);
+
+			expect(getByRole('button', { name: 'close' })).toBeInTheDocument();
+		});
+
+		it('should name the close button from lang', async () => {
+			const user = userEvent.setup();
+			const mockCloseReq = vi.fn();
+
+			const { getByRole, queryByRole } = render(
+				<StandardModal
+					isOpen
+					title={testTitle}
+					lang={{ close: 'Schließen' }}
+					onRequestClose={mockCloseReq}
+				/>,
+			);
+
+			expect(
+				queryByRole('button', { name: 'close' }),
+			).not.toBeInTheDocument();
+
+			await user.click(getByRole('button', { name: 'Schließen' }));
+
+			expect(mockCloseReq).toHaveBeenCalledWith('button');
+		});
+
+		it('should fall back to the default for a label lang leaves out', () => {
+			const { getByRole } = render(
+				<StandardModal isOpen title={testTitle} lang={{}} />,
+			);
+
+			expect(getByRole('button', { name: 'close' })).toBeInTheDocument();
+		});
+	});
+
 	describe('footer slot', () => {
 		it('does not render a footer when the prop is omitted', () => {
 			const { queryByRole } = render(

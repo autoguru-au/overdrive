@@ -5,7 +5,9 @@ import React, { type FunctionComponent, type ReactNode } from 'react';
 import { useNullCheck } from '../../hooks/useNullCheck';
 import type { TestIdProp } from '../../types';
 import { useBox } from '../Box/useBox/useBox';
+import { Heading } from '../Heading/Heading';
 import { Icon } from '../Icon/Icon';
+import { Text } from '../Text/Text';
 
 import * as styles from './StepProgress.css';
 import {
@@ -20,13 +22,25 @@ export type StepProgressLayout = 'horizontal' | 'vertical';
 /** How each step is drawn. */
 export type StepProgressVariant = 'steps' | 'stages';
 
+/** What the circle of a step the user has been through shows. */
+export type StepProgressCompletedIndicator = 'number' | 'tick';
+
+/**
+ * The group label's type size at each step size — one rung under the step
+ * label, so a group heading never outweighs the steps it names.
+ */
+const GROUP_LABEL_SIZE = {
+	large: '3',
+	small: '2',
+} as const satisfies Record<StepProgressSize, string>;
+
 export interface StepProgressProps extends TestIdProp {
 	/**
 	 * `steps` draws each step as a numbered circle with its label; `stages`
 	 * draws a flat text-only row — the current stage goes semibold and the
 	 * stages ahead of it fade until the user reaches them. `stages` is always
 	 * horizontal at one size, so `layout`, `size` and `hideLabels` have no
-	 * effect on it.
+	 * effect on it, and neither do `completedIndicator` and `groupLabels`.
 	 * @default 'steps'
 	 */
 	variant?: StepProgressVariant;
@@ -37,10 +51,50 @@ export interface StepProgressProps extends TestIdProp {
 	steps: ReactNode[];
 	/**
 	 * The user's current position in the flow, 1-based. In the `steps` variant,
-	 * steps behind it are drawn the same as steps ahead of it: the design has
-	 * no "completed" state. In the `stages` variant, stages ahead of it fade.
+	 * steps behind it are drawn the same as steps ahead of it unless
+	 * `completedIndicator` is `tick`: the design has no "completed" state by
+	 * default. In the `stages` variant, stages ahead of it fade. One past the
+	 * last step leaves no step current, with every step behind it.
 	 */
 	activeStep: number;
+	/**
+	 * What the circle of a step behind `activeStep` shows. `number` keeps the
+	 * step's number, so a step the user has been through looks like one
+	 * still to come. `tick` swaps the number for a green tick on a tinted
+	 * circle ringed in green, or with `onDark` a white tick on a solid green
+	 * circle. The circle keeps its size, so moving through the flow shifts
+	 * nothing.
+	 * Pass `completedLabel` with it. `steps` variant only.
+	 * @default 'number'
+	 */
+	completedIndicator?: StepProgressCompletedIndicator;
+	/**
+	 * The completed state in words, for example a translated "Completed". It
+	 * is not drawn: assistive technology reads it on every step that shows a
+	 * tick, so the state never rests on the tick alone. Pass it whenever
+	 * `completedIndicator` is `tick`; it has no effect otherwise.
+	 */
+	completedLabel?: string;
+	/**
+	 * Labels that split a vertical sequence into named groups, keyed by the
+	 * 1-based number of the step each sits above: `{ 1: 'Account', 4: 'Fleet' }`
+	 * names steps 1 to 3 and steps 4 onward. The connector into a step that
+	 * starts a group is left out, so each group reads as its own run. Each
+	 * label sits inside its step's list item and is read before the step, so
+	 * the list keeps one item per step. It is text unless `groupLabelLevel`
+	 * is set. Drawn only by `layout="vertical"` in the `steps` variant; a key
+	 * with no matching step, or a label of `null`, `true`, `false` or `''`,
+	 * is ignored.
+	 */
+	groupLabels?: Record<number, ReactNode>;
+	/**
+	 * Makes each group label a real heading at this level, so assistive
+	 * technology can list and jump between the groups. Pick the level that
+	 * fits the page's heading outline; the look is the same at every level.
+	 * Leave it unset when the groups should not join the outline, and each
+	 * label is text.
+	 */
+	groupLabelLevel?: 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 	/**
 	 * `horizontal` runs the steps across with their labels beneath — for wide
 	 * containers and three to five short steps. Every step takes the same
@@ -66,7 +120,7 @@ export interface StepProgressProps extends TestIdProp {
 	/**
 	 * Drops the labels to assistive technology only, leaving a row of numbered
 	 * circles — a fallback for widths that cannot fit the labels. Prefer the
-	 * `vertical` layout where there is room for it.
+	 * `vertical` layout where there is room for it. Group labels stay drawn.
 	 * @default false
 	 */
 	hideLabels?: boolean;
@@ -117,8 +171,9 @@ Connector.displayName = 'StepProgressConnector';
  * Progress is linear and driven entirely by `activeStep`; the component holds no
  * state of its own. In the default `steps` variant there is no "completed"
  * appearance, so steps the user has already been through look the same as the
- * ones ahead. The `stages` variant is a flat text-only row instead, where the
- * stages ahead of the current one fade.
+ * ones ahead; `completedIndicator="tick"` opts in to one. The `stages` variant
+ * is a flat text-only row instead, where the stages ahead of the current one
+ * fade.
  *
  * It renders a `nav` landmark around an ordered list, with the current step
  * marked `aria-current="step"`. The steps are not interactive — this reports
@@ -128,6 +183,10 @@ export const StepProgress: FunctionComponent<StepProgressProps> = ({
 	variant = 'steps',
 	steps,
 	activeStep,
+	completedIndicator = 'number',
+	completedLabel,
+	groupLabels,
+	groupLabelLevel,
 	layout = 'horizontal',
 	size = 'large',
 	onDark = false,
@@ -139,6 +198,15 @@ export const StepProgress: FunctionComponent<StepProgressProps> = ({
 	useNullCheck(
 		steps.length >= 2,
 		'StepProgress: a sequence needs at least two steps — use a progress bar for anything shorter.',
+	);
+
+	const showsTicks = variant === 'steps' && completedIndicator === 'tick';
+
+	// Warn on the first render, before any step is ticked. Each ticked
+	// `StepProgressItem` checks for itself as well.
+	useNullCheck(
+		!showsTicks || completedLabel,
+		'StepProgress: completedIndicator="tick" needs a completedLabel, or assistive technology cannot tell a completed step from the rest.',
 	);
 
 	const { Component: Root, componentProps: rootProps } = useBox({
@@ -210,11 +278,53 @@ export const StepProgress: FunctionComponent<StepProgressProps> = ({
 	const arrangement: StepProgressItemProps['arrangement'] =
 		layout === 'horizontal' ? 'vertical' : 'horizontal';
 
+	// Group labels belong to the vertical layout only: a horizontal row has
+	// no room above one step that the others would not have to match.
+	// Nothing to draw is no group, so only real content drops a connector.
+	const groupLabelFor = (stepNumber: number) => {
+		const groupLabel =
+			layout === 'vertical' ? groupLabels?.[stepNumber] : undefined;
+
+		return groupLabel === null ||
+			typeof groupLabel === 'boolean' ||
+			groupLabel === ''
+			? undefined
+			: groupLabel;
+	};
+
+	// A real heading when the caller gives a level, text otherwise. The look
+	// is the same either way.
+	const renderGroupLabel = (groupLabel: ReactNode, index: number) => {
+		const groupLabelStyle = {
+			className: styles.groupLabel({ first: index === 0 }),
+			color: onDark ? 'reverse' : 'secondary',
+			size: GROUP_LABEL_SIZE[size],
+			weight: 'bold',
+		} as const;
+
+		return groupLabelLevel ? (
+			<Heading as={groupLabelLevel} {...groupLabelStyle}>
+				{groupLabel}
+			</Heading>
+		) : (
+			<Text as="span" display="block" {...groupLabelStyle}>
+				{groupLabel}
+			</Text>
+		);
+	};
+
 	return (
 		<Root {...rootProps}>
 			<List {...listProps}>
 				{steps.map((label, index) => {
-					const isCurrent = index + 1 === activeStep;
+					const stepNumber = index + 1;
+					const isCurrent = stepNumber === activeStep;
+					const groupLabel = groupLabelFor(stepNumber);
+					// A step that starts a group takes a heading in place of
+					// the connector leading into it.
+					const hasConnector =
+						index < steps.length - 1 &&
+						groupLabelFor(stepNumber + 1) === undefined;
 
 					return (
 						<li
@@ -225,6 +335,9 @@ export const StepProgress: FunctionComponent<StepProgressProps> = ({
 							key={index}
 							{...(isCurrent ? { 'aria-current': 'step' } : {})}
 						>
+							{groupLabel === undefined
+								? null
+								: renderGroupLabel(groupLabel, index)}
 							<StepProgressItem
 								arrangement={arrangement}
 								className={
@@ -232,14 +345,18 @@ export const StepProgress: FunctionComponent<StepProgressProps> = ({
 										? styles.horizontalStep
 										: undefined
 								}
+								completed={
+									showsTicks && stepNumber < activeStep
+								}
+								completedLabel={completedLabel}
 								hideLabel={hideLabels}
 								label={label}
-								number={index + 1}
+								number={stepNumber}
 								onDark={onDark}
 								selected={isCurrent}
 								size={size}
 							/>
-							{index < steps.length - 1 ? (
+							{hasConnector ? (
 								<Connector layout={layout} size={size} />
 							) : null}
 						</li>

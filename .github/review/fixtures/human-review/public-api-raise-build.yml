@@ -1,0 +1,5 @@
+area: public-api
+expect: raise
+files:
+    - path: scripts/buildCompiled.mjs
+      added: ["const entries = ['index'];"]

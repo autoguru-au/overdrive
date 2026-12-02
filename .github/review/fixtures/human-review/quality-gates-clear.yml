@@ -1,0 +1,10 @@
+area: quality-gates
+expect: clear
+files:
+    - path: lib/components/Badge/Badge.css.ts
+      added: ["\t\t\tpaddingInline: overdriveTokens.space['2'],"]
+    - path: readme.md
+      added: ['See AGENTS.md for the design-system rules.']
+    - path: .changeset/quiet-badges-sing.md
+      status: added
+      added: ["'@autoguru/overdrive': patch", 'Badge: tighter padding.']

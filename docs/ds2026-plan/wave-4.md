@@ -30,8 +30,8 @@ Wave 4 turns a fully-additive library (Waves 0–3 + Track C, all shipped as min
 
 **Verified release mechanics (read against the real workflows):**
 - `release.yml` — on push to `main`, runs `changesets/action@v1`, which opens/updates the **"Version Packages" PR** (aggregates pending `.changeset/*.md`, bumps version, writes `CHANGELOG.md`).
-- `publish.yml` — on push to `main` **filtered to `paths: ['CHANGELOG.md']`** (or manual `workflow_dispatch`): installs npm 11.6.2, asserts OIDC readiness (`ACTIONS_ID_TOKEN_REQUEST_URL` present, npm ≥ 11.5.0), runs `yarn changeset publish` (npm via OIDC Trusted Publishing), pushes new git tags, creates GitHub releases (release notes sliced from `CHANGELOG.md` by `awk`), then builds + deploys Storybook to GitHub Pages (only if `published == 'true'`).
-- `prerelease.yml` — **manual `workflow_dispatch` only**; the `setup` job gates the whole run on `.changeset/pre.json` existing (`has_prerelease`). The `prerelease` job: npm 11.6.2 + OIDC check, `yarn changeset version`, compares `package.json` version before/after, and only if changed runs `yarn changeset publish` (publishes to the prerelease dist-tag encoded in `pre.json`), creates a GitHub **prerelease** (`gh release create … --prerelease`), and commits `package.json yarn.lock .changeset` back to the working branch — **it purposely does NOT commit `CHANGELOG.md`** (comment on line 128), so an RC never triggers `publish.yml`'s `CHANGELOG.md` path filter. This is the isolation that lets the RC live without shipping stable.
+- `publish.yml` — on push to `main` **filtered to `paths: ['CHANGELOG.md']`** (or manual `workflow_dispatch`): installs npm 11.6.2, asserts OIDC readiness (`ACTIONS_ID_TOKEN_REQUEST_URL` present, npm ≥ 11.5.0), runs `bun run changeset publish` (npm via OIDC Trusted Publishing), pushes new git tags, creates GitHub releases (release notes sliced from `CHANGELOG.md` by `awk`), then builds + deploys Storybook to GitHub Pages (only if `published == 'true'`).
+- `prerelease.yml` — **manual `workflow_dispatch` only**; the `setup` job gates the whole run on `.changeset/pre.json` existing (`has_prerelease`). The `prerelease` job: npm 11.6.2 + OIDC check, `bun run changeset version`, compares `package.json` version before/after, and only if changed runs `bun run changeset publish` (publishes to the prerelease dist-tag encoded in `pre.json`), creates a GitHub **prerelease** (`gh release create … --prerelease`), and commits `package.json bun.lock .changeset` back to the working branch — **it purposely does NOT commit `CHANGELOG.md`** (comment on line 128), so an RC never triggers `publish.yml`'s `CHANGELOG.md` path filter. This is the isolation that lets the RC live without shipping stable.
 
 The verification gate suite, snapshot-churn procedure, Chromatic policy, and the reusable Builder/Reviewer/Verify prompt templates are defined in master §4.0.1–§4.0.2 and referenced (not duplicated) below. Every prompt in this file is fully filled — no placeholders.
 
@@ -51,7 +51,7 @@ Author `mfe/docs/ds2026-adoption.md` (and cross-link from overdrive `docs/ds2026
 2. **Two adoption units.**
    - *Whole-app*: set `theme={ds2026Theme}` on the app's single `OverdriveProvider` mount (codemod W4-P1.b). Flips the whole app to 2026 in one edit.
    - *Per-component*: use new prop values (Button `class`/`style`/`shape`, control `color`/`size`) to opt a single instance into 2026 while the app rides base (codemod W4-P1.c for the mechanical `variant→class` bulk).
-3. **Pre-flight.** Confirm the app's overdrive resolves to the version that carries `./themes/ds2026` (the ADR scaffold from W3-P0 + the component `ds2026` overrides). Run `yarn overdrive:local` to smoke-test against a local overdrive build before the monorepo bump (see W4-P1.d).
+3. **Pre-flight.** Confirm the app's overdrive resolves to the version that carries `./themes/ds2026` (the ADR scaffold from W3-P0 + the component `ds2026` overrides). Run `bun run overdrive:local` to smoke-test against a local overdrive build before the monorepo bump (see W4-P1.d).
 4. **Per-app rollout checklist** (repeated per app — see W4-P1.b).
 5. **Tenant apps are special.** The 4 tenant theme packages + `apps/cb-portal` + `apps/ag-merchant-finder` build custom themes on `makeTheme` internals; they do **not** get the plain `ds2026Theme` swap — they get 2026-flavoured tenant builds in W4-P6. The provider codemod must **skip** any mount that already passes a `theme=` prop.
 6. **Recommendation:** propose a shared `@autoguru/mfe-theme` wrapper so future theme swaps touch 1 file, not 99 (master R8). Out of scope to build here; log as a follow-up.
@@ -120,10 +120,10 @@ import ds2026Theme from '@autoguru/overdrive/themes/ds2026';
 
 **Per-app rollout checklist** (in the playbook, run per app after the codemod):
 1. `git grep -n 'OverdriveProvider' <app>` → confirm exactly the app-root mount changed, `theme={ds2026Theme}` present, import added.
-2. `yarn overdrive:local` against a local overdrive build carrying `./themes/ds2026`; run the app; visually diff its highest-traffic screens.
+2. `bun run overdrive:local` against a local overdrive build carrying `./themes/ds2026`; run the app; visually diff its highest-traffic screens.
 3. Run the app's own tests + a11y.
 4. Note any per-component `variant`/`shape` sites still on legacy (candidates for W4-P1.c).
-5. Land the app's PR only after the overdrive version carrying `ds2026` is the monorepo-pinned version (or behind `yarn overdrive:local`).
+5. Land the app's PR only after the overdrive version carrying `ds2026` is the monorepo-pinned version (or behind `bun run overdrive:local`).
 
 ### W4-P1.c — Codemod (b): structural-prop codemod (Button `variant` → `class`/`style`)
 
@@ -176,14 +176,14 @@ jscodeshift -t ds2026-button-variant-to-class.ts \
 # 3. Review: confirmed variants transformed; warning/success/information/brand + dynamic reported as SKIPPED
 grep -c '^SKIP' /tmp/button-codemod-dryrun.diff
 ```
-Only after the dry-run diff is reviewed and Q5 is resolved for the pending variants does a live run (drop `--dry`) proceed, one app/package at a time, each behind its own PR + `yarn overdrive:local` smoke check.
+Only after the dry-run diff is reviewed and Q5 is resolved for the pending variants does a live run (drop `--dry`) proceed, one app/package at a time, each behind its own PR + `bun run overdrive:local` smoke check.
 
 ### W4-P1.d — Version-bump playbook
 
-Grounded in the real tooling: `mfe/.scripts/copy-overdrive.js` builds overdrive's `dist` and copies `dist` + `package.json` into `mfe/node_modules/@autoguru/overdrive`; exposed as `yarn overdrive:local` (`mfe/package.json:64`).
+Grounded in the real tooling: `mfe/.scripts/copy-overdrive.js` builds overdrive's `dist` and copies `dist` + `package.json` into `mfe/node_modules/@autoguru/overdrive`; exposed as `bun run overdrive:local` (`mfe/package.json:64`).
 
 1. **Single-version reality.** All 34 dependent `package.json` resolve to one `bun.lock` entry. A bump is monorepo-wide and atomic. There is no renovate/dependabot — it is a deliberate manual step.
-2. **Local smoke-test first.** In overdrive, build; then in mfe run `yarn overdrive:local` (runs `copy-overdrive.js`, which builds overdrive dist and syncs it into `node_modules`). Run a sample of high-traffic apps + at least one tenant app (smartFleet) against the local build.
+2. **Local smoke-test first.** In overdrive, build; then in mfe run `bun run overdrive:local` (runs `copy-overdrive.js`, which builds overdrive dist and syncs it into `node_modules`). Run a sample of high-traffic apps + at least one tenant app (smartFleet) against the local build.
 3. **Bump.** Update the overdrive version in `bun.lock` (single entry) and any `package.json` ranges; `bun install` to reconcile the lockfile; confirm exactly one overdrive version resolves.
 4. **Icons.** `@autoguru/icons` is pinned `2.2.0`, also manual, peer `>= 2.0.0`. If the major requires a newer icons range, bump it in the same coordinated change and re-run the smoke test (master R7).
 5. **Pre-major minors are safe to bump anytime** (additive). **The major bump is the coordinated change** — see the W4-P4-stable runbook (must land with the W4-P6 tenant PRs + codemod-migrated apps together).
@@ -216,7 +216,7 @@ You are the adversarial Reviewer for W4-P1. Inspect branch feature/ds2026-w4p1-a
 4. Does the button codemod transform ANY variant not marked confirmed:true in ds2026-button-map.json? Must be NO — warning/success/information/brand + dynamic variant={expr} must be reported as SKIP, never rewritten.
 5. Do the target prop names AND the variant mappings BOTH come from ds2026-button-map.json (targetProps + mappings), so Q5's answer and the W3a-P1 ADR prop names slot in by editing JSON only? Hardcoded `class=`/`style=` emission in the transform is a FAIL (React `style` prop collision).
 6. Does anything in this package bump the overdrive version, modify overdrive lib code, or modify a tenant theme package? Must be NO.
-7. Does the playbook's version-bump section reference the REAL tooling (yarn overdrive:local / .scripts/copy-overdrive.js, single bun.lock, icons 2.2.0 manual)? Verify against mfe/package.json.
+7. Does the playbook's version-bump section reference the REAL tooling (bun run overdrive:local / .scripts/copy-overdrive.js, single bun.lock, icons 2.2.0 manual)? Verify against mfe/package.json.
 FAIL on any of 1,4,6 violated. Report specifics.
 ```
 
@@ -293,14 +293,14 @@ export const warnOnce = (key: string, message: string): void => {
 
 ### W4-P2.e — Post-release MFE verification
 
-Confirms the independence guarantee in §0: this minor is testable in the MFE on its own, with no dependency on W4-P3/P4/P5/P6 having shipped or landed. Standard mechanics (master §0.1 / Appendix A §6): single `bun.lock`, `yarn overdrive:local` (`mfe/.scripts/copy-overdrive.js`) for a pre-publish smoke, a throwaway branch + manual version bump for the post-publish probe, pin-back rollback.
+Confirms the independence guarantee in §0: this minor is testable in the MFE on its own, with no dependency on W4-P3/P4/P5/P6 having shipped or landed. Standard mechanics (master §0.1 / Appendix A §6): single `bun.lock`, `bun run overdrive:local` (`mfe/.scripts/copy-overdrive.js`) for a pre-publish smoke, a throwaway branch + manual version bump for the post-publish probe, pin-back rollback.
 
 **A. Pre-publish smoke (in overdrive, before merging):**
 ```bash
-yarn build                        # succeeds — JSDoc + warnOnce only, no shape change
+bun run build                     # succeeds — JSDoc + warnOnce only, no shape change
 # in mfe:
-yarn overdrive:local
-yarn tsc -b --force                # repo-wide type-check MUST stay clean (no type/API changed)
+bun run overdrive:local
+bunx tsc -b --force                # repo-wide type-check MUST stay clean (no type/API changed)
 ```
 
 **B. Post-publish (after the minor is on npm):**
@@ -335,8 +335,8 @@ FILES TO CREATE/MODIFY:
 - lib/stories/intentional-colours.stories.tsx — add the deprecation banner from W4-P2.d and tag the story `deprecated`.
 INLINE DATA: deprecation-target inventory table in wave-4.md W4-P2.a (real line numbers). Canonical wording: "@deprecated Use <replacement> — removed in v5 (DS-2026 major)."
 STEPS: create warnOnce; add JSDoc per the table; wire the 2 runtime hooks; add the Storybook banner; run gates.
-DONE-CRITERIA: `yarn lint` clean; every legacy path still resolves (no value/key change — `git diff` shows only JSDoc + warnOnce calls + the new file + the story banner); warnOnce is a no-op under NODE_ENV=production; Storybook builds with the banner.
-Then run: yarn lint; yarn test run themes styles OverdriveProvider; yarn test:a11y. Follow the stripped-__hash snapshot procedure (master §4.0.1). Report changes + gate results.
+DONE-CRITERIA: `bun run lint` clean; every legacy path still resolves (no value/key change — `git diff` shows only JSDoc + warnOnce calls + the new file + the story banner); warnOnce is a no-op under NODE_ENV=production; Storybook builds with the banner.
+Then run: bun run lint; bun run test run themes styles OverdriveProvider; bun run test:a11y. Follow the stripped-__hash snapshot procedure (master §4.0.1). Report changes + gate results.
 ```
 
 **Reviewer (`opus`):**
@@ -355,9 +355,9 @@ FAIL if 1, 2, or 3 violated. Report specifics.
 **Verify (`sonnet`):**
 ```
 You are the Verify agent for W4-P2. On branch feature/ds2026-w4p2-deprecations, run and report (do not fix):
-  yarn lint
-  yarn test run themes styles OverdriveProvider
-  yarn test:a11y
+  bun run lint
+  bun run test run themes styles OverdriveProvider
+  bun run test:a11y
 Interpret snapshot failures with the stripped-__hash procedure (master §4.0.1) — for this package churn must be style-identical (JSDoc/warn only). Grep the diff to confirm no token value/key line changed. Confirm CI Chromatic (visual_test) base-theme zero-diff once the PR opens. Report PASS/FAIL per gate.
 ```
 
@@ -396,9 +396,9 @@ useEffect(() => {
 
 ### W4-P3.c — Post-release MFE verification
 
-Confirms the independence guarantee in §0: this minor is testable on its own once published — it does not require W4-P2, W4-P4, or W4-P6. Standard mechanics as W4-P2.e (single `bun.lock`, `yarn overdrive:local`, throwaway branch + manual bump, pin-back rollback).
+Confirms the independence guarantee in §0: this minor is testable on its own once published — it does not require W4-P2, W4-P4, or W4-P6. Standard mechanics as W4-P2.e (single `bun.lock`, `bun run overdrive:local`, throwaway branch + manual bump, pin-back rollback).
 
-**A. Pre-publish smoke:** `yarn build` in overdrive; `yarn overdrive:local` + `yarn tsc -b --force` in mfe — the new `onThemeMount?` prop is optional, so no existing call site should need a type change.
+**A. Pre-publish smoke:** `bun run build` in overdrive; `bun run overdrive:local` + `bunx tsc -b --force` in mfe — the new `onThemeMount?` prop is optional, so no existing call site should need a type change.
 
 **B. Post-publish (throwaway branch, manual bump, `bun install`):**
 1. **Unset = byte-identical.** In one pilot app (e.g. `apps/de-portal-app-shell`) that mounts `OverdriveProvider` WITHOUT wiring `onThemeMount`, run the app (assume already started). Confirm: no new network calls, no new console output, and the screen renders identically to pre-bump — the optional callback being unset must be a complete no-op.
@@ -421,8 +421,8 @@ FILES TO MODIFY:
 DELIVERABLE (docs): docs/ds2026-plan/ note appended (or mfe/docs/) describing the dashboard + quarterly pulse outline (W4-P3.b): ingest via @autoguru/logs, metric = % mounts on ds2026 by app/tenant, quarterly pulse feeds the major go/no-go.
 INLINE DATA: theme.name is already in the provider context (OverdriveProvider.tsx:80,124). @autoguru/logs LoggingAgentProvider is already mounted above OverdriveProvider in mfe apps/de-portal-app-shell/src/client.tsx:22 — that is the wiring point on the MFE side.
 STEPS: add the optional prop + useEffect; confirm no-op when unset; document the dashboard/pulse; run gates.
-DONE-CRITERIA: prop is optional, unset = no emission = zero behaviour change; no new peer dep in package.json; `yarn lint` clean; provider tests pass; a unit test asserts onThemeMount fires once per theme.name and carries only {theme, overdriveVersion}.
-Then run: yarn lint; yarn test run OverdriveProvider; yarn test:a11y. Report changes + gate results.
+DONE-CRITERIA: prop is optional, unset = no emission = zero behaviour change; no new peer dep in package.json; `bun run lint` clean; provider tests pass; a unit test asserts onThemeMount fires once per theme.name and carries only {theme, overdriveVersion}.
+Then run: bun run lint; bun run test run OverdriveProvider; bun run test:a11y. Report changes + gate results.
 ```
 
 **Reviewer (`opus`):**
@@ -440,9 +440,9 @@ FAIL if 1, 2, or 3 violated. Report specifics.
 **Verify (`sonnet`):**
 ```
 You are the Verify agent for W4-P3. On branch feature/ds2026-w4p3-telemetry, run and report (do not fix):
-  yarn lint
-  yarn test run OverdriveProvider
-  yarn test:a11y
+  bun run lint
+  bun run test run OverdriveProvider
+  bun run test:a11y
 Confirm the added test proves: (a) unset onThemeMount = no call; (b) set = one call per theme.name with only {theme, overdriveVersion}. Confirm no new dependency in package.json (git diff package.json). Confirm CI Chromatic base-theme zero-diff. Report PASS/FAIL per gate.
 ```
 
@@ -457,19 +457,19 @@ This is one logically-atomic release split into three sequenced steps to de-risk
 **Goal:** get `5.0.0-rc.N` onto npm under a prerelease dist-tag so W4-P6 can migrate the 4 tenant packages against real published artifacts, without ever shipping stable. **Depends on:** Track C complete + adoption gate met (W4-P3 pulse) + W4-P2 warnings live ≥ 1 minor cycle. **Agents:** Builder `opus`, Reviewer `opus`, Verify `sonnet`.
 
 **Step-by-step against the real workflows:**
-1. On the major branch (e.g. `feature/ds2026-major`), enter changesets pre-mode: `yarn changeset pre enter rc`. This creates **`.changeset/pre.json`** — the exact file `prerelease.yml`'s `setup` job checks for (`has_prerelease`).
+1. On the major branch (e.g. `feature/ds2026-major`), enter changesets pre-mode: `bun run changeset pre enter rc`. This creates **`.changeset/pre.json`** — the exact file `prerelease.yml`'s `setup` job checks for (`has_prerelease`).
 2. Ensure the **major** changeset exists (`.changeset/*.md`, type `major`, summary from W4-P4 below). All the breaking-change PRs that make up the major are merged into this branch first (or the branch carries them).
-3. Trigger `prerelease.yml` via **`workflow_dispatch`** on the major branch. The workflow: gates on `.changeset/pre.json`; installs npm 11.6.2 + verifies OIDC; runs `yarn changeset version` (produces `5.0.0-rc.0`); if the version changed, runs `yarn changeset publish` → npm prerelease dist-tag; `gh release create v5.0.0-rc.0 --prerelease`; commits `package.json yarn.lock .changeset` back to the branch — **note it does NOT commit `CHANGELOG.md`** (line 128 comment), so `publish.yml`'s `paths: ['CHANGELOG.md']` filter never fires and stable never publishes accidentally.
+3. Trigger `prerelease.yml` via **`workflow_dispatch`** on the major branch. The workflow: gates on `.changeset/pre.json`; installs npm 11.6.2 + verifies OIDC; runs `bun run changeset version` (produces `5.0.0-rc.0`); if the version changed, runs `bun run changeset publish` → npm prerelease dist-tag; `gh release create v5.0.0-rc.0 --prerelease`; commits `package.json bun.lock .changeset` back to the branch — **note it does NOT commit `CHANGELOG.md`** (line 128 comment), so `publish.yml`'s `paths: ['CHANGELOG.md']` filter never fires and stable never publishes accidentally.
 4. Iterate: fixes → new `.changeset/*.md` → re-dispatch `prerelease.yml` → `5.0.0-rc.1`, etc.
 5. **Do not merge the major branch to `main` yet** — merging to `main` would trigger `release.yml` (Version Packages PR) and eventually `publish.yml`. The RC lives entirely on the branch + npm prerelease tag.
 
 **Verified isolation guarantees:** `prerelease.yml` is `workflow_dispatch`-only (never auto-runs); it publishes only when `.changeset/pre.json` exists and the version actually changed; it deliberately keeps `CHANGELOG.md` off the branch so the stable `publish.yml` path filter stays dormant.
 
-**Post-release MFE verification (general pilot app, non-tenant):** W4-P6 below validates the tenant packages against the RC; the same discipline must also run against at least one ordinary, non-tenant pilot app so the migration guide is checked against a case the plan didn't hand-pick. On a throwaway branch, pin one non-tenant app (e.g. `apps/de-portal-app-shell`) to the `5.0.0-rc.N` prerelease dist-tag (or `yarn overdrive:local` against the RC build), `bun install`/rebuild, then run the app's type-check and the app itself (assume the dev server is already started by the user). Walk every compile error and runtime break the app actually hits against `docs/ds2026-plan/migration-guide-v5.md`'s breaking-change list, item by item: each observed break must appear there with the correct before/after and codemod pointer, and the guide must not be missing anything the app hit. Apply the guide's documented codemods/hand-fixes to get the app green and confirm it renders the 2026 look correctly. Any break observed but not documented is a FAIL on the major Reviewer's migration-guide check (item 6, below) and must be added to the guide before stable proceeds. Discard the throwaway pin/branch afterward — this is a pre-stable RC probe, not a merge.
+**Post-release MFE verification (general pilot app, non-tenant):** W4-P6 below validates the tenant packages against the RC; the same discipline must also run against at least one ordinary, non-tenant pilot app so the migration guide is checked against a case the plan didn't hand-pick. On a throwaway branch, pin one non-tenant app (e.g. `apps/de-portal-app-shell`) to the `5.0.0-rc.N` prerelease dist-tag (or `bun run overdrive:local` against the RC build), `bun install`/rebuild, then run the app's type-check and the app itself (assume the dev server is already started by the user). Walk every compile error and runtime break the app actually hits against `docs/ds2026-plan/migration-guide-v5.md`'s breaking-change list, item by item: each observed break must appear there with the correct before/after and codemod pointer, and the guide must not be missing anything the app hit. Apply the guide's documented codemods/hand-fixes to get the app green and confirm it renders the 2026 look correctly. Any break observed but not documented is a FAIL on the major Reviewer's migration-guide check (item 6, below) and must be added to the guide before stable proceeds. Discard the throwaway pin/branch afterward — this is a pre-stable RC probe, not a merge.
 
 ### W4-P6 — Tenant-theme migration + MFE internal-path cleanup (against the RC)
 
-**Goal:** migrate the 4 tenant theme packages + 2 tenant apps + the 3 fragile internal-path importers so the mfe monorepo compiles and passes on `5.0.0-rc.N`, ahead of the stable bump. **Depends on:** W4-P4-RC published. **Agents:** Builder `opus`, Reviewer `opus`, Verify `sonnet`. All work is in the **mfe** repo, pinned to the RC via `yarn overdrive:local` or the prerelease dist-tag.
+**Goal:** migrate the 4 tenant theme packages + 2 tenant apps + the 3 fragile internal-path importers so the mfe monorepo compiles and passes on `5.0.0-rc.N`, ahead of the stable bump. **Depends on:** W4-P4-RC published. **Agents:** Builder `opus`, Reviewer `opus`, Verify `sonnet`. All work is in the **mfe** repo, pinned to the RC via `bun run overdrive:local` or the prerelease dist-tag.
 
 **Grounded in what each tenant package actually imports (verified in `packages/themes/smartFleetTheme`):**
 ```ts
@@ -516,7 +516,7 @@ expect(tokens.elevation.none).toBe('none');
 - 2 files importing `lib/theme/tokens/{render,facade}` (internal, no stability guarantee) → repoint to the public export `@autoguru/overdrive/themes/theme.css`.
 - 1 file importing `dist/themes/theme.css` (stray dist path) → repoint to `@autoguru/overdrive/themes/theme.css`.
 
-**Validation:** the whole mfe monorepo type-checks + tests against `5.0.0-rc.N` (via `yarn overdrive:local` pointing at the RC build, or by pinning the prerelease dist-tag). The tenant elevation tests pass against the retained values. No stable bump yet.
+**Validation:** the whole mfe monorepo type-checks + tests against `5.0.0-rc.N` (via `bun run overdrive:local` pointing at the RC build, or by pinning the prerelease dist-tag). The tenant elevation tests pass against the retained values. No stable bump yet.
 
 ### W4-P4 — THE single major (stable) + coordinated bump runbook
 
@@ -564,10 +564,10 @@ expect(tokens.elevation.none).toBe('none');
 
 **Coordinated-bump runbook (stable):**
 1. **Pre-conditions:** W4-P4-RC validated in mfe; all 6 W4-P6 tenant/app PRs prepared (green against the RC); adoption gate (W4-P3 quarterly pulse) green; W4-P2 warnings shipped ≥ 1 minor cycle; migration guide written.
-2. **Exit pre-mode** on the major branch: `yarn changeset pre exit` (removes/finalises `.changeset/pre.json`).
+2. **Exit pre-mode** on the major branch: `bun run changeset pre exit` (removes/finalises `.changeset/pre.json`).
 3. **Merge the major branch to `main`.** `release.yml` opens the **Version Packages** PR (bumps `4.x` → `5.0.0`, writes `CHANGELOG.md` from the major changeset). Chromatic diffs are now **expected and reviewed** (no longer zero-diff — this is the flip).
-4. **Merge the Version Packages PR.** The `CHANGELOG.md` change on `main` triggers `publish.yml` (path filter) → `yarn changeset publish` → `5.0.0` on npm (default dist-tag) → git tag `v5.0.0` + GitHub release + Storybook to Pages.
-5. **MFE coordinated change (single PR/merge-train):** bump overdrive `4.x` → `5.0.0` in the single `bun.lock`; land the 4 tenant-theme PRs + 2 tenant-app PRs + the 3 internal-path cleanups + the codemod-migrated app PRs together. `bun install`; run the full mfe test + type-check + a11y. Smoke-test high-traffic + tenant screens via `yarn overdrive:local` against `5.0.0` first.
+4. **Merge the Version Packages PR.** The `CHANGELOG.md` change on `main` triggers `publish.yml` (path filter) → `bun run changeset publish` → `5.0.0` on npm (default dist-tag) → git tag `v5.0.0` + GitHub release + Storybook to Pages.
+5. **MFE coordinated change (single PR/merge-train):** bump overdrive `4.x` → `5.0.0` in the single `bun.lock`; land the 4 tenant-theme PRs + 2 tenant-app PRs + the 3 internal-path cleanups + the codemod-migrated app PRs together. `bun install`; run the full mfe test + type-check + a11y. Smoke-test high-traffic + tenant screens via `bun run overdrive:local` against `5.0.0` first.
 6. **Icons:** if `5.0.0` requires a newer `@autoguru/icons` range, bump the pinned `2.2.0` in the same coordinated change (master R7).
 7. **Rollback lever:** the single `bun.lock` can pin back to `4.x` if the coordinated bump regresses — apps stay on 4.x until re-attempted. The npm `5.0.0` publish is not reversible but the MFE consumption is (single-version pin).
 
@@ -580,9 +580,9 @@ Repo: /Users/timamehro/grit/github.com/autoguru/overdrive. Branch: feature/ds202
 
 GOAL: get 5.0.0-rc.N onto npm under a prerelease dist-tag WITHOUT publishing stable. Follow the real prerelease.yml mechanics exactly.
 STEPS:
-1. `yarn changeset pre enter rc` → creates .changeset/pre.json (prerelease.yml's setup job gates on this file).
+1. `bun run changeset pre enter rc` → creates .changeset/pre.json (prerelease.yml's setup job gates on this file).
 2. Ensure a MAJOR changeset exists (.changeset/*.md, type major, summary: "DS-2026 v5: flip defaults to 2026, remove legacy dual colour system and deprecated keys.").
-3. Trigger prerelease.yml via workflow_dispatch on this branch. Confirm it: gated on pre.json; ran `yarn changeset version` → 5.0.0-rc.0; only published because the version changed; created a --prerelease GitHub release; committed package.json/yarn.lock/.changeset back to the branch but NOT CHANGELOG.md (so publish.yml's CHANGELOG.md path filter never fires).
+3. Trigger prerelease.yml via workflow_dispatch on this branch. Confirm it: gated on pre.json; ran `bun run changeset version` → 5.0.0-rc.0; only published because the version changed; created a --prerelease GitHub release; committed package.json/bun.lock/.changeset back to the branch but NOT CHANGELOG.md (so publish.yml's CHANGELOG.md path filter never fires).
 4. Do NOT merge to main. Iterate rc.1, rc.2 as fixes land.
 DONE-CRITERIA: 5.0.0-rc.N published under the prerelease dist-tag; main untouched; stable publish.yml did not fire; the major changeset + pre.json are on the branch.
 Report: the published rc version, confirmation CHANGELOG.md was NOT committed, and that main is unchanged.
@@ -591,7 +591,7 @@ Report: the published rc version, confirmation CHANGELOG.md was NOT committed, a
 **Builder — W4-P6 (`opus`):**
 ```
 You are the Builder for W4-P6 — tenant-theme migration + MFE internal-path cleanup — against the DS-2026 major RC.
-Repo: /Users/timamehro/grit/github.com/autoguru/mfe. Pin overdrive to 5.0.0-rc.N (prerelease dist-tag or `yarn overdrive:local` against the RC build). Do NOT wait for stable.
+Repo: /Users/timamehro/grit/github.com/autoguru/mfe. Pin overdrive to 5.0.0-rc.N (prerelease dist-tag or `bun run overdrive:local` against the RC build). Do NOT wait for stable.
 
 GOAL: make the whole mfe monorepo type-check + test on 5.0.0-rc.N, ahead of the stable bump, and provide 2026-flavoured tenant builds.
 GROUNDED FACTS: each tenant package (packages/themes/{smartFleetTheme,ampolTheme,fleetGuruTheme,dynamicGuruTheme}) imports `ColourMap`/`ThemeTokens` (types) from '@autoguru/overdrive/themes/index', `buildColourGamut`/`breakpoints` from '@autoguru/overdrive/themes/makeTheme', `flat_red/tokens`, and calls `createTheme(vars, tokens, name)`; index.ts default-exports { name, themeRef, tokens, vars }. Elevation tests assert exact retained values (tokens.elevation['4']).toContain('0 6px 30px 5px'), ['5']).toContain('0 9px 46px 8px'), ['1']=flat, none='none').
@@ -611,7 +611,7 @@ Repo: /Users/timamehro/grit/github.com/autoguru/overdrive. Branch: feature/ds202
 GOAL: publish 5.0.0 stable and enable the coordinated MFE bump. This is the ONE release allowed to break MFE screens.
 PRE-CONDITIONS (verify first, STOP if any missing): W4-P4-RC validated in mfe; all W4-P6 tenant/app PRs green against the RC; adoption gate (W4-P3 pulse) green; W4-P2 warnings shipped ≥ 1 minor cycle; migration guide docs/ds2026-plan/migration-guide-v5.md written.
 BREAKING-CHANGE SCOPE (implement/confirm all — the exhaustive catalogue is in wave-4.md W4-P4): (1) Button defaultVariants → 2026 Class model, remove `variant` per §6-Q5; (2) CheckBox/Radio/Switch/StarRating default flips; (3) ds2026 becomes base; (4) delete legacy colours.* (theme.css.ts:138-236); (5) delete typography.colour (309-310); (6) delete legacy sprinkles colour props (sprinkles.css.ts:35-74); (7) dedupe radius sm/1/2xl (260,264,265) + resolve §6-Q2; (8) remove black900 alias; (9) remove FallbackProvider/ThemeOverrideProvider; (10) finalise ColourMap/ThemeTokens shape (retain elevation 1-5 values). Fold in §6 Q1-Q7 resolutions (record each in the G-P1 ADR log).
-STEPS: implement/confirm the breaking changes; write the major changeset (type major); `yarn changeset pre exit`; write the migration guide; run gates (Chromatic diffs now EXPECTED + reviewed); merge to main → Version Packages PR (4.x→5.0.0) → merge it → publish.yml ships 5.0.0.
+STEPS: implement/confirm the breaking changes; write the major changeset (type major); `bun run changeset pre exit`; write the migration guide; run gates (Chromatic diffs now EXPECTED + reviewed); merge to main → Version Packages PR (4.x→5.0.0) → merge it → publish.yml ships 5.0.0.
 DONE-CRITERIA: 5.0.0 published; migration guide complete with before/after + token mapping tables; CHANGELOG.md written; the coordinated MFE bump runbook (wave-4.md) ready to execute with the W4-P6 PRs.
 Report: full breaking-change list as shipped, Chromatic diff review notes, published version.
 ```
@@ -635,9 +635,9 @@ You are the Verify agent for the DS-2026 major. Report objective results (do not
 RC: confirm prerelease.yml published 5.0.0-rc.N under the prerelease dist-tag, that CHANGELOG.md was NOT committed to the branch, and main is unchanged.
 Tenant (W4-P6, in mfe pinned to the RC): run the tenant package test suites (incl. elevation assertions) and the mfe type-check; report pass/fail per package.
 Stable:
-  yarn lint
-  yarn test run <all touched: Button CheckBox Radio Switch StarRating themes styles sprinkles OverdriveProvider>
-  yarn test:a11y
+  bun run lint
+  bun run test run <all touched: Button CheckBox Radio Switch StarRating themes styles sprinkles OverdriveProvider>
+  bun run test:a11y
 Chromatic diffs are EXPECTED here — report the diff set for the Reviewer to sign off (do not auto-accept). Confirm publish.yml shipped 5.0.0 (git tag v5.0.0 + npm). Report PASS/FAIL per gate + the coordinated-bump readiness (W4-P6 PRs prepared).
 ```
 
@@ -654,7 +654,7 @@ Chromatic diffs are EXPECTED here — report the diff set for the Reviewer to si
 - **Deliverables:** dark value-set in the theme dir; `data-od-color-mode=dark` global theme; a `colorMode` provider prop (default light); Storybook dark backgrounds + a11y contrast checks on dark; Chromatic dark stories.
 - **Out of scope here:** the full palette hex table (fetch from Figma via a Spec agent when the ticket is created).
 
-**Post-release MFE verification:** standard mechanics (single `bun.lock`, `yarn overdrive:local`, throwaway branch + manual bump, pin-back rollback). On a throwaway branch, bump one pilot app to the published `5.x` minor carrying dark mode.
+**Post-release MFE verification:** standard mechanics (single `bun.lock`, `bun run overdrive:local`, throwaway branch + manual bump, pin-back rollback). On a throwaway branch, bump one pilot app to the published `5.x` minor carrying dark mode.
 1. **Default stays light.** With no dark mechanism set (no `data-od-color-mode` attribute, `colorMode` prop unset), confirm the app renders byte-identical to pre-bump — screenshot diff of the bump alone, before touching anything dark-mode-related.
 2. **The mechanism flips one screen.** On exactly one screen, set the dark mechanism (`data-od-color-mode="dark"`, or the `colorMode="dark"` provider prop, whichever the major's Builder ships) and confirm that screen — and only that screen — renders the dark value-set (inverted gamut, dark backgrounds/foregrounds/borders).
 3. **A11y contrast spot-check.** Run an automated contrast check (Storybook a11y / axe) or a manual WCAG AA contrast check on that dark screen's key text/background/border pairs; confirm no contrast regression versus the light equivalent.
@@ -664,7 +664,7 @@ Chromatic diffs are EXPECTED here — report the diff set for the Reviewer to si
 
 ## G-P1 — Documentation & governance package
 
-**Goal:** stand up the governance artefacts every other package references. **Release:** none (docs; no changeset). **OU:** OU-22, OU-23, OU-24, OU-25. **Depends on:** W3-P0 (the ADR it houses must exist first); runs parallel to Waves 2–3 thereafter. **Agents:** Builder `sonnet`, Reviewer `opus`, Verify `sonnet` (`yarn lint` only — no runtime surface).
+**Goal:** stand up the governance artefacts every other package references. **Release:** none (docs; no changeset). **OU:** OU-22, OU-23, OU-24, OU-25. **Depends on:** W3-P0 (the ADR it houses must exist first); runs parallel to Waves 2–3 thereafter. **Agents:** Builder `sonnet`, Reviewer `opus`, Verify `sonnet` (`bun run lint` only — no runtime surface).
 
 **Work order (four artefacts):**
 
@@ -689,7 +689,7 @@ DELIVERABLES:
 3. docs/ds2026-specs/README.md — the Figma→Storybook handoff protocol (node ID → Spec agent get_screenshot/get_design_context → docs/ds2026-specs/<Component>.md → Builder implements without Figma; hex from bound variables not swatch labels) + a spec-file template.
 4. docs/deprecation-process.md — feeds W4-P2: what gets @deprecated, canonical wording "@deprecated Use <replacement> — removed in v5 (DS-2026 major).", the dev-only warnOnce mechanism, minimum one-minor soak, removals only in the major.
 5. AGENTS.md contribution notes: new components consume semantic color.* only (never colours.* / legacy sprinkles props); reference the R4 lint rule; link the ADR log + handoff protocol.
-DONE-CRITERIA: all files created; deprecation process matches W4-P2's plan; ADR format consistent; `yarn lint` clean (markdown/docs only).
+DONE-CRITERIA: all files created; deprecation process matches W4-P2's plan; ADR format consistent; `bun run lint` clean (markdown/docs only).
 Report: files created + a one-line summary of each seed ADR.
 ```
 
@@ -707,7 +707,7 @@ FAIL if 1 or 5 violated. Report specifics.
 **Verify (`sonnet`):**
 ```
 You are the Verify agent for G-P1. On branch feature/ds2026-gp1-governance:
-  yarn lint   (docs/markdown only — no runtime surface, this is the only gate)
+  bun run lint   (docs/markdown only — no runtime surface, this is the only gate)
 Confirm no lib file changed and no .changeset file added (git diff --stat). Report PASS/FAIL.
 ```
 
@@ -724,7 +724,7 @@ Confirm no lib file changed and no .changeset file added (git diff --stat). Repo
 | W4-P6 | mfe type-check + tenant tests (incl. exact-value elevation) **against the RC** | mfe PRs (gated on RC) | OU-27 | **W4-P4-RC** |
 | W4-P4 (stable) | full suite; Chromatic diffs **expected + reviewed** (not zero-diff, not auto-accepted) | **major** `5.0.0` | OU-2 / OU-28 | W4-P4-RC validated + W4-P6 landed; coordinated MFE bump |
 | W4-P5 | full suite; Chromatic dark stories + a11y contrast | minor (post-major) | none — create a ticket | W4-P4 |
-| G-P1 | `yarn lint` only (docs) | none | OU-22 / OU-23 / OU-24 / OU-25 | W3-P0 |
+| G-P1 | `bun run lint` only (docs) | none | OU-22 / OU-23 / OU-24 / OU-25 | W3-P0 |
 
 **Dependency table (mirror of master §5.2 Wave-4 rows):**
 

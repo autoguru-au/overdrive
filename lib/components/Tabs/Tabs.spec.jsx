@@ -277,3 +277,71 @@ describe('<Tabs appearance="segmented" />', () => {
 		);
 	});
 });
+
+describe('<TabList scrollable lang />', () => {
+	// jsdom lays nothing out, so report an overflowing list by hand: the
+	// scroll buttons only render once the tabs are wider than the list.
+	beforeEach(() => {
+		vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1000);
+		vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(100);
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	const renderScrollable = (lang) =>
+		render(
+			<Tabs>
+				<TabList scrollable lang={lang}>
+					{tabData.map((tab) => (
+						<Tab key={tab.title}>{tab.title}</Tab>
+					))}
+				</TabList>
+			</Tabs>,
+		);
+
+	it('should keep the English scroll button labels by default', () => {
+		const { getByRole } = renderScrollable();
+
+		expect(
+			getByRole('button', { name: 'scroll tabs left' }),
+		).toBeInTheDocument();
+		expect(
+			getByRole('button', { name: 'scroll tabs right' }),
+		).toBeInTheDocument();
+	});
+
+	it('should take both scroll button labels from lang', () => {
+		const { getByRole, queryByRole } = renderScrollable({
+			next: 'Tabs nach rechts scrollen',
+			prev: 'Tabs nach links scrollen',
+		});
+
+		expect(
+			getByRole('button', { name: 'Tabs nach links scrollen' }),
+		).toBeInTheDocument();
+		expect(
+			getByRole('button', { name: 'Tabs nach rechts scrollen' }),
+		).toBeInTheDocument();
+		expect(
+			queryByRole('button', { name: 'scroll tabs left' }),
+		).not.toBeInTheDocument();
+		expect(
+			queryByRole('button', { name: 'scroll tabs right' }),
+		).not.toBeInTheDocument();
+	});
+
+	it('should fall back to the default for a label lang leaves out', () => {
+		const { getByRole } = renderScrollable({
+			next: 'タブを右にスクロール',
+		});
+
+		expect(
+			getByRole('button', { name: 'scroll tabs left' }),
+		).toBeInTheDocument();
+		expect(
+			getByRole('button', { name: 'タブを右にスクロール' }),
+		).toBeInTheDocument();
+	});
+});
