@@ -135,10 +135,10 @@ const SHORT_COPY = {
 const UNBREAKABLE_LABEL = 'Kraftfahrzeughaftpflichtversicherung';
 const NARROW_COLUMN = { inlineSize: 152 } as const;
 
-const ARABIC_COPY = {
-	active: 'نشط',
-	pending: 'قيد الانتظار',
-	inactive: 'غير نشط',
+const PERSIAN_COPY = {
+	active: 'فعال',
+	pending: 'در انتظار',
+	inactive: 'غیرفعال',
 } as const satisfies Record<ActivityBadgeStatus, string>;
 
 /** The surfaces a badge meets besides the page: a tinted row and the subtle status fills. */
@@ -442,13 +442,13 @@ export const OnTintedSurfaces: Story = {
  */
 export const RightToLeft: Story = {
 	render: () => (
-		<div dir="rtl" lang="ar">
+		<div dir="rtl" lang="fa">
 			<Stack space="3">
 				{STATUSES.map((status, index) => (
 					<ActivityBadge
-						detail={ago(DETAIL_AMOUNTS[index], 'ar')}
+						detail={ago(DETAIL_AMOUNTS[index], 'fa')}
 						key={status}
-						label={ARABIC_COPY[status]}
+						label={PERSIAN_COPY[status]}
 						status={status}
 					/>
 				))}
