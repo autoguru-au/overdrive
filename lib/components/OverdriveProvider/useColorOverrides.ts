@@ -341,260 +341,289 @@ const warnOnLinkDerivation = (
 		);
 };
 
+/*
+ * The pure core of `useColorOverrides`. `tokens` has no default here, so
+ * `<OverdriveProvider>` passes its theme's tokens through exactly as before.
+ */
+const resolveColorOverrideStyles = (
+	overrides: Partial<ColorOverrides> | undefined,
+	tokens: ThemeTokens,
+): ReturnType<typeof assignInlineVars> => {
+	if (!overrides) return {};
+
+	const theme = themeContext(tokens);
+
+	// Copy before pruning — callers commonly hold this object in a cache.
+	const valid: Partial<ColorOverrides> = { ...overrides };
+
+	colorOverrideKeys.forEach((key) => {
+		if (valid[key] && !isValidColor(valid[key]!)) {
+			console.warn(
+				`Overdrive Provider: Invalid override color value for ${key}: ${valid[key]}`,
+			);
+			delete valid[key];
+		}
+	});
+
+	const { primaryBackground, linkColor } = valid;
+	// unknown modes degrade to light, the common case
+	const isDarkTheme = theme.mode === 'dark';
+
+	let mildPrimary: string | null = null;
+	let strongPrimary: string | null = null;
+	let brandSubtle: string | null = null;
+	let onBrand: string | null = null;
+	let buttonForeground: string | null = null;
+	let outlinedHover: string | null = null;
+	let outlinedPressed: string | null = null;
+
+	if (primaryBackground) {
+		// Opposite directions: in a light theme mild is the paler wash and
+		// strong the deeper press state. These were once identical.
+		mildPrimary =
+			valid.primaryBackgroundMild ||
+			shadedColour({
+				colour: primaryBackground,
+				isDarkTheme,
+				direction: 'forward',
+				intensity: 0.1,
+			});
+		strongPrimary =
+			valid.primaryBackgroundStrong ||
+			shadedColour({
+				colour: primaryBackground,
+				isDarkTheme,
+				direction: 'backward',
+				intensity: 0.1,
+			});
+
+		// Honours an explicit value even when poor; only derives if absent.
+		buttonForeground =
+			valid.primaryForeground ?? onBrandColour(primaryBackground, theme);
+
+		// Stricter — a glyph failing 3:1 on the fill is invisible.
+		onBrand = resolveOnBrand(
+			primaryBackground,
+			theme,
+			valid.primaryForeground,
+		);
+
+		// Pale tints behind an outlined button, hover the paler of the two.
+		outlinedHover = shadedColour({
+			colour: primaryBackground,
+			isDarkTheme,
+			direction: 'forward',
+			intensity: 0.5,
+		});
+		outlinedPressed = shadedColour({
+			colour: primaryBackground,
+			isDarkTheme,
+			direction: 'forward',
+			intensity: 0.42,
+		});
+
+		brandSubtle = shadedColour({
+			colour: primaryBackground,
+			isDarkTheme,
+			direction: 'forward',
+			intensity: 0.5,
+		});
+	}
+
+	// One inline var serves every surface, so a single link colour cannot be
+	// right on both a white page and a gray-900 header. Derive one for each
+	// and let each painted surface point at the one that suits its fill —
+	// see `withSurfaceLinkVars` in sprinkles.
+	const linkOnLight = linkColor
+		? deriveLinkForSurface(linkColor, theme.lightSurface)
+		: null;
+	const linkOnDark = linkColor
+		? deriveLinkForSurface(linkColor, theme.darkSurface)
+		: null;
+
+	// Linked text is branded from the tenant's *primary* colour,
+	// not `linkColor`: a brand's identity colour is the one it expects to
+	// see on its links, and `linkColor` is optional where a brand primary
+	// is always supplied. Surface-corrected first so the whole ramp sits on
+	// a value that clears AA on the page.
+	//
+	// `linkColor` wins when a tenant supplies it: it is the documented link
+	// override, so a brand that has bothered to set one expects its links —
+	// linked text included — to use it. `primaryBackground` is the
+	// fallback, which is the common case since `linkColor` is optional and
+	// a brand primary is always supplied.
+	const linkedTextSource = linkColor ?? primaryBackground;
+
+	const linkedTextBase = linkedTextSource
+		? deriveLinkForSurface(linkedTextSource, theme.lightSurface)
+		: null;
+
+	// The dark-surface counterpart. A painted surface points
+	// `color.link.primary` at whichever of the pair suits its own fill, so
+	// both have to be derived or a branded link regresses on dark.
+	const linkedTextOnDark = linkedTextSource
+		? deriveLinkForSurface(linkedTextSource, theme.darkSurface)
+		: null;
+
+	// Linked text deepens its label and underline as it is hovered and
+	// pressed, stepped by `linkStateStep` so a tenant's brand travels the
+	// same distance base does. Each surface gets its own pair: the states
+	// move away from the fill they sit on, so the light ramp darkens and
+	// the dark ramp lightens, and both stay above 4.5:1.
+	const linkedTextHover = deriveLinkStateForSurface(
+		linkedTextBase,
+		theme.lightSurface,
+		linkStateStep.hover,
+	);
+	const linkedTextPressed = deriveLinkStateForSurface(
+		linkedTextBase,
+		theme.lightSurface,
+		linkStateStep.pressed,
+	);
+	const linkedTextHoverOnDark = deriveLinkStateForSurface(
+		linkedTextOnDark,
+		theme.darkSurface,
+		linkStateStep.hover,
+	);
+	const linkedTextPressedOnDark = deriveLinkStateForSurface(
+		linkedTextOnDark,
+		theme.darkSurface,
+		linkStateStep.pressed,
+	);
+
+	if (process.env.NODE_ENV !== 'production') {
+		warnOnLowContrast(primaryBackground, 'primaryBackground', theme);
+		if (linkColor)
+			warnOnLinkDerivation(linkColor, linkOnLight, linkOnDark, theme);
+	}
+
+	// slightly messy use of ts-expect-error but assignInlineVars only generates css vars to apply to a container
+	// any property that is undefined will not have an inline css var generated
+	return assignInlineVars(overdriveTokens, {
+		color: {
+			brand: {
+				//@ts-expect-error no undefined
+				solid: primaryBackground ?? undefined,
+				//@ts-expect-error no undefined
+				onSolid: onBrand ?? undefined,
+				//@ts-expect-error no undefined
+				subtle: brandSubtle ?? undefined,
+			},
+			interactive: {
+				// The two surface buckets. Every painted surface points the
+				// vars links read at one of these, so the derived pair has
+				// to live somewhere a surface can reference.
+				//@ts-expect-error no undefined
+				linkOnLight: linkOnLight ?? undefined,
+				//@ts-expect-error no undefined
+				linkOnDark: linkOnDark ?? undefined,
+				// The page root is not a painted surface, so it never gets a
+				// surface class. Without this, a semantic-link consumer saw
+				// the brand only inside a Box and the theme default outside.
+				//@ts-expect-error no undefined
+				link: linkOnLight ?? undefined,
+			},
+			// The linked-text ramp. Only the three brand-derived
+			// leaves are branded: `secondary` is neutral ink and
+			// `critical`/`criticalHover`/`criticalPressed` are the semantic
+			// danger reds, which a tenant should not be able to repaint.
+			link: {
+				//@ts-expect-error no undefined
+				primary: linkedTextBase ?? undefined,
+				//@ts-expect-error no undefined
+				primaryOnLight: linkedTextBase ?? undefined,
+				//@ts-expect-error no undefined
+				primaryOnDark: linkedTextOnDark ?? undefined,
+				//@ts-expect-error no undefined
+				hover: linkedTextHover ?? undefined,
+				//@ts-expect-error no undefined
+				hoverOnLight: linkedTextHover ?? undefined,
+				//@ts-expect-error no undefined
+				hoverOnDark: linkedTextHoverOnDark ?? undefined,
+				//@ts-expect-error no undefined
+				pressed: linkedTextPressed ?? undefined,
+				//@ts-expect-error no undefined
+				pressedOnLight: linkedTextPressed ?? undefined,
+				//@ts-expect-error no undefined
+				pressedOnDark: linkedTextPressedOnDark ?? undefined,
+			},
+			button: {
+				primary: {
+					outlined: {
+						// Verbatim — tenants expect their own brand.
+						//@ts-expect-error no undefined
+						border: primaryBackground ?? undefined,
+						//@ts-expect-error no undefined
+						text: primaryBackground ?? undefined,
+						//@ts-expect-error no undefined
+						hover: outlinedHover ?? undefined,
+						//@ts-expect-error no undefined
+						pressed: outlinedPressed ?? undefined,
+					},
+				},
+			},
+		},
+		colours: {
+			foreground: {
+				// also brands every focus ring, via focusOutline.css.ts
+				//@ts-expect-error no undefined
+				link: linkOnLight ?? undefined,
+			},
+			intent: {
+				primary: {
+					background: {
+						//@ts-expect-error no undefined
+						standard: primaryBackground ?? undefined,
+						//@ts-expect-error no undefined
+						mild: mildPrimary ?? undefined,
+						//@ts-expect-error no undefined
+						strong: strongPrimary ?? undefined,
+					},
+					// Derived — the theme's own value would leave a white
+					// label on a light brand.
+					//@ts-expect-error no undefined
+					foreground: buttonForeground ?? undefined,
+					//@ts-expect-error no undefined
+					border: valid.primaryBorder ?? undefined,
+				},
+			},
+		},
+		typography: {
+			colour: {
+				//@ts-expect-error no undefined
+				primary: primaryBackground ?? undefined,
+				// read by TextLink and by the `colour="link"` sprinkle
+				//@ts-expect-error no undefined
+				link: linkOnLight ?? undefined,
+			},
+		},
+	});
+};
+
+/**
+ * The inline custom properties `colorOverrides` resolves to: the same object
+ * `<OverdriveProvider>` sets on its wrapper and portals.
+ *
+ * Pure, so it can run at build time — in a vanilla-extract `.css.ts` file, a
+ * script or a server — and the result passed to `<OverdriveLiteProvider>` as
+ * `colorOverrideStyles`, keeping the colour maths out of the browser.
+ *
+ * Outside a browser it cannot check that a colour is valid, so an invalid one
+ * is passed through rather than dropped with a warning. Pass valid CSS colours.
+ *
+ * @param overrides The same value `<OverdriveProvider colorOverrides>` takes
+ * @param tokens The resolved tokens of the theme the overrides sit on; base by default
+ */
+export const makeColorOverrideStyles = (
+	overrides: Partial<ColorOverrides> | undefined,
+	tokens: ThemeTokens = baseTokens,
+) => resolveColorOverrideStyles(overrides, tokens);
+
 export const useColorOverrides = (
 	overrides: Partial<ColorOverrides> | undefined,
 	tokens: ThemeTokens,
-) => {
-	return useMemo(() => {
-		if (!overrides) return {};
-
-		const theme = themeContext(tokens);
-
-		// Copy before pruning — callers commonly hold this object in a cache.
-		const valid: Partial<ColorOverrides> = { ...overrides };
-
-		colorOverrideKeys.forEach((key) => {
-			if (valid[key] && !isValidColor(valid[key]!)) {
-				console.warn(
-					`Overdrive Provider: Invalid override color value for ${key}: ${valid[key]}`,
-				);
-				delete valid[key];
-			}
-		});
-
-		const { primaryBackground, linkColor } = valid;
-		// unknown modes degrade to light, the common case
-		const isDarkTheme = theme.mode === 'dark';
-
-		let mildPrimary: string | null = null;
-		let strongPrimary: string | null = null;
-		let brandSubtle: string | null = null;
-		let onBrand: string | null = null;
-		let buttonForeground: string | null = null;
-		let outlinedHover: string | null = null;
-		let outlinedPressed: string | null = null;
-
-		if (primaryBackground) {
-			// Opposite directions: in a light theme mild is the paler wash and
-			// strong the deeper press state. These were once identical.
-			mildPrimary =
-				valid.primaryBackgroundMild ||
-				shadedColour({
-					colour: primaryBackground,
-					isDarkTheme,
-					direction: 'forward',
-					intensity: 0.1,
-				});
-			strongPrimary =
-				valid.primaryBackgroundStrong ||
-				shadedColour({
-					colour: primaryBackground,
-					isDarkTheme,
-					direction: 'backward',
-					intensity: 0.1,
-				});
-
-			// Honours an explicit value even when poor; only derives if absent.
-			buttonForeground =
-				valid.primaryForeground ??
-				onBrandColour(primaryBackground, theme);
-
-			// Stricter — a glyph failing 3:1 on the fill is invisible.
-			onBrand = resolveOnBrand(
-				primaryBackground,
-				theme,
-				valid.primaryForeground,
-			);
-
-			// Pale tints behind an outlined button, hover the paler of the two.
-			outlinedHover = shadedColour({
-				colour: primaryBackground,
-				isDarkTheme,
-				direction: 'forward',
-				intensity: 0.5,
-			});
-			outlinedPressed = shadedColour({
-				colour: primaryBackground,
-				isDarkTheme,
-				direction: 'forward',
-				intensity: 0.42,
-			});
-
-			brandSubtle = shadedColour({
-				colour: primaryBackground,
-				isDarkTheme,
-				direction: 'forward',
-				intensity: 0.5,
-			});
-		}
-
-		// One inline var serves every surface, so a single link colour cannot be
-		// right on both a white page and a gray-900 header. Derive one for each
-		// and let each painted surface point at the one that suits its fill —
-		// see `withSurfaceLinkVars` in sprinkles.
-		const linkOnLight = linkColor
-			? deriveLinkForSurface(linkColor, theme.lightSurface)
-			: null;
-		const linkOnDark = linkColor
-			? deriveLinkForSurface(linkColor, theme.darkSurface)
-			: null;
-
-		// Linked text is branded from the tenant's *primary* colour,
-		// not `linkColor`: a brand's identity colour is the one it expects to
-		// see on its links, and `linkColor` is optional where a brand primary
-		// is always supplied. Surface-corrected first so the whole ramp sits on
-		// a value that clears AA on the page.
-		//
-		// `linkColor` wins when a tenant supplies it: it is the documented link
-		// override, so a brand that has bothered to set one expects its links —
-		// linked text included — to use it. `primaryBackground` is the
-		// fallback, which is the common case since `linkColor` is optional and
-		// a brand primary is always supplied.
-		const linkedTextSource = linkColor ?? primaryBackground;
-
-		const linkedTextBase = linkedTextSource
-			? deriveLinkForSurface(linkedTextSource, theme.lightSurface)
-			: null;
-
-		// The dark-surface counterpart. A painted surface points
-		// `color.link.primary` at whichever of the pair suits its own fill, so
-		// both have to be derived or a branded link regresses on dark.
-		const linkedTextOnDark = linkedTextSource
-			? deriveLinkForSurface(linkedTextSource, theme.darkSurface)
-			: null;
-
-		// Linked text deepens its label and underline as it is hovered and
-		// pressed, stepped by `linkStateStep` so a tenant's brand travels the
-		// same distance base does. Each surface gets its own pair: the states
-		// move away from the fill they sit on, so the light ramp darkens and
-		// the dark ramp lightens, and both stay above 4.5:1.
-		const linkedTextHover = deriveLinkStateForSurface(
-			linkedTextBase,
-			theme.lightSurface,
-			linkStateStep.hover,
-		);
-		const linkedTextPressed = deriveLinkStateForSurface(
-			linkedTextBase,
-			theme.lightSurface,
-			linkStateStep.pressed,
-		);
-		const linkedTextHoverOnDark = deriveLinkStateForSurface(
-			linkedTextOnDark,
-			theme.darkSurface,
-			linkStateStep.hover,
-		);
-		const linkedTextPressedOnDark = deriveLinkStateForSurface(
-			linkedTextOnDark,
-			theme.darkSurface,
-			linkStateStep.pressed,
-		);
-
-		if (process.env.NODE_ENV !== 'production') {
-			warnOnLowContrast(primaryBackground, 'primaryBackground', theme);
-			if (linkColor)
-				warnOnLinkDerivation(linkColor, linkOnLight, linkOnDark, theme);
-		}
-
-		// slightly messy use of ts-expect-error but assignInlineVars only generates css vars to apply to a container
-		// any property that is undefined will not have an inline css var generated
-		return assignInlineVars(overdriveTokens, {
-			color: {
-				brand: {
-					//@ts-expect-error no undefined
-					solid: primaryBackground ?? undefined,
-					//@ts-expect-error no undefined
-					onSolid: onBrand ?? undefined,
-					//@ts-expect-error no undefined
-					subtle: brandSubtle ?? undefined,
-				},
-				interactive: {
-					// The two surface buckets. Every painted surface points the
-					// vars links read at one of these, so the derived pair has
-					// to live somewhere a surface can reference.
-					//@ts-expect-error no undefined
-					linkOnLight: linkOnLight ?? undefined,
-					//@ts-expect-error no undefined
-					linkOnDark: linkOnDark ?? undefined,
-					// The page root is not a painted surface, so it never gets a
-					// surface class. Without this, a semantic-link consumer saw
-					// the brand only inside a Box and the theme default outside.
-					//@ts-expect-error no undefined
-					link: linkOnLight ?? undefined,
-				},
-				// The linked-text ramp. Only the three brand-derived
-				// leaves are branded: `secondary` is neutral ink and
-				// `critical`/`criticalHover`/`criticalPressed` are the semantic
-				// danger reds, which a tenant should not be able to repaint.
-				link: {
-					//@ts-expect-error no undefined
-					primary: linkedTextBase ?? undefined,
-					//@ts-expect-error no undefined
-					primaryOnLight: linkedTextBase ?? undefined,
-					//@ts-expect-error no undefined
-					primaryOnDark: linkedTextOnDark ?? undefined,
-					//@ts-expect-error no undefined
-					hover: linkedTextHover ?? undefined,
-					//@ts-expect-error no undefined
-					hoverOnLight: linkedTextHover ?? undefined,
-					//@ts-expect-error no undefined
-					hoverOnDark: linkedTextHoverOnDark ?? undefined,
-					//@ts-expect-error no undefined
-					pressed: linkedTextPressed ?? undefined,
-					//@ts-expect-error no undefined
-					pressedOnLight: linkedTextPressed ?? undefined,
-					//@ts-expect-error no undefined
-					pressedOnDark: linkedTextPressedOnDark ?? undefined,
-				},
-				button: {
-					primary: {
-						outlined: {
-							// Verbatim — tenants expect their own brand.
-							//@ts-expect-error no undefined
-							border: primaryBackground ?? undefined,
-							//@ts-expect-error no undefined
-							text: primaryBackground ?? undefined,
-							//@ts-expect-error no undefined
-							hover: outlinedHover ?? undefined,
-							//@ts-expect-error no undefined
-							pressed: outlinedPressed ?? undefined,
-						},
-					},
-				},
-			},
-			colours: {
-				foreground: {
-					// also brands every focus ring, via focusOutline.css.ts
-					//@ts-expect-error no undefined
-					link: linkOnLight ?? undefined,
-				},
-				intent: {
-					primary: {
-						background: {
-							//@ts-expect-error no undefined
-							standard: primaryBackground ?? undefined,
-							//@ts-expect-error no undefined
-							mild: mildPrimary ?? undefined,
-							//@ts-expect-error no undefined
-							strong: strongPrimary ?? undefined,
-						},
-						// Derived — the theme's own value would leave a white
-						// label on a light brand.
-						//@ts-expect-error no undefined
-						foreground: buttonForeground ?? undefined,
-						//@ts-expect-error no undefined
-						border: valid.primaryBorder ?? undefined,
-					},
-				},
-			},
-			typography: {
-				colour: {
-					//@ts-expect-error no undefined
-					primary: primaryBackground ?? undefined,
-					// read by TextLink and by the `colour="link"` sprinkle
-					//@ts-expect-error no undefined
-					link: linkOnLight ?? undefined,
-				},
-			},
-		});
-	}, [overrides, tokens]);
-};
+) =>
+	useMemo(
+		() => resolveColorOverrideStyles(overrides, tokens),
+		[overrides, tokens],
+	);

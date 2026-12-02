@@ -2,7 +2,7 @@ import React, { forwardRef, useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { isBrowser, isHtmlElement, setRef } from '../../utils';
-import { useTheme } from '../OverdriveProvider';
+import { useTheme } from '../OverdriveProvider/OverdriveContext';
 
 export interface PortalProps {
 	children?: React.ReactNode;
