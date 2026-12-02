@@ -412,13 +412,13 @@ export const OutlinedLongCopyInJapanese: Story = {
 };
 
 /**
- * Arabic, set right to left: the label starts from the right, and in the
+ * Persian, set right to left: the label starts from the right, and in the
  * narrow column the ellipsis falls at its left end.
  */
 export const OutlinedRightToLeft: Story = {
 	...OutlinedLongCopyInGerman,
 	args: {
-		label: 'انتهت صلاحية تسجيل المركبة',
+		label: 'اعتبار ثبت خودرو منقضی شده',
 		look: 'outlined',
 	},
 	decorators: [
