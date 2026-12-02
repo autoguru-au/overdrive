@@ -424,11 +424,11 @@ export const TruncatedLabel: Story = {
 	},
 };
 
-const ARABIC_TRAIL = (
+const PERSIAN_TRAIL = (
 	<>
-		<BreadcrumbItem href="#home">الرئيسية</BreadcrumbItem>
-		<BreadcrumbItem href="#fleet">الأسطول</BreadcrumbItem>
-		<BreadcrumbItem href="#vehicles">المركبات</BreadcrumbItem>
+		<BreadcrumbItem href="#home">خانه</BreadcrumbItem>
+		<BreadcrumbItem href="#fleet">ناوگان</BreadcrumbItem>
+		<BreadcrumbItem href="#vehicles">خودروها</BreadcrumbItem>
 		<BreadcrumbItem current>ABC-123</BreadcrumbItem>
 	</>
 );
@@ -441,17 +441,17 @@ const ARABIC_TRAIL = (
  */
 export const RightToLeft: Story = {
 	args: {
-		'aria-label': 'مسار التنقل',
-		children: ARABIC_TRAIL,
+		'aria-label': 'مسیر ناوبری',
+		children: PERSIAN_TRAIL,
 	},
 	render: (args) => (
-		<div dir="rtl" lang="ar">
+		<div dir="rtl" lang="fa">
 			<Stack space="6">
 				<Breadcrumbs {...args} />
 				{/* Two landmarks on one page need a name each. */}
 				<Breadcrumbs
 					{...args}
-					aria-label="مسار التنقل بالأسهم"
+					aria-label="مسیر ناوبری با پیکان"
 					separator={<Icon icon={CaretRightIcon} size="small" />}
 				/>
 			</Stack>
