@@ -595,6 +595,17 @@ const ROW_SELECTOR = '[data-od-component="file-row"]';
 const lineHeightOf = (element: Element) =>
 	Number.parseFloat(getComputedStyle(element).lineHeight);
 
+/**
+ * Assistive technology can reach the element: nothing around it is
+ * `aria-hidden`, and it is laid out and not made invisible, though it may be
+ * clipped or visually hidden.
+ */
+const expectReadOut = async (element: Element) => {
+	await expect(element.closest('[aria-hidden="true"]')).toBeNull();
+	await expect(element.getClientRects().length).toBeGreaterThan(0);
+	await expect(getComputedStyle(element).visibility).not.toBe('hidden');
+};
+
 const playLongCopy: Story['play'] = async ({ args, canvasElement, step }) => {
 	await document.fonts.ready;
 
@@ -614,7 +625,8 @@ const playLongCopy: Story['play'] = async ({ args, canvasElement, step }) => {
 	await step('keeps the name to one line, and keeps all of it', async () => {
 		const name = within(long).getAllByTitle(args.name)[0];
 
-		await expect(name).toHaveTextContent(args.name);
+		// Matched on its own text: the copy that is read out, not the drawn pieces.
+		await expectReadOut(within(long).getByText(args.name));
 		// Sub-pixel layout lands a fraction either side of a whole line.
 		await expect(name.getBoundingClientRect().height).toBeLessThanOrEqual(
 			lineHeightOf(name) + 1,
@@ -868,7 +880,8 @@ export const NameStaysOnOneLine: Story = {
 			await step(
 				`keeps the whole name for assistive technology: ${index}`,
 				async () => {
-					await expect(shown).toHaveTextContent(name);
+					// Matched on its own text: the copy that is read out, not the drawn pieces.
+					await expectReadOut(within(row).getByText(name));
 				},
 			);
 		}
@@ -932,6 +945,7 @@ export const BarKeepsItsLine: Story = {
 					line.getBoundingClientRect().bottom - 1,
 				);
 				await expect(words).toHaveTextContent(String(args.statusText));
+				await expectReadOut(words);
 			},
 		);
 	},
