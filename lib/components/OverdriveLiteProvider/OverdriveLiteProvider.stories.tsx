@@ -77,4 +77,18 @@ export const WithColorOverrideStyles: Story = {
 			linkColor: '#6d39a8',
 		}),
 	},
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step('sets the brand on its own wrapper', async () => {
+			const wrapper = canvas
+				.getAllByRole('button', { name: 'Primary Button' })[0]
+				.closest<HTMLElement>('[data-od-component="provider"]');
+			await expect(
+				wrapper?.style.getPropertyValue(
+					'--od-colours-intent-primary-background-standard',
+				),
+			).toBe('#6d39a8');
+		});
+	},
 };

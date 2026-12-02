@@ -107,6 +107,35 @@ const settle = () =>
 		await new Promise((resolve) => setTimeout(resolve, 50));
 	});
 
+/** How often a child renders when its provider's parent re-renders with equal props. */
+const rendersUnder = (
+	Provider: React.ComponentType<
+		Pick<ProviderProps, 'breakpoints' | 'children'>
+	>,
+) => {
+	let renders = 0;
+	const Probe = () => {
+		renders++;
+		return null;
+	};
+	const ui = () => (
+		<Provider
+			breakpoints={{
+				mobile: '0px',
+				tablet: '768px',
+				desktop: '1024px',
+				largeDesktop: '1920px',
+			}}
+		>
+			<Probe />
+		</Provider>
+	);
+	const { rerender } = render(ui());
+	rerender(ui());
+	cleanup();
+	return renders;
+};
+
 const bodyAfterUse = async (ui: ReactNode) => {
 	const user = userEvent.setup();
 	render(ui);
@@ -282,6 +311,26 @@ describe('<OverdriveLiteProvider />', () => {
 		);
 	});
 
+	it('drops a portal mount point that carries inline handlers', () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const unsafe = document.createElement('div');
+		unsafe.setAttribute('onclick', 'void 0');
+		const portalMountPoint = { current: unsafe };
+
+		render(<OverdriveLiteProvider portalMountPoint={portalMountPoint} />);
+
+		expect(error).toHaveBeenCalledWith(
+			'Unsafe portal mount point detected',
+		);
+		expect(portalMountPoint.current).toBeNull();
+		error.mockRestore();
+	});
+
+	it('skips a re-render with equal props, as <OverdriveProvider> does', () => {
+		expect(rendersUnder(OverdriveLiteProvider)).toBe(1);
+		expect(rendersUnder(OverdriveProvider)).toBe(1);
+	});
+
 	it('themes the body unless told not to', () => {
 		const { unmount } = render(<OverdriveLiteProvider />);
 		expect(document.body).toHaveClass(baseTheme.themeRef);
@@ -294,7 +343,7 @@ describe('<OverdriveLiteProvider />', () => {
 });
 
 /*
- * The server-render checks above cannot see effects, portals or anything a
+ * The static-markup checks above cannot see effects, portals or anything a
  * component reads from the contexts after it mounts. These mount the same tree
  * in jsdom under each provider, interact with it, and compare the whole body.
  */
@@ -407,6 +456,10 @@ describe('<OverdriveLiteProvider /> in the browser', () => {
  * values. `.css.ts` files are evaluated by vanilla-extract at build time and
  * ship only class names and CSS, so the walk stops at them.
  */
+// A quote inside a comment would end a clause early and hide its import.
+const stripComments = (source: string) =>
+	source.replaceAll(/(?:\/\*[\s\S]*?\*\/)|(?:\/\/.*$)/gm, '');
+
 describe('<OverdriveLiteProvider /> import graph', () => {
 	const libRoot = path.resolve(
 		path.dirname(new URL(import.meta.url).pathname),
@@ -415,6 +468,7 @@ describe('<OverdriveLiteProvider /> import graph', () => {
 	// `[^'";]*` stops at the end of a statement, so a match never runs on.
 	const importPattern =
 		/^(import|export)(\s+type)?\b([^'";]*)['"]([^'"]+)['"]/gm;
+	const dynamicImportPattern = /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g;
 
 	const resolveFile = (from: string, specifier: string) => {
 		const base = path.resolve(path.dirname(from), specifier);
@@ -441,18 +495,27 @@ describe('<OverdriveLiteProvider /> import graph', () => {
 			if (files.has(file)) return;
 			files.add(file);
 			if (file.endsWith('.css.ts')) return;
-			for (const [, keyword, typeOnly, clause, specifier] of readFileSync(
-				file,
-				'utf8',
-			).matchAll(importPattern)) {
+			const source = stripComments(readFileSync(file, 'utf8'));
+			const follow = (specifier: string) => {
+				if (specifier.startsWith('.'))
+					visit(resolveFile(file, specifier));
+				else packages.add(specifier);
+			};
+			for (const [
+				,
+				keyword,
+				typeOnly,
+				clause,
+				specifier,
+			] of source.matchAll(importPattern)) {
 				if (typeOnly) continue;
 				// an `export const x = '…'` is a value, not a re-export
 				if (keyword === 'export' && !/\bfrom\s*$/.test(clause))
 					continue;
-				if (specifier.startsWith('.'))
-					visit(resolveFile(file, specifier));
-				else packages.add(specifier);
+				follow(specifier);
 			}
+			for (const [, specifier] of source.matchAll(dynamicImportPattern))
+				follow(specifier);
 		};
 		visit(entry);
 		return {
@@ -478,6 +541,7 @@ describe('<OverdriveLiteProvider /> import graph', () => {
 	it('does not reach the theme token values or the full provider', () => {
 		expect(files).not.toContain('themes/base/tokens.ts');
 		expect(files).not.toContain('themes/base/index.ts');
+		expect(files).not.toContain('themes/base/colours.ts');
 		expect(files).not.toContain(
 			'components/OverdriveProvider/OverdriveProvider.tsx',
 		);

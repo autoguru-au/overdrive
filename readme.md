@@ -118,11 +118,13 @@ import { Button } from '@autoguru/overdrive/components/Button';
   On a theme other than the base theme, pass that theme's tokens as the second
   argument, so contrast is worked out against its own surfaces. Outside a
   browser it can't check that a colour is valid, so pass valid CSS colours: an
-  invalid one is passed through, where `OverdriveProvider` would drop it with a
-  warning.
+  invalid one is passed through, where `OverdriveProvider` in the browser would
+  drop it with a warning.
 
 - The saving needs your bundler to leave the full provider out. Vite and Rollup
-  do so from the main entry; elsewhere, import from deep paths such as
+  do so from the main entry, though from the uncompiled main entry its theme
+  exports still bring in the base colour palette (about 1 kB gzipped);
+  elsewhere, or to leave that out too, import from deep paths such as
   `components/OverdriveLiteProvider`. Importing `OverdriveProvider` or
   `ThemeOverrideDebugger` anywhere in the app brings the colour code back.
   Importing a theme's index or `useDocumentBodyStyles` brings back token values.
