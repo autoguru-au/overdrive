@@ -172,18 +172,10 @@ const roomyBar = `${searchBarContainer} (width >= ${END_SLOT_ROOMY_WIDTH})`;
 const narrowBar = `${searchBarContainer} (width < ${END_SLOT_ROOMY_WIDTH})`;
 
 /**
- * A disabled bar with a slot stays legible. Its fill is the inactive grey,
- * which says it cannot be used, and its edge, search icon and placeholder
- * take Overdrive's disabled tokens. The icon and the placeholder take the
- * disabled content colour, which reads at more than 4.5:1 on the fill.
- *
- * Overdrive's disabled border token is too faint to show the bar's edge, so
- * the border takes the disabled surface colour, the strongest disabled token
- * there is. It holds 3:1 against a white page and no more, a little under on
- * a grey one. The fill is the grey the bar takes on hover; the border is what
- * tells a disabled bar from a hovered one.
- *
- * A bar without a slot keeps its own disabled look.
+ * A disabled bar with a slot takes the bar's own disabled look, the same as a
+ * bar without one: white fill, light edge, pale icon and placeholder. The
+ * caller disables the controls it passes in, and a disabled `Button` fades,
+ * so the whole bar recedes together.
  *
  * A query container takes no width from its content, so a bar with a slot
  * would shrink to its padding in a parent that sizes it to its content (a
@@ -197,13 +189,6 @@ export const searchBarWithEndSlotStyle = style({
 			containerName: searchBarContainer,
 			containerType: 'inline-size',
 			inlineSize: '100%',
-			selectors: {
-				'&:disabled, &[data-disabled]': {
-					backgroundColor: tokens.color.background.emphasisInactive,
-					borderColor: tokens.color.interactive.surfaceDisabled,
-					color: tokens.color.interactive.contentDisabled,
-				},
-			},
 		},
 	},
 });
@@ -317,9 +302,6 @@ globalStyle(
  * value's last character. The search icon steps down with the type
  * (`searchIconWithEndSlotStyle`).
  *
- * A disabled input, its placeholder and any value in it, takes the disabled
- * content colour, as the bar's search icon does.
- *
  * Only a bar with a slot takes this. A bar without one sets and cuts its text
  * as it always has.
  */
@@ -327,11 +309,6 @@ export const inputWithEndSlotStyle = style({
 	'@layer': {
 		[cssLayerComponent]: {
 			textOverflow: 'ellipsis',
-			selectors: {
-				'&:disabled, &:disabled::placeholder': {
-					color: tokens.color.interactive.contentDisabled,
-				},
-			},
 			'@container': {
 				[narrowBar]: {
 					fontSize: tokens.typography.size[5].fontSize,

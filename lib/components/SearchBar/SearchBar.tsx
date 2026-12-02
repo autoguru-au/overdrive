@@ -87,9 +87,8 @@ export interface SearchBarProps extends AriaSearchFieldProps, TestIdProp {
 	 * controls leaves focus where it was. A slot with nothing in it is still
 	 * part of the bar, and a press there focuses the input.
 	 * `isDisabled` does not reach into the slot. Disable the controls you
-	 * pass in yourself. A disabled bar with a slot takes an inactive fill, the
-	 * disabled surface colour on its edge and the disabled content colour on
-	 * its icon and text, so it stays legible.
+	 * pass in yourself, so they fade with the bar. A disabled bar looks the
+	 * same with a slot as without one.
 	 */
 	endSlot?: React.ReactNode;
 	/**

@@ -433,9 +433,8 @@ export const EndSlotReserved: Story = {
 /**
  * `isDisabled` disables the input only. The caller disables the controls it
  * passes in, which lets a control such as "stop" stay live when it has to.
- * The disabled bar takes an inactive fill, and its edge, search icon and
- * placeholder take Overdrive's disabled colours, so it reads as disabled and
- * can still be read.
+ * The disabled bar looks as a disabled bar without a slot does, and the
+ * disabled buttons fade with it, so the whole bar recedes.
  */
 export const EndSlotDisabled: Story = {
 	args: {
