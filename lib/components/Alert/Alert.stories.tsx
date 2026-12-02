@@ -205,6 +205,197 @@ export const DetailLongBody: Story = {
 	),
 };
 
+const actionButton = (label: string) => (
+	<Button variant="primary" outlined size="small" onClick={onAction}>
+		{label}
+	</Button>
+);
+
+const invoiceFailedArgs = {
+	appearance: 'detail',
+	title: INVOICE_FAILED_TITLE,
+	action: actionButton(RESEND_LABEL),
+	closeLabel: DISMISS_LABEL,
+	onRequestClose,
+	children: INVOICE_FAILED,
+} satisfies Story['args'];
+
+/** Column widths either side of the point where the action wraps. */
+const COLUMN_WIDTHS = [440, 472];
+// wide enough for the action to sit beside the copy, narrow enough to wrap it
+const NO_TITLE_WRAP_WIDTH = 560;
+const NO_TITLE_TWO_LINES =
+	'Invoice archived. You can find it under Archived for the next 90 days.';
+
+const ACTION_AND_CLOSE_EXAMPLES = [
+	{
+		intent: 'information',
+		title: 'Invoice scheduled',
+		body: 'It goes to abc@supplier.co at 9\u00A0am tomorrow.',
+		actionLabel: 'Send now',
+	},
+	{
+		intent: 'success',
+		title: INVOICE_SENT_TITLE,
+		body: 'abc@supplier.co has received it.',
+		actionLabel: 'View invoice',
+	},
+	{
+		intent: 'warning',
+		title: 'Invoice overdue',
+		body: 'abc@supplier.co has not paid it within 30 days.',
+		actionLabel: 'Send reminder',
+	},
+	{
+		intent: 'danger',
+		title: INVOICE_FAILED_TITLE,
+		body: INVOICE_FAILED,
+		actionLabel: RESEND_LABEL,
+	},
+] as const;
+
+/**
+ * Under `appearance="detail"` an alert can offer an action and be dismissed
+ * as well. The action sits beside the copy, or below it where there is no
+ * room beside, and the close control keeps its place at the top of the end
+ * edge. The action comes first in the tab order.
+ */
+export const DetailWithActionAndClose: Story = {
+	args: {
+		appearance: 'detail',
+		closeLabel: DISMISS_LABEL,
+		onRequestClose,
+	},
+	render: (args) => (
+		<Grid>
+			{ACTION_AND_CLOSE_EXAMPLES.map(
+				({ actionLabel, body, intent, title }) => (
+					<Alert
+						{...args}
+						action={actionButton(actionLabel)}
+						intent={intent}
+						key={intent}
+						title={title}
+					>
+						{body}
+					</Alert>
+				),
+			)}
+		</Grid>
+	),
+};
+
+/**
+ * The least an alert with both controls can hold: one line of copy and no
+ * title. Where the action fits beside the copy, the icon, the copy, the
+ * action and the close control share one centre line. When the copy wraps,
+ * as in the second alert, the icon and the close control stay on its first
+ * line.
+ */
+export const DetailWithActionAndCloseNoTitle: Story = {
+	args: {
+		appearance: 'detail',
+		intent: 'success',
+		action: actionButton('Undo'),
+		closeLabel: DISMISS_LABEL,
+		onRequestClose,
+		children: 'Invoice archived',
+	},
+	render: (args) => (
+		<Grid>
+			<Alert {...args} />
+			<div style={{ maxWidth: NO_TITLE_WRAP_WIDTH }}>
+				<Alert {...args}>{NO_TITLE_TWO_LINES}</Alert>
+			</div>
+		</Grid>
+	),
+};
+
+/**
+ * A long body beside both controls. The action stays within the first lines
+ * of the copy, near the close control, and does not drift to the middle of
+ * the paragraph.
+ */
+export const DetailWithActionAndCloseLongBody: Story = {
+	args: {
+		...invoiceFailedArgs,
+		intent: 'danger',
+		children: LONG_BODY,
+	},
+	render: (args) => (
+		<Grid>
+			<Alert {...args} />
+		</Grid>
+	),
+};
+
+/**
+ * Either side of the width at which the action moves beside the copy: a
+ * 440px column holds it below the copy, a 472px column beside it. Either way
+ * the action's label shows in full and the close control keeps its corner.
+ * At 320px both columns are narrower than their limit and look the same.
+ */
+export const DetailWithActionAndCloseInAColumn: Story = {
+	args: {
+		...invoiceFailedArgs,
+		intent: 'danger',
+	},
+	render: (args) => (
+		<Grid>
+			{COLUMN_WIDTHS.map((width) => (
+				<div key={width} style={{ maxWidth: width }}>
+					<Alert {...args} />
+				</div>
+			))}
+		</Grid>
+	),
+};
+
+/**
+ * German copy with a long action label. Below the copy the action may run
+ * under the close control's column, so the label stays on one line and shows
+ * in full at 320px.
+ */
+export const DetailWithActionAndCloseLongCopyGerman: Story = {
+	args: {
+		appearance: 'detail',
+		intent: 'danger',
+		title: 'Rechnung konnte nicht versendet werden',
+		action: actionButton('Rechnung erneut senden'),
+		closeLabel: 'Schließen',
+		onRequestClose,
+		children:
+			'Wir konnten die Rechnung nicht an abc@supplier.co zustellen. Bitte überprüfen Sie die E‑Mail-Adresse in den Kontoeinstellungen und versuchen Sie es anschließend erneut.',
+	},
+	render: (args) => (
+		<Grid>
+			<Alert {...args} />
+		</Grid>
+	),
+};
+
+/**
+ * Japanese copy, which breaks between any two characters. The copy wraps
+ * inside its column and the action's label stays whole.
+ */
+export const DetailWithActionAndCloseLongCopyJapanese: Story = {
+	args: {
+		appearance: 'detail',
+		intent: 'danger',
+		title: '請求書を送信できませんでした',
+		action: actionButton('請求書を再送信'),
+		closeLabel: '閉じる',
+		onRequestClose,
+		children:
+			'abc@supplier.co に請求書を送信できませんでした。アカウント設定でメールアドレスを確認してから、もう一度お試しください。',
+	},
+	render: (args) => (
+		<Grid>
+			<Alert {...args} />
+		</Grid>
+	),
+};
+
 export const MessageAllIntents: Story = {
 	args: {
 		appearance: 'message',
@@ -274,66 +465,6 @@ export const InteractionTest: Story = {
 	},
 };
 
-const resendAction = (label: string) => (
-	<Button variant="primary" outlined size="small" onClick={onAction}>
-		{label}
-	</Button>
-);
-
-export const DetailWithActionAndClose: Story = {
-	args: {
-		appearance: 'detail',
-		title: INVOICE_FAILED_TITLE,
-		action: resendAction(RESEND_LABEL),
-		closeLabel: DISMISS_LABEL,
-		onRequestClose,
-		children: INVOICE_FAILED,
-	},
-	render: (args) => (
-		<Grid>
-			{intents.map((intent) => (
-				<Alert {...args} key={intent} intent={intent} />
-			))}
-		</Grid>
-	),
-};
-
-export const DetailWithActionAndCloseLongCopyGerman: Story = {
-	args: {
-		appearance: 'detail',
-		intent: 'danger',
-		title: 'Rechnung konnte nicht versendet werden',
-		action: resendAction('Rechnung erneut senden'),
-		closeLabel: 'Schließen',
-		onRequestClose,
-		children:
-			'Wir konnten die Rechnung nicht an abc@supplier.co zustellen. Bitte überprüfen Sie die E-Mail-Adresse in den Kontoeinstellungen und versuchen Sie es anschließend erneut.',
-	},
-	render: (args) => (
-		<Grid>
-			<Alert {...args} />
-		</Grid>
-	),
-};
-
-export const DetailWithActionAndCloseLongCopyJapanese: Story = {
-	args: {
-		appearance: 'detail',
-		intent: 'danger',
-		title: '請求書を送信できませんでした',
-		action: resendAction('請求書を再送信'),
-		closeLabel: '閉じる',
-		onRequestClose,
-		children:
-			'abc@supplier.co に請求書を送信できませんでした。アカウント設定でメールアドレスを確認してから、もう一度お試しください。',
-	},
-	render: (args) => (
-		<Grid>
-			<Alert {...args} />
-		</Grid>
-	),
-};
-
 const boxOf = (element: Element) => {
 	const { height, width, x, y } = element.getBoundingClientRect();
 
@@ -347,9 +478,16 @@ const offsetWithin = (element: Element, root: Element) => {
 	return { x: inner.x - outer.x, y: inner.y - outer.y };
 };
 
+/**
+ * A regression guard. The close control follows the action in the tab order,
+ * the two never overlap, the close control does not move the copy, and
+ * neither focus nor a press changes any box. At 320px the close control sits
+ * above the action while the action is still first in the tab order: the
+ * action is the answer the alert asks for, and dismissing comes after it.
+ */
 export const DetailWithActionAndCloseInteractionTest: Story = {
 	args: {
-		...DetailWithActionAndClose.args,
+		...invoiceFailedArgs,
 		intent: 'danger',
 	},
 	render: (args) => (
