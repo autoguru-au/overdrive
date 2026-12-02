@@ -1,4 +1,9 @@
-import { createContainer, globalLayer, style } from '@vanilla-extract/css';
+import {
+	createContainer,
+	globalLayer,
+	globalStyle,
+	style,
+} from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { focusOutlineStyle } from '../../styles/focusOutline.css';
@@ -301,7 +306,180 @@ export const radioButtonStyle = style([
 	optionTransition,
 ]);
 
+// === Media styles
+
+/**
+ * A fixed square box, so an option is the same size before and after its
+ * media loads, and with or without it while its copy fits.
+ */
+export const mediaStyle = style([
+	sprinkles({
+		alignItems: 'center',
+		borderRadius: 'sm',
+		display: 'flex',
+		flexShrink: '0',
+		justifyContent: 'center',
+		overflow: 'hidden',
+	}),
+	{
+		'@layer': {
+			[cssLayerComponent]: {
+				blockSize: tokens.space[9],
+				inlineSize: tokens.space[9],
+			},
+		},
+	},
+]);
+
+globalStyle(`${mediaStyle} > *`, {
+	'@layer': {
+		[cssLayerComponent]: {
+			maxBlockSize: '100%',
+			maxInlineSize: '100%',
+		},
+	},
+});
+
+globalStyle(
+	`${mediaStyle} > img, ${mediaStyle} > picture, ${mediaStyle} > picture > img, ${mediaStyle} > video, ${mediaStyle} > svg`,
+	{
+		'@layer': {
+			[cssLayerComponent]: {
+				blockSize: '100%',
+				inlineSize: '100%',
+			},
+		},
+	},
+);
+
+globalStyle(
+	`${mediaStyle} > img, ${mediaStyle} > picture > img, ${mediaStyle} > video`,
+	{
+		'@layer': {
+			[cssLayerComponent]: {
+				objectFit: 'cover',
+			},
+		},
+	},
+);
+
+/**
+ * A photo or video in a disabled option fades with it, as a disabled Button
+ * does. An icon is left alone: it already takes the disabled text colour.
+ */
+globalStyle(`${gridItemStyle}[data-disabled] ${mediaStyle} :is(img, video)`, {
+	'@layer': {
+		[cssLayerComponent]: {
+			opacity: '0.3',
+		},
+	},
+});
+
 // === Label styles
 
 export const labelStyle = sprinkles({ fontSize: '4' });
 export const descriptionStyle = sprinkles({ fontSize: '2' });
+
+// === Tag styles
+
+/**
+ * An option that has media, or sits in a grid with tags, can be narrower than
+ * its copy, so a long tag or word never widens one column of the grid.
+ */
+export const gridItemShrinkStyle = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			minInlineSize: 0,
+		},
+	},
+});
+
+/**
+ * The text column of an option that has media, or sits in a grid with tags.
+ * It takes the room that is left whatever it holds, so a longer tag moves
+ * nothing beside it, and long copy wraps inside it.
+ */
+export const contentContainer = createContainer();
+
+/**
+ * The narrowest text column that shows a tag. Below it a tag could show only
+ * a few letters, so it is not shown at all. A container query cannot read a
+ * theme variable, so this is a length: the size of space 12.
+ */
+const narrowestTagColumn = '96px';
+
+export const contentStyle = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			containerName: contentContainer,
+			containerType: 'inline-size',
+			flexBasis: 0,
+			flexGrow: 1,
+			minInlineSize: 0,
+			overflowWrap: 'anywhere',
+		},
+	},
+});
+
+/**
+ * A line of fixed height above the label of an option with a tag, so no tag
+ * makes an option taller than another. The tag is centred in it and clipped
+ * to it. Text in a tag of your own is set at the small size and a heavier
+ * weight, so it reads as a tag and not as a second label or description.
+ *
+ * In a text column too narrow for it the tag is not painted. It keeps its
+ * line, so nothing moves, and stays in the option's accessible name.
+ */
+export const tagSlotStyle = style([
+	sprinkles({
+		alignItems: 'center',
+		display: 'flex',
+		overflow: 'hidden',
+	}),
+	{
+		'@layer': {
+			[cssLayerComponent]: {
+				blockSize: tokens.space[6],
+				fontSize: tokens.typography.size[2].fontSize,
+				fontWeight: tokens.typography.fontWeight.semiBold,
+				lineHeight: tokens.typography.size[2].lineHeight,
+				whiteSpace: 'nowrap',
+				'@container': {
+					[`${contentContainer} (max-width: ${narrowestTagColumn})`]:
+						{
+							opacity: 0,
+						},
+				},
+			},
+		},
+	},
+]);
+
+/**
+ * An option without a tag, in a grid with tags, keeps the room of the tag
+ * slot: half above its copy and half below. It is then as tall as an option
+ * with a tag, and its copy stays centred instead of sitting under an empty
+ * line.
+ */
+export const contentNoTagStyle = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			paddingBlock: `calc(${tokens.space[6]} / 2)`,
+		},
+	},
+});
+
+/**
+ * A tag wider than its option is cut short. Text directly in the tag element
+ * ends in an ellipsis; a tag that lays out children of its own is clipped.
+ */
+globalStyle(`${tagSlotStyle} > *`, {
+	'@layer': {
+		[cssLayerComponent]: {
+			maxInlineSize: '100%',
+			minInlineSize: 0,
+			overflow: 'hidden',
+			textOverflow: 'ellipsis',
+		},
+	},
+});
