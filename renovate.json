@@ -1,4 +1,24 @@
 {
 	"extends": ["autoguru"],
-	"postUpdateOptions": []
+	"postUpdateOptions": [],
+	"minimumReleaseAge": "1 day",
+	"packageRules": [
+		{
+			"description": "Match bunfig.toml minimumReleaseAgeExcludes",
+			"matchPackageNames": ["@autoguru/icons"],
+			"minimumReleaseAge": null
+		},
+		{
+			"description": "These updates have no release timestamp, so they would wait forever. Bun applies its own minimum release age to the lock file.",
+			"matchUpdateTypes": [
+				"lockFileMaintenance",
+				"replacement",
+				"pin",
+				"bump",
+				"lockfileUpdate",
+				"rollback"
+			],
+			"minimumReleaseAge": null
+		}
+	]
 }
