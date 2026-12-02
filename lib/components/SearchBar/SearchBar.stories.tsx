@@ -3,7 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { expect, fn, waitFor, within, userEvent } from 'storybook/test';
 
-import { Button } from '../Button/Button';
+import { useResponsiveValue } from '../../hooks/useResponsiveValue/useResponsiveValue';
+import { Button, type ButtonProps } from '../Button/Button';
 import { Icon } from '../Icon/Icon';
 import { EAlignment } from '../Positioner/alignment';
 import { Stack } from '../Stack/Stack';
@@ -86,50 +87,78 @@ interface EndControlsProps {
 	disabled?: boolean;
 	/** Disables the send button alone, for a bar with nothing to send yet */
 	sendDisabled?: boolean;
+	/** Size of both buttons; by default small on a phone, medium from a tablet up */
+	size?: ControlSize;
 }
+
+type ControlSize = NonNullable<ButtonProps['size']>;
+
+/**
+ * Compact controls on a phone, where every bar is a narrow one. It goes by
+ * the screen, not the bar: a caller that puts the bar in a narrow column on
+ * a wider screen passes `size="small"` itself, as `EndSlotInNarrowBar` does.
+ */
+const RESPONSIVE_CONTROL_SIZE: ControlSize[] = ['small', 'medium'];
 
 /**
  * What a caller passes as `endSlot`: ordinary Overdrive buttons, each named
- * by the caller. Two default-size buttons fill the room the slot reserves.
- * A button that shows only an icon carries its name as a tooltip as well.
+ * by the caller. Two medium buttons fill the room the slot reserves. In a
+ * narrow bar the caller passes small ones, which leave the placeholder room
+ * to be read. A button that shows only an icon carries its name as a tooltip
+ * as well.
+ *
+ * With nothing to send, the send button is a disabled secondary button: a
+ * disabled primary `Button` fades its fill to a pale tint behind a white
+ * icon, which reads as broken rather than "not yet". It turns primary once
+ * there is something to send, at the same size, so nothing moves.
  */
 const EndControls = ({
 	dictateLabel,
 	sendLabel,
 	disabled = false,
 	sendDisabled = disabled,
-}: EndControlsProps) => (
-	<>
-		{dictateLabel && (
-			<Tooltip alignment={EAlignment.TOP} label={dictateLabel}>
-				<Button
-					aria-label={dictateLabel}
-					disabled={disabled}
-					minimal
-					onClick={onDictate}
-					rounded
-				>
-					<Icon icon={MicrophoneIcon} />
-				</Button>
-			</Tooltip>
-		)}
-		{sendLabel && (
-			<Tooltip alignment={EAlignment.TOP} label={sendLabel}>
-				<Button
-					aria-label={sendLabel}
-					disabled={sendDisabled}
-					onClick={onSend}
-					rounded
-					variant="primary"
-				>
-					<Icon icon={PaperPlaneRightIcon} />
-				</Button>
-			</Tooltip>
-		)}
-	</>
-);
+	size,
+}: EndControlsProps) => {
+	const responsiveSize = useResponsiveValue<ControlSize>(
+		RESPONSIVE_CONTROL_SIZE,
+	);
+	const controlSize = size ?? responsiveSize ?? 'medium';
 
-interface AskBarProps extends Pick<EndControlsProps, 'dictateLabel'> {
+	return (
+		<>
+			{dictateLabel && (
+				<Tooltip alignment={EAlignment.TOP} label={dictateLabel}>
+					<Button
+						aria-label={dictateLabel}
+						disabled={disabled}
+						minimal
+						onClick={onDictate}
+						rounded
+						size={controlSize}
+					>
+						<Icon icon={MicrophoneIcon} />
+					</Button>
+				</Tooltip>
+			)}
+			{sendLabel && (
+				<Tooltip alignment={EAlignment.TOP} label={sendLabel}>
+					<Button
+						aria-label={sendLabel}
+						disabled={sendDisabled}
+						onClick={onSend}
+						rounded
+						size={controlSize}
+						variant={sendDisabled ? 'secondary' : 'primary'}
+					>
+						<Icon icon={PaperPlaneRightIcon} />
+					</Button>
+				</Tooltip>
+			)}
+		</>
+	);
+};
+
+interface AskBarProps extends Pick<EndControlsProps, 'dictateLabel' | 'size'> {
 	/** The story's args, passed on to the bar */
 	args: SearchBarProps;
 	/** Accessible name of the send button */
@@ -140,7 +169,7 @@ interface AskBarProps extends Pick<EndControlsProps, 'dictateLabel'> {
  * How a caller wires the slot to the input: the bar reports each change, and
  * the send button is live only while there is something to send.
  */
-const AskBar = ({ args, dictateLabel, sendLabel }: AskBarProps) => {
+const AskBar = ({ args, dictateLabel, sendLabel, size }: AskBarProps) => {
 	const [question, setQuestion] = useState(args.defaultValue ?? '');
 
 	return (
@@ -151,6 +180,7 @@ const AskBar = ({ args, dictateLabel, sendLabel }: AskBarProps) => {
 					dictateLabel={dictateLabel}
 					sendDisabled={question === ''}
 					sendLabel={sendLabel}
+					size={size}
 				/>
 			}
 			onChange={(next) => {
@@ -181,8 +211,8 @@ const endSlotArgs = {
  * the caller that keeps it disabled until there is a question to send.
  *
  * A bar narrower than 480px gives the slot only the room its controls take
- * and sets its text and its search icon smaller, so the placeholder can still
- * be read.
+ * and sets its text and its search icon smaller. On a phone the caller passes
+ * small buttons, so there the whole placeholder can still be read.
  */
 export const WithEndSlot: Story = {
 	args: { ...endSlotArgs },
@@ -308,11 +338,13 @@ export const EndSlotInNarrowBar: Story = {
 					args={args}
 					dictateLabel={COPY.dictate}
 					sendLabel={COPY.send}
+					size="small"
 				/>
 				<AskBar
 					args={{ ...args, defaultValue: COPY.question }}
 					dictateLabel={COPY.dictate}
 					sendLabel={COPY.send}
+					size="small"
 				/>
 			</Stack>
 		</div>
@@ -329,6 +361,16 @@ export const EndSlotInNarrowBar: Story = {
 					Number.parseFloat(getComputedStyle(field).fontSize),
 				).toBeLessThan(30);
 			}
+		});
+
+		await step('reads the short placeholder in full', async () => {
+			await document.fonts.ready;
+			const empty = canvas
+				.getAllByRole('searchbox')
+				.find((field) => (field as HTMLInputElement).value === '');
+
+			await expect(empty).toBeDefined();
+			await expect(placeholderFits(empty as HTMLInputElement)).toBe(true);
 		});
 	},
 };
@@ -379,6 +421,9 @@ export const EndSlotReserved: Story = {
 /**
  * `isDisabled` disables the input only. The caller disables the controls it
  * passes in, which lets a control such as "stop" stay live when it has to.
+ * The disabled bar takes an inactive fill, and its edge, search icon and
+ * placeholder take Overdrive's disabled colours, so it reads as disabled and
+ * can still be read.
  */
 export const EndSlotDisabled: Story = {
 	args: {
@@ -504,6 +549,24 @@ const boxOf = (element: Element): Rect => {
 	return { x, y, width, height };
 };
 
+/**
+ * Whether an input's placeholder fits on its one line, unclipped. A
+ * placeholder does not reach `scrollWidth`, so this measures it in the
+ * input's own font against the room inside the input's padding.
+ */
+const placeholderFits = (input: HTMLInputElement) => {
+	const style = getComputedStyle(input);
+	const context = document.createElement('canvas').getContext('2d');
+	if (!context) return false;
+	context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+	const room =
+		input.clientWidth -
+		Number.parseFloat(style.paddingInlineStart) -
+		Number.parseFloat(style.paddingInlineEnd);
+
+	return context.measureText(input.placeholder).width <= room;
+};
+
 /** The bar, its field (input and clear button) and its end slot. */
 const partsOf = (field: HTMLElement) => {
 	const fieldWrapper = field.parentElement as HTMLElement;
@@ -602,6 +665,42 @@ export const EndSlotInteractionTest: Story = {
 			await userEvent.keyboard('{Esc}');
 			await expect(field).toHaveValue('');
 		});
+		field.blur();
+	},
+};
+
+/**
+ * The send button turns from a disabled secondary button into a live primary
+ * one as soon as there is a question, and keeps its box while it does.
+ */
+export const EndSlotSendGoesLiveTest: Story = {
+	args: { ...endSlotArgs },
+	tags: TEST_ONLY_TAGS,
+	render: (args) => (
+		<AskBar args={args} dictateLabel={COPY.dictate} sendLabel={COPY.send} />
+	),
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getAllByRole('searchbox')[0];
+		const sendOf = () =>
+			canvas.getAllByRole('button', { name: COPY.send })[0];
+		const { slot } = partsOf(field);
+		const before = [boxOf(slot), boxOf(sendOf())];
+
+		await step('has nothing to send while it is empty', async () => {
+			await expect(sendOf()).toBeDisabled();
+		});
+
+		await step(
+			'goes live in the same box once there is a question',
+			async () => {
+				await userEvent.type(field, testPhrase);
+				await expect(sendOf()).toBeEnabled();
+				await expect([boxOf(slot), boxOf(sendOf())]).toEqual(before);
+			},
+		);
+
+		await userEvent.keyboard('{Esc}');
 		field.blur();
 	},
 };

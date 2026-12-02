@@ -77,16 +77,19 @@ export interface SearchBarProps extends AriaSearchFieldProps, TestIdProp {
 	 * than the input ends in an ellipsis until the input has focus. A bar
 	 * narrower than 480px has no room to hold back: there the slot is only as
 	 * wide as its controls, and the bar's type and search icon step down so
-	 * the text beside them can be read. Keep the placeholder short for a bar
-	 * that narrow: on a 320px screen, two controls leave room for about
-	 * twelve Latin letters or five Japanese characters.
+	 * the text beside them can be read. Pass small `Button`s to a bar that
+	 * narrow and keep its placeholder short: on a 320px screen, two small
+	 * buttons leave room for about twelve Latin letters or six Japanese
+	 * characters.
 	 *
 	 * A press in a slot that holds controls stays with the slot: it does not
 	 * move focus to the input, and a press on the room between or beside the
 	 * controls leaves focus where it was. A slot with nothing in it is still
 	 * part of the bar, and a press there focuses the input.
 	 * `isDisabled` does not reach into the slot. Disable the controls you
-	 * pass in yourself.
+	 * pass in yourself. A disabled bar with a slot takes an inactive fill, the
+	 * disabled surface colour on its edge and the disabled content colour on
+	 * its icon and text, so it stays legible.
 	 */
 	endSlot?: React.ReactNode;
 	/**

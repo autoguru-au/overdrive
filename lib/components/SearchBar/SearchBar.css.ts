@@ -171,11 +171,32 @@ const searchBarContainer = createContainer();
 const roomyBar = `${searchBarContainer} (width >= ${END_SLOT_ROOMY_WIDTH})`;
 const narrowBar = `${searchBarContainer} (width < ${END_SLOT_ROOMY_WIDTH})`;
 
+/**
+ * A disabled bar with a slot stays legible. Its fill is the inactive grey,
+ * which says it cannot be used, and its edge, search icon and placeholder
+ * take Overdrive's disabled tokens. The icon and the placeholder take the
+ * disabled content colour, which reads at more than 4.5:1 on the fill.
+ *
+ * Overdrive's disabled border token is too faint to show the bar's edge, so
+ * the border takes the disabled surface colour, the strongest disabled token
+ * there is. It holds 3:1 against a white page and no more, a little under on
+ * a grey one. The fill is the grey the bar takes on hover; the border is what
+ * tells a disabled bar from a hovered one.
+ *
+ * A bar without a slot keeps its own disabled look.
+ */
 export const searchBarWithEndSlotStyle = style({
 	'@layer': {
 		[cssLayerComponent]: {
 			containerName: searchBarContainer,
 			containerType: 'inline-size',
+			selectors: {
+				'&:disabled, &[data-disabled]': {
+					backgroundColor: tokens.color.background.emphasisInactive,
+					borderColor: tokens.color.interactive.surfaceDisabled,
+					color: tokens.color.interactive.contentDisabled,
+				},
+			},
 		},
 	},
 });
@@ -186,12 +207,15 @@ export const searchBarWithEndSlotStyle = style({
  * held whether the slot is full, half full or empty, so the input beside it
  * keeps one width; only content wider than that widens the slot. A narrow bar
  * has no room to hold back, so there the slot is as wide as what is in it and
- * the input takes the rest.
+ * the input takes the rest. There the controls also sit closer together and
+ * closer to the end of the bar, which with two small `Button`s leaves room
+ * for a short placeholder such as "Ask anything" on a 320px screen.
  *
  * The slot is as tall as the bar in every one of those states, with its
  * controls centred in it. It reaches a little into the bar's end padding, so
- * a control as tall as the largest `Button` sits as far from the end of the
- * bar as it does from the top and the bottom.
+ * in a roomy bar a control as tall as the largest `Button` sits as far from
+ * the end of the bar as it does from the top and the bottom. A narrow bar
+ * gives that evenness up for room.
  *
  * The slot belongs to the controls in it. A press in it does not focus the
  * input, so it does not take the bar's text cursor either. A slot with
@@ -219,6 +243,10 @@ export const endSlotStyle = style({
 				},
 			},
 			'@container': {
+				[narrowBar]: {
+					gap: tokens.space[1],
+					marginInlineEnd: `calc(${tokens.space[2]} * -1)`,
+				},
 				[roomyBar]: {
 					minInlineSize: `calc(${END_SLOT_CONTROL_SIZE} * 2 + ${END_SLOT_GAP})`,
 				},
@@ -282,6 +310,9 @@ globalStyle(
  * value's last character. The search icon steps down with the type
  * (`searchIconWithEndSlotStyle`).
  *
+ * A disabled input, its placeholder and any value in it, takes the disabled
+ * content colour, as the bar's search icon does.
+ *
  * Only a bar with a slot takes this. A bar without one sets and cuts its text
  * as it always has.
  */
@@ -289,6 +320,11 @@ export const inputWithEndSlotStyle = style({
 	'@layer': {
 		[cssLayerComponent]: {
 			textOverflow: 'ellipsis',
+			selectors: {
+				'&:disabled, &:disabled::placeholder': {
+					color: tokens.color.interactive.contentDisabled,
+				},
+			},
 			'@container': {
 				[narrowBar]: {
 					fontSize: tokens.typography.size[5].fontSize,
@@ -307,7 +343,8 @@ export const inputWithEndSlotStyle = style({
 /**
  * The search icon of a bar with a slot. It is sized to the bar's type: in a
  * narrow bar, where the type steps down, the icon does too and hands the room
- * to the input.
+ * to the input. It also sits a little into the bar's start padding there,
+ * as the controls do at the end.
  *
  * `Icon` sets its size in an unlayered rule, which a layered rule could not
  * win over, so this is unlayered as well and names the bar to outrank it.
@@ -318,6 +355,7 @@ globalStyle(`${searchBarWithEndSlotStyle} > ${searchIconWithEndSlotStyle}`, {
 	'@container': {
 		[narrowBar]: {
 			height: tokens.icon.size.medium,
+			marginInlineStart: `calc(${tokens.space[1]} * -1)`,
 			width: tokens.icon.size.medium,
 		},
 	},
