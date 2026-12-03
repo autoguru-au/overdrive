@@ -696,6 +696,20 @@ export const InteractionTest: Story = {
 	},
 };
 
+/**
+ * Whether the page has switched every transition off, as the visual capture
+ * does: there a colour change snaps and no fade runs. It asks a probe of its
+ * own, so a component that drops its transition still fails.
+ */
+const transitionsOff = () => {
+	const probe = document.createElement('div');
+	probe.style.transition = 'opacity 1s';
+	document.body.append(probe);
+	const off = getComputedStyle(probe).transitionProperty === 'none';
+	probe.remove();
+	return off;
+};
+
 interface BadgeState {
 	name: string;
 	props: ActivityBadgeProps;
@@ -821,7 +835,9 @@ export const ZeroLayoutShift: Story = {
 								animation.transitionProperty ===
 									'background-color',
 						),
-				).toHaveLength(props.status === status ? 0 : 2);
+				).toHaveLength(
+					props.status === status || transitionsOff() ? 0 : 2,
+				);
 
 				await expect(measure()).toEqual(initial);
 				await Promise.all(

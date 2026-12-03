@@ -701,6 +701,20 @@ const CONTROLS = { back: 'Back', next: 'Next' } as const;
 /** Whether a step's item is the current step. */
 const isCurrent = (item: Element) => item.getAttribute(ARIA_CURRENT) === 'step';
 
+/**
+ * Whether the page has switched every transition off, as the visual capture
+ * does: there a colour change snaps and no fade runs. It asks a probe of its
+ * own, so a component that drops its transition still fails.
+ */
+const transitionsOff = () => {
+	const probe = document.createElement('div');
+	probe.style.transition = 'opacity 1s';
+	document.body.append(probe);
+	const off = getComputedStyle(probe).transitionProperty === 'none';
+	probe.remove();
+	return off;
+};
+
 /** The colour transitions running on an element. */
 const colourFades = (element: Element, property: string) =>
 	element
@@ -882,12 +896,10 @@ export const InteractionTest: Story = {
 				await userEvent.click(next);
 				const after = items[before + 1];
 				await expect(isCurrent(after)).toBe(true);
+				const circle = circleOf(after.querySelector(ITEM)!);
 				await expect(
-					colourFades(
-						circleOf(after.querySelector(ITEM)!),
-						'background-color',
-					),
-				).toHaveLength(1);
+					colourFades(circle, 'background-color'),
+				).toHaveLength(transitionsOff() ? 0 : 1);
 				await userEvent.click(back);
 				// Left at rest, the buttons included, so a snapshot never
 				// lands mid-fade.
