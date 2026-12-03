@@ -13,6 +13,7 @@ import {
 	SideNavNestedContext,
 	SideNavShownContext,
 	useSideNavShown,
+	useSideNavSwitched,
 	useSideNavType,
 } from './SideNavContext';
 import { SideNavRow } from './SideNavRow';
@@ -70,6 +71,7 @@ export const SideNavSection = ({
 
 	const isShown = useSideNavShown();
 	const type = useSideNavType();
+	const hasSwitched = useSideNavSwitched();
 	const [internalOpen, setInternalOpen] = useState(true);
 	const isControlled = controlledOpen !== undefined;
 	const isOpen =
@@ -138,6 +140,9 @@ export const SideNavSection = ({
 							size="2"
 							weight="semiBold"
 							color="secondary"
+							className={
+								hasSwitched ? styles.labelArriving : undefined
+							}
 						>
 							{label}
 						</Text>
