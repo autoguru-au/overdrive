@@ -343,6 +343,37 @@ export const Copied: Story = {
 };
 
 /**
+ * Loads every declared font face. A tooltip is placed once, when it opens, so
+ * a face that first loads after that leaves it off centre.
+ */
+const loadFonts = () => {
+	const faces: FontFace[] = [];
+	// The repo's DOM types have no iterable FontFaceSet.
+	document.fonts.forEach((face) => faces.push(face));
+	// Settled, so a face that fails to load can't stop the story.
+	return Promise.allSettled(faces.map((face) => face.load()));
+};
+
+/**
+ * Waits until the tooltip has held its place for two frames in a row, so a
+ * snapshot never catches it while it moves.
+ */
+const tooltipAtRest = async (tooltip: HTMLElement) => {
+	const placeOf = () => JSON.stringify(tooltip.getBoundingClientRect());
+	await new Promise(requestAnimationFrame);
+	let current = placeOf();
+	let previous: string;
+	let frames = 0;
+	do {
+		if (frames > 120) throw new Error('The tooltip did not come to rest');
+		await new Promise(requestAnimationFrame);
+		frames += 1;
+		previous = current;
+		current = placeOf();
+	} while (current !== previous);
+};
+
+/**
  * Keyboard focus on the `icon` variant: the focus ring, and the tooltip that
  * shows the button's name to someone who cannot hover.
  */
@@ -351,6 +382,8 @@ export const Focused: Story = {
 	play: async ({ args, canvasElement }) => {
 		const button = within(canvasElement).getAllByRole('button')[0];
 
+		// Load every face first, so the tooltip is placed with its final font.
+		await loadFonts();
 		await userEvent.tab();
 		await expect(button).toHaveFocus();
 
@@ -358,6 +391,7 @@ export const Focused: Story = {
 			canvasElement.ownerDocument.body,
 		).findAllByRole(TOOLTIP);
 		await expect(tooltips[0]).toHaveTextContent(args.label);
+		await tooltipAtRest(tooltips[0]);
 	},
 };
 
@@ -384,6 +418,8 @@ export const TruncatedLabel: Story = {
 	play: async ({ args, canvasElement }) => {
 		const button = within(canvasElement).getAllByRole('button')[0];
 
+		// Load every face first, so the tooltip is placed with its final font.
+		await loadFonts();
 		await userEvent.tab();
 		await expect(button).toHaveFocus();
 
@@ -391,6 +427,7 @@ export const TruncatedLabel: Story = {
 			canvasElement.ownerDocument.body,
 		).findAllByRole(TOOLTIP);
 		await expect(tooltips[0]).toHaveTextContent(args.label);
+		await tooltipAtRest(tooltips[0]);
 	},
 };
 
