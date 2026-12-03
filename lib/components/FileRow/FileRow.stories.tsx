@@ -7,7 +7,7 @@ import {
 } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
-import { expect, fn, within } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 
 import { overdriveTokens as vars } from '../../themes/theme.css';
 import { Box } from '../Box/Box';
@@ -68,8 +68,12 @@ buttons need a tooltip as well as a name: the stories wrap each in
 
 **Motion.** The bar fills with \`ProgressBar\`'s own transition. The ring
 turns by transform alone and stands still under
-\`prefers-reduced-motion\`. The bar and the words change places without an
-animation, so nothing moves that the upload did not move.
+\`prefers-reduced-motion\`. A file that completes while its bar shows keeps
+the bar until it has filled to the end, then the outcome fades in where it
+was and its tick grows in: 350 ms in all, opacity and transform only, so the
+row keeps its height. A failure fades in without filling the bar. A row first
+drawn with an outcome, and every row under \`prefers-reduced-motion\`, shows
+the outcome at once.
 
 **Colour.** The bar is neutral, not green: the default green fill does not
 reach 3:1 against the row. Green is kept for the finished file. A ring around
@@ -1310,7 +1314,10 @@ export const StatusAnnouncement: Story = {
 		await step('announces completion', async () => {
 			await advanceTo('complete');
 
-			await expect(status).toHaveTextContent(COPY.uploaded);
+			// Once the bar has been seen to reach the end.
+			await waitFor(() =>
+				expect(status).toHaveTextContent(COPY.uploaded),
+			);
 			await expect(canvas.getAllByText(COPY.uploaded)).toHaveLength(1);
 			await expect(canvas.queryAllByRole('progressbar')).toHaveLength(0);
 		});
@@ -1380,5 +1387,102 @@ export const ProgressBounds: Story = {
 				).toHaveTextContent(COPY.uploaded);
 			},
 		);
+	},
+};
+
+const FINISH_STATES: RowState[] = [
+	{
+		label: 'first drawn complete',
+		props: { status: 'complete', progress: 1, statusText: COPY.uploaded },
+	},
+	{
+		label: 'uploading at 85%',
+		props: {
+			status: 'uploading',
+			progress: 0.85,
+			statusText: percent(0.85),
+		},
+	},
+	{
+		label: 'complete',
+		props: { status: 'complete', progress: 1, statusText: COPY.uploaded },
+	},
+];
+
+/** Every animation running in an element and under it. */
+const animationsIn = (element: HTMLElement) =>
+	element
+		.getAnimations({ subtree: true })
+		.filter((animation) => animation instanceof CSSAnimation);
+
+/**
+ * A regression guard for the finish. A file that completes while its bar
+ * shows keeps the bar, full, for a moment, so the bar is seen to reach the
+ * end; then the outcome fades in where it was and its tick grows in. The row
+ * keeps its height throughout, and the outcome is announced once. A row first
+ * drawn as complete does not animate, and under reduced motion the outcome
+ * replaces the bar at once.
+ */
+export const FinishInteractionTest: Story = {
+	name: 'Interaction Test: finish',
+	tags: TEST_ONLY_TAGS,
+	parameters: { chromatic: { disableSnapshot: true } },
+	render: (args) => <StateStepper args={args} states={FINISH_STATES} />,
+	play: async ({ canvasElement, step, userEvent }) => {
+		const canvas = within(canvasElement);
+		const row = canvasElement.querySelector(ROW_SELECTOR) as HTMLElement;
+		const status = canvas.getAllByRole('status')[0];
+		const next = canvas.getAllByRole('button', {
+			name: NEXT_STATE_LABEL,
+		})[0];
+		const reduced = globalThis.matchMedia(
+			'(prefers-reduced-motion: reduce)',
+		).matches;
+
+		await document.fonts.ready;
+		const height = boxOf(row).height;
+
+		await step('a row first drawn complete is simply there', async () => {
+			await expect(status).toHaveTextContent(COPY.uploaded);
+			await expect(animationsIn(row)).toHaveLength(0);
+		});
+
+		await userEvent.click(next);
+		await expect(canvas.getAllByRole('progressbar')[0]).toHaveAttribute(
+			VALUE_NOW,
+			'85',
+		);
+
+		await step('the bar is seen to reach the end', async () => {
+			await userEvent.click(next);
+
+			if (reduced) {
+				await expect(canvas.queryAllByRole('progressbar')).toHaveLength(
+					0,
+				);
+				await expect(status).toHaveTextContent(COPY.uploaded);
+			} else {
+				await expect(
+					canvas.getAllByRole('progressbar')[0],
+				).toHaveAttribute(VALUE_NOW, '100');
+				// Not announced until the outcome is drawn.
+				await expect(status).toBeEmptyDOMElement();
+			}
+			await expect(boxOf(row).height).toBe(height);
+		});
+
+		await step('then the outcome arrives in its place', async () => {
+			await waitFor(() =>
+				expect(status).toHaveTextContent(COPY.uploaded),
+			);
+			await expect(canvas.queryAllByRole('progressbar')).toHaveLength(0);
+			const arriving = animationsIn(row);
+			await expect(arriving.length).toBe(reduced ? 0 : 3);
+			await Promise.all(arriving.map(({ finished }) => finished));
+			await expect(boxOf(row).height).toBe(height);
+			// Announced once: the plain status text has given way to the
+			// region.
+			await expect(canvas.getAllByText(COPY.uploaded)).toHaveLength(1);
+		});
 	},
 };
