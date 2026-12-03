@@ -1,11 +1,15 @@
-import React, { type ReactNode } from 'react';
+import React, { type ReactNode, useState } from 'react';
 
 import type { TestIdProp } from '../../types';
 import { dataAttrs } from '../../utils/dataAttrs';
 import { useBox } from '../Box/useBox/useBox';
 
 import * as styles from './SideNav.css';
-import { SideNavContext, type SideNavType } from './SideNavContext';
+import {
+	SideNavContext,
+	SideNavSwitchedContext,
+	type SideNavType,
+} from './SideNavContext';
 
 export interface SideNavProps extends TestIdProp {
 	/**
@@ -67,6 +71,12 @@ export const SideNav = ({
 	className,
 	testId,
 }: SideNavProps) => {
+	// The layout first drawn shows its labels at once; after a switch they
+	// fade in.
+	const [firstType] = useState(type);
+	const [hasSwitched, setHasSwitched] = useState(false);
+	if (!hasSwitched && type !== firstType) setHasSwitched(true);
+
 	const { Component: Rail, componentProps: railProps } = useBox({
 		as: 'nav',
 		className: [styles.rail({ type }), className],
@@ -82,9 +92,11 @@ export const SideNav = ({
 
 	return (
 		<SideNavContext.Provider value={type}>
-			<Rail {...railProps}>
-				<List {...listProps}>{children}</List>
-			</Rail>
+			<SideNavSwitchedContext.Provider value={hasSwitched}>
+				<Rail {...railProps}>
+					<List {...listProps}>{children}</List>
+				</Rail>
+			</SideNavSwitchedContext.Provider>
 		</SideNavContext.Provider>
 	);
 };

@@ -48,7 +48,7 @@ exports[`<SideNav /> > should match snapshot 1`] = `
             </span>
           </span>
           <span
-            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p1_mobile__onxwjul2 sprinkles_lineHeight_p1_mobile__onxwjuj6 sprinkles_color_primary__onxwju8j sprinkles_fontWeight_semiBold__onxwjuea SideNav__kfxy7ek SideNav_labelBase__kfxy7ej SideNav_label_leading_true__kfxy7em"
+            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p1_mobile__onxwjul2 sprinkles_lineHeight_p1_mobile__onxwjuj6 sprinkles_color_primary__onxwju8j sprinkles_fontWeight_semiBold__onxwjuea SideNav__kfxy7el SideNav_labelBase__kfxy7ej SideNav_label_leading_true__kfxy7en"
           >
             Home
           </span>
@@ -63,7 +63,7 @@ exports[`<SideNav /> > should match snapshot 1`] = `
           type="button"
         >
           <span
-            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p1_mobile__onxwjul2 sprinkles_lineHeight_p1_mobile__onxwjuj6 sprinkles_color_primary__onxwju8j sprinkles_fontWeight_normal__onxwjue8 SideNav__kfxy7ek SideNav_labelBase__kfxy7ej SideNav_label_leading_false__kfxy7el"
+            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p1_mobile__onxwjul2 sprinkles_lineHeight_p1_mobile__onxwjuj6 sprinkles_color_primary__onxwju8j sprinkles_fontWeight_normal__onxwjue8 SideNav__kfxy7el SideNav_labelBase__kfxy7ej SideNav_label_leading_false__kfxy7em"
           >
             Sign out
           </span>
@@ -104,12 +104,12 @@ exports[`<SideNav /> > should match snapshot 1`] = `
             </span>
           </span>
           <span
-            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p1_mobile__onxwjul2 sprinkles_lineHeight_p1_mobile__onxwjuj6 sprinkles_color_primary__onxwju8j sprinkles_fontWeight_normal__onxwjue8 SideNav__kfxy7ek SideNav_labelBase__kfxy7ej SideNav_label_leading_true__kfxy7em"
+            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p1_mobile__onxwjul2 sprinkles_lineHeight_p1_mobile__onxwjuj6 sprinkles_color_primary__onxwju8j sprinkles_fontWeight_normal__onxwjue8 SideNav__kfxy7el SideNav_labelBase__kfxy7ej SideNav_label_leading_true__kfxy7en"
           >
             Settings
           </span>
           <span
-            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  sprinkles_display_block_mobile__onxwjuf6 SideNav_caret__kfxy7en SideNav_caret_open_true__kfxy7ep"
+            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  sprinkles_display_block_mobile__onxwjuf6 SideNav_caret__kfxy7eo SideNav_caret_open_true__kfxy7eq"
             data-od-component="icon"
           >
             <svg
@@ -127,11 +127,11 @@ exports[`<SideNav /> > should match snapshot 1`] = `
           </span>
         </button>
         <div
-          class="SideNav_panelClip__kfxy7eu SideNav_panelClip_open_true__kfxy7ew"
+          class="SideNav_panelClip__kfxy7ev SideNav_panelClip_open_true__kfxy7ex"
         >
           <ul
             aria-labelledby="_r_3_"
-            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_ul__18vhvliz elementReset_list__18vhvli7 SideNav_panel__kfxy7ex SideNav_panel_indented_true__kfxy7ez"
+            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_ul__18vhvliz elementReset_list__18vhvli7 SideNav_panel__kfxy7ey SideNav_panel_indented_true__kfxy7e10"
             id="_r_4_"
           >
             <li
@@ -146,7 +146,7 @@ exports[`<SideNav /> > should match snapshot 1`] = `
                 tabindex="-1"
               >
                 <span
-                  class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p2_mobile__onxwjul6 sprinkles_lineHeight_p2_mobile__onxwjuja sprinkles_color_tertiary__onxwju8m sprinkles_fontWeight_normal__onxwjue8 SideNav__kfxy7ek SideNav_labelBase__kfxy7ej SideNav_label_leading_false__kfxy7el"
+                  class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p2_mobile__onxwjul6 sprinkles_lineHeight_p2_mobile__onxwjuja sprinkles_color_tertiary__onxwju8m sprinkles_fontWeight_normal__onxwjue8 SideNav__kfxy7el SideNav_labelBase__kfxy7ej SideNav_label_leading_false__kfxy7em"
                 >
                   Profile
                 </span>
