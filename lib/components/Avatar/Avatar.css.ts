@@ -2,6 +2,7 @@ import { globalLayer, style, styleVariants } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
+import { MOTION_OK } from '../../styles/motion.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
@@ -226,7 +227,11 @@ export const icon = recipe({
 });
 
 /**
- * The image covers the frame, over the fallback, and paints as it arrives.
+ * The image covers the frame, over the fallback. It is clear until it has
+ * loaded, so the fallback is never half covered, then fades in over it. An
+ * image the browser already holds is loaded before the avatar is first
+ * painted, and is simply there. Opacity only, so the frame never moves; none
+ * at all for a reader who has asked for less motion.
  */
 export const image = recipe({
 	base: {
@@ -237,7 +242,13 @@ export const image = recipe({
 				inlineSize: '100%',
 				inset: 0,
 				objectFit: 'cover',
+				opacity: 0,
 				position: 'absolute',
+				'@media': {
+					[MOTION_OK]: {
+						transition: `opacity ${vars.animation.duration.medium} ${vars.animation.easing.decelerate}`,
+					},
+				},
 			},
 		},
 	},
@@ -253,6 +264,7 @@ export const image = recipe({
 				'@layer': {
 					[cssLayerComponent]: {
 						backgroundColor: vars.color.background.default,
+						opacity: 1,
 					},
 				},
 			},

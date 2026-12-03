@@ -206,13 +206,22 @@ const square = (side: number) => ({ width: side, height: side });
 const corner = (avatar: HTMLElement) =>
 	Number.parseFloat(getComputedStyle(frameOf(avatar)).borderStartStartRadius);
 
-/** Waits until no image in the story is still loading. */
-const imagesSettled = (canvasElement: HTMLElement) =>
-	waitFor(() =>
+/**
+ * Waits until no image in the story is still loading, and any that loaded
+ * late has finished fading in.
+ */
+const imagesSettled = async (canvasElement: HTMLElement) => {
+	await waitFor(() =>
 		expect(
 			canvasElement.querySelectorAll(`[${IMAGE_STATE}="loading"]`),
 		).toHaveLength(0),
 	);
+	await Promise.all(
+		canvasElement
+			.getAnimations({ subtree: true })
+			.map(({ finished }) => finished),
+	);
+};
 
 /** Waits until every image in the story has loaded. */
 const imagesLoaded = async (canvasElement: HTMLElement) => {
@@ -1365,6 +1374,114 @@ export const ZeroLayoutShift: StoryObj<ZeroLayoutShiftArgs> = {
 
 			await expect(states()).toEqual(every(null));
 			await expect(boxes()).toEqual(atRest);
+		});
+	},
+};
+
+/** The opacity transitions running on an element. */
+const fadesOn = (element: Element) =>
+	element
+		.getAnimations()
+		.filter(
+			(animation) =>
+				animation instanceof CSSTransition &&
+				animation.transitionProperty === 'opacity',
+		);
+
+/**
+ * An image that arrives after the avatar is drawn fades in over the fallback;
+ * one the browser already holds is simply there. The frame does not move.
+ * Under reduced motion neither fades.
+ */
+export const ImageFadeInteractionTest: StoryObj<{ late: string }> = {
+	name: 'Interaction Test: image fade',
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disableSnapshot: true } },
+	args: { late: 'Late image' },
+	render: function Render({ late }) {
+		const [shown, setShown] = useState(0);
+		// An image no other render has drawn, so the browser has not got it.
+		const [src] = useState(() =>
+			UNSEEN_PORTRAIT.replace(
+				encodeURIComponent('</svg>'),
+				encodeURIComponent(`<desc>${Math.random()}</desc></svg>`),
+			),
+		);
+		return (
+			<FlexInline gap="4">
+				{shown > 0 ? (
+					<Avatar label={late} src={src} type="profilePic" />
+				) : null}
+				{shown > 1 ? (
+					<Avatar label="Cached image" src={src} type="profilePic" />
+				) : null}
+				{/* Last, so nothing it does can move the avatars. */}
+				<Button size="small" onClick={() => setShown(shown + 1)}>
+					Show image
+				</Button>
+			</FlexInline>
+		);
+	},
+	play: async ({ args, canvas, canvasElement, step }) => {
+		const reduced = globalThis.matchMedia(
+			'(prefers-reduced-motion: reduce)',
+		).matches;
+		const show = canvas.getAllByRole('button', { name: 'Show image' })[0];
+		const targetOf = (fade: Animation) =>
+			(fade.effect as KeyframeEffect | null)?.target;
+		// Listening before the avatar mounts catches a fade however soon the
+		// image arrives.
+		const fades: Animation[] = [];
+		const onRun = (event: TransitionEvent) => {
+			if (event.propertyName !== 'opacity') return;
+			fades.push(
+				...fadesOn(event.target as Element).filter(
+					(fade) => !fades.includes(fade),
+				),
+			);
+		};
+		canvasElement.addEventListener('transitionrun', onRun);
+
+		await step('a late image fades in over the fallback', async () => {
+			show.click();
+			const [late] = await canvas.findAllByRole('img', {
+				name: args.late,
+			});
+			const frame = frameOf(late);
+			const before = frame.getBoundingClientRect().toJSON();
+			await waitFor(() =>
+				expect(late).toHaveAttribute(IMAGE_STATE, 'loaded'),
+			);
+			const image = late.querySelector('img')!;
+			await Promise.all(fadesOn(image).map(({ finished }) => finished));
+			await expect(
+				fades.filter((fade) => targetOf(fade) === image),
+			).toHaveLength(reduced ? 0 : 1);
+			// It starts clear, so it never covers part of the fallback.
+			for (const fade of fades)
+				await expect(
+					(fade.effect as KeyframeEffect).getKeyframes()[0].opacity,
+				).toBe('0');
+			await expect(getComputedStyle(image).opacity).toBe('1');
+			await expect(frame.getBoundingClientRect().toJSON()).toEqual(
+				before,
+			);
+		});
+
+		await step('an image the browser holds is simply there', async () => {
+			fades.length = 0;
+			show.click();
+			const [cached] = await canvas.findAllByRole('img', {
+				name: 'Cached image',
+			});
+			await expect(cached).toHaveAttribute(IMAGE_STATE, 'loaded');
+			const image = cached.querySelector('img')!;
+			await expect(fadesOn(image)).toHaveLength(0);
+			await expect(
+				fades.filter((fade) => targetOf(fade) === image),
+			).toHaveLength(0);
+			await expect(getComputedStyle(image).opacity).toBe('1');
+			canvasElement.removeEventListener('transitionrun', onRun);
 		});
 	},
 };
