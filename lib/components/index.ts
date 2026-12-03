@@ -37,7 +37,7 @@ export {
 } from './Breadcrumbs';
 export { BulletList, Bullet } from './BulletList';
 export { BulletText } from './BulletText';
-export { Button } from './Button';
+export { Button, type ButtonAppearance } from './Button';
 export { Calendar, type CalendarProps } from './Calendar';
 export { CheckBox } from './CheckBox';
 export { ColourInput } from './ColourInput';
