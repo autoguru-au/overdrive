@@ -343,6 +343,18 @@ export const Copied: Story = {
 };
 
 /**
+ * Loads every declared font face. A tooltip is placed once, when it opens, so
+ * a face that first loads after that leaves it off centre.
+ */
+const loadFonts = () => {
+	const faces: FontFace[] = [];
+	// The repo's DOM types have no iterable FontFaceSet.
+	document.fonts.forEach((face) => faces.push(face));
+	// Settled, so a face that fails to load can't stop the story.
+	return Promise.allSettled(faces.map((face) => face.load()));
+};
+
+/**
  * Keyboard focus on the `icon` variant: the focus ring, and the tooltip that
  * shows the button's name to someone who cannot hover.
  */
@@ -351,6 +363,8 @@ export const Focused: Story = {
 	play: async ({ args, canvasElement }) => {
 		const button = within(canvasElement).getAllByRole('button')[0];
 
+		// Load every face first, so the tooltip is placed with its final font.
+		await loadFonts();
 		await userEvent.tab();
 		await expect(button).toHaveFocus();
 
@@ -384,6 +398,8 @@ export const TruncatedLabel: Story = {
 	play: async ({ args, canvasElement }) => {
 		const button = within(canvasElement).getAllByRole('button')[0];
 
+		// Load every face first, so the tooltip is placed with its final font.
+		await loadFonts();
 		await userEvent.tab();
 		await expect(button).toHaveFocus();
 
