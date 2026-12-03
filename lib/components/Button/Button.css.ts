@@ -1,4 +1,4 @@
-import { globalLayer, style } from '@vanilla-extract/css';
+import { globalLayer, globalStyle, style } from '@vanilla-extract/css';
 import { recipe, RecipeVariants } from '@vanilla-extract/recipes';
 
 import { focusOutlineStyle } from '../../styles/focusOutline.css';
@@ -10,9 +10,123 @@ globalLayer(LAYER_ORDER);
 
 const intentColors = vars.colours.intent;
 const smallHeight = '36px';
+const xsmallHeight = '28px';
 
 const selectorFocusHoverActive =
 	'&:focus-visible, &:not(:disabled):hover, &:not(:disabled):active';
+
+/*
+ * Under `appearance`, hover and pressed are separate states. `data-hover` and
+ * `data-pressed` match the shared `selectors` convention, so a story can hold
+ * a state open for a snapshot.
+ */
+const selectorHover =
+	'&:focus-visible, &:not(:disabled):hover, &[data-hover]:not(:disabled)';
+const selectorPressed =
+	'&:active:not(:disabled, [data-loading]), &[data-pressed]:not(:disabled, [data-loading])';
+
+interface AppearanceColours {
+	resting: string;
+	hover: string;
+	pressed: string;
+	text: string;
+	border?: string;
+	shadow?: string;
+}
+
+/**
+ * The `intent` variant sets `backgroundColor` and `color` at equal specificity,
+ * so every state here restates them rather than relying on source order.
+ */
+const appearanceStyle = ({
+	resting,
+	hover,
+	pressed,
+	text,
+	border,
+	shadow,
+}: AppearanceColours) => {
+	const edge = border ? { borderColor: border } : {};
+	return {
+		'@layer': {
+			[cssLayerComponent]: {
+				backgroundColor: resting,
+				border: border ? `1px solid ${border}` : 'none',
+				color: text,
+				...(shadow ? { boxShadow: shadow } : {}),
+				selectors: {
+					[selectorHover]: {
+						backgroundColor: hover,
+						color: text,
+						...edge,
+					},
+					[selectorPressed]: {
+						backgroundColor: pressed,
+						color: text,
+						...edge,
+					},
+				},
+			},
+		},
+	};
+};
+
+const sizedAppearance = (
+	size: { fontSize: string; lineHeight: string },
+	rest?: Record<string, string>,
+) => ({
+	'@layer': {
+		[cssLayerComponent]: {
+			fontSize: size.fontSize,
+			lineHeight: size.lineHeight,
+			...rest,
+		},
+	},
+});
+
+/**
+ * The default `size: 'medium'`, which keeps its 48px height so it lines up
+ * with inputs; the other two sizes compound over this.
+ */
+const ds2026Sizing = {
+	'@layer': {
+		[cssLayerComponent]: {
+			fontSize: vars.typography.size.p1.fontSize,
+			lineHeight: vars.typography.size.p1.lineHeight,
+			borderRadius: vars.border.radius.small,
+			fontWeight: vars.typography.fontWeight.semiBold,
+			'@media': {
+				// state colours swap rather than fade, and a press doesn't shrink
+				'(prefers-reduced-motion: reduce)': {
+					transitionDuration: '0s',
+					selectors: {
+						'&:active:not(:disabled, [data-loading])': {
+							transform: 'none',
+						},
+					},
+				},
+			},
+		},
+	},
+};
+
+const ds2026Small = sizedAppearance(vars.typography.size.p2, {
+	height: smallHeight,
+});
+
+const ds2026Xsmall = sizedAppearance(vars.typography.size.p2, {
+	borderRadius: vars.border.radius.xsmall,
+	height: xsmallHeight,
+	// keeps an icon-only button square
+	minWidth: xsmallHeight,
+});
+
+/** Compounded after the sized rules, so `rounded` still wins. */
+const ds2026Pill = {
+	'@layer': {
+		[cssLayerComponent]: { borderRadius: vars.border.radius.pill },
+	},
+};
 
 export const hiddenContent = style({ visibility: 'hidden' });
 export const spinnerWrapper = sprinkles({
@@ -233,6 +347,16 @@ export const button = recipe({
 		outlined: {
 			true: {},
 		},
+		/**
+		 * Opts a call site into the 2026 design. Colour lives in the
+		 * `intent × appearance` compounds; the shared sizing is here, keyed on
+		 * the default `size: 'medium'`, with the other two sizes compounded.
+		 */
+		appearance: {
+			solid: ds2026Sizing,
+			outlined: ds2026Sizing,
+			ghost: ds2026Sizing,
+		},
 	},
 	compoundVariants: [
 		// Size and shape compound variants
@@ -442,12 +566,123 @@ export const button = recipe({
 				},
 			},
 		},
+		// DS-2026 `appearance`, appended. Order within this block matters:
+		// colour, then the sized overrides, then `rounded` last.
+		{
+			variants: { intent: 'primary', appearance: 'solid' },
+			style: appearanceStyle({
+				resting: vars.color.button.primary.solid.default,
+				hover: vars.color.button.primary.solid.hover,
+				pressed: vars.color.button.primary.solid.pressed,
+				border: vars.color.button.primary.solid.border,
+				text: vars.color.button.primary.solid.text,
+				shadow: vars.elevation.z1,
+			}),
+		},
+		{
+			variants: { intent: 'primary', appearance: 'outlined' },
+			style: appearanceStyle({
+				resting: 'transparent',
+				hover: vars.color.button.primary.outlined.hover,
+				pressed: vars.color.button.primary.outlined.pressed,
+				border: vars.color.button.primary.outlined.border,
+				text: vars.color.button.primary.outlined.text,
+			}),
+		},
+		{
+			variants: { intent: 'danger', appearance: 'solid' },
+			style: appearanceStyle({
+				resting: vars.color.button.critical.solid.default,
+				hover: vars.color.button.critical.solid.hover,
+				pressed: vars.color.button.critical.solid.pressed,
+				border: vars.color.button.critical.solid.border,
+				text: vars.color.button.critical.solid.text,
+				shadow: vars.elevation.z1,
+			}),
+		},
+		{
+			variants: { intent: 'danger', appearance: 'outlined' },
+			style: appearanceStyle({
+				resting: 'transparent',
+				hover: vars.color.button.critical.outlined.hover,
+				pressed: vars.color.button.critical.outlined.pressed,
+				border: vars.color.button.critical.outlined.border,
+				text: vars.color.button.critical.outlined.text,
+			}),
+		},
+		{
+			variants: { intent: 'secondary', appearance: 'outlined' },
+			style: appearanceStyle({
+				resting: 'transparent',
+				hover: vars.color.button.secondary.hover,
+				pressed: vars.color.button.secondary.pressed,
+				border: vars.color.button.secondary.border,
+				text: vars.color.button.secondary.text,
+			}),
+		},
+		{
+			variants: { intent: 'secondary', appearance: 'ghost' },
+			style: appearanceStyle({
+				resting: 'transparent',
+				hover: vars.color.button.secondary.hover,
+				pressed: vars.color.button.secondary.pressed,
+				text: vars.color.button.secondary.text,
+			}),
+		},
+		{
+			variants: { size: 'xsmall', appearance: 'solid' },
+			style: ds2026Xsmall,
+		},
+		{
+			variants: { size: 'xsmall', appearance: 'outlined' },
+			style: ds2026Xsmall,
+		},
+		{
+			variants: { size: 'xsmall', appearance: 'ghost' },
+			style: ds2026Xsmall,
+		},
+		{
+			variants: { size: 'small', appearance: 'solid' },
+			style: ds2026Small,
+		},
+		{
+			variants: { size: 'small', appearance: 'outlined' },
+			style: ds2026Small,
+		},
+		{
+			variants: { size: 'small', appearance: 'ghost' },
+			style: ds2026Small,
+		},
+		{
+			variants: { rounded: true, appearance: 'solid' },
+			style: ds2026Pill,
+		},
+		{
+			variants: { rounded: true, appearance: 'outlined' },
+			style: ds2026Pill,
+		},
+		{
+			variants: { rounded: true, appearance: 'ghost' },
+			style: ds2026Pill,
+		},
 	],
 	defaultVariants: {
 		size: 'medium',
 		shape: 'default',
 		intent: 'primary',
 		minimal: false,
+	},
+});
+
+/**
+ * Under `appearance` the spinner takes the label colour, so it reads on any
+ * fill a tenant brand produces. Set on the arc itself, so it beats the colour
+ * `ProgressSpinner` sets on its wrapper and the arc would otherwise inherit.
+ */
+export const labelSpinner = style({});
+globalStyle(`${labelSpinner} circle`, {
+	'@layer': {
+		[cssLayerComponent]: { stroke: 'currentColor' },
 	},
 });
 
@@ -461,6 +696,7 @@ export type ButtonIsLoading = ButtonRecipeProps['isLoading'];
 export type ButtonMinimal = ButtonRecipeProps['minimal'];
 export type ButtonOutlined = ButtonRecipeProps['outlined'];
 export type ButtonRounded = ButtonRecipeProps['rounded'];
+export type ButtonAppearance = ButtonRecipeProps['appearance'];
 
 export interface StyledButtonProps {
 	/**
@@ -477,15 +713,33 @@ export interface StyledButtonProps {
 	rounded?: ButtonRounded;
 	/**
 	 * Present a borderless minimal appearance
+	 *
+	 * @deprecated Use `appearance="ghost"` with `variant="secondary"`. Still
+	 * works; it is removed at the DS-2026 major.
 	 */
 	minimal?: ButtonMinimal;
 	/**
 	 * Transparent fill with a brand-coloured border and label.
 	 *
 	 * Currently applies to `variant="primary"` only, and ignored when `minimal`
-	 * is set — the two are opposites.
+	 * or `appearance` is set.
+	 *
+	 * @deprecated Use `appearance="outlined"`. Still works; it is removed at
+	 * the DS-2026 major.
 	 */
 	outlined?: ButtonOutlined;
+	/**
+	 * Opts into the 2026 design, drawn from the `color.button.*` tokens at the
+	 * 2026 type, weight and radius. Medium stays 48px so it lines up with
+	 * inputs; small is 36px and xsmall 28px.
+	 *
+	 * Applies to `variant` `primary`, `secondary` and `danger`, the three the
+	 * 2026 design covers. `solid` and `outlined` suit `primary` and
+	 * `danger`; `outlined` and `ghost` suit `secondary`. Any other
+	 * combination is ignored, and so is `appearance` when `minimal` is set.
+	 * Leave it unset and the button renders exactly as it always has.
+	 */
+	appearance?: ButtonAppearance;
 	isFullWidth?: ButtonIsFullWidth;
 	isLoading?: ButtonIsLoading;
 }
