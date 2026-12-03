@@ -607,7 +607,7 @@ export const ImageStates: Story = {
 					const image = avatar.querySelector('img')!;
 
 					await expect(avatar).toHaveAttribute(IMAGE_STATE, 'loaded');
-					await expect(frame.children).toHaveLength(1);
+					await waitFor(() => expect(frame.children).toHaveLength(1));
 					await expect(image).toBeVisible();
 					await expect(boxOf(image)).toEqual(innerBoxOf(frame));
 					await expect(getComputedStyle(image).objectFit).toBe(
@@ -1416,13 +1416,17 @@ export const ImageFadeInteractionTest: StoryObj<{ late: string }> = {
 					<Avatar label="Cached image" src={src} type="profilePic" />
 				) : null}
 				{/* Last, so nothing it does can move the avatars. */}
-				<Button size="small" onClick={() => setShown(shown + 1)}>
+				<Button
+					size="small"
+					withDoubleClicks
+					onClick={() => setShown(shown + 1)}
+				>
 					Show image
 				</Button>
 			</FlexInline>
 		);
 	},
-	play: async ({ args, canvas, canvasElement, step }) => {
+	play: async ({ args, canvas, canvasElement, step, userEvent }) => {
 		const reduced = globalThis.matchMedia(
 			'(prefers-reduced-motion: reduce)',
 		).matches;
@@ -1432,18 +1436,30 @@ export const ImageFadeInteractionTest: StoryObj<{ late: string }> = {
 		// Listening before the avatar mounts catches a fade however soon the
 		// image arrives.
 		const fades: Animation[] = [];
+		// Every frame of an image's fade, from the one it begins on, and
+		// those on which the fallback was not under the image.
+		const frames = { sampled: 0, empty: 0 };
+		const sampleUnder = (image: HTMLImageElement, fade: Animation) => {
+			if (fade.playState !== 'running') return;
+			frames.sampled += 1;
+			if (image.parentElement?.querySelector('svg') == null)
+				frames.empty += 1;
+			requestAnimationFrame(() => sampleUnder(image, fade));
+		};
 		const onRun = (event: TransitionEvent) => {
 			if (event.propertyName !== 'opacity') return;
-			fades.push(
-				...fadesOn(event.target as Element).filter(
-					(fade) => !fades.includes(fade),
-				),
+			const target = event.target as Element;
+			const started = fadesOn(target).filter(
+				(fade) => !fades.includes(fade),
 			);
+			if (target instanceof HTMLImageElement)
+				for (const fade of started) sampleUnder(target, fade);
+			fades.push(...started);
 		};
 		canvasElement.addEventListener('transitionrun', onRun);
 
 		await step('a late image fades in over the fallback', async () => {
-			show.click();
+			await userEvent.click(show);
 			const [late] = await canvas.findAllByRole('img', {
 				name: args.late,
 			});
@@ -1453,7 +1469,13 @@ export const ImageFadeInteractionTest: StoryObj<{ late: string }> = {
 				expect(late).toHaveAttribute(IMAGE_STATE, 'loaded'),
 			);
 			const image = late.querySelector('img')!;
+			// The fallback stays under the image for every frame of its
+			// fade, so the frame is never empty, and goes once the image
+			// covers it.
 			await Promise.all(fadesOn(image).map(({ finished }) => finished));
+			await expect(frames.sampled > 0).toBe(!reduced);
+			await expect(frames.empty).toBe(0);
+			await waitFor(() => expect(frame.querySelector('svg')).toBeNull());
 			await expect(
 				fades.filter((fade) => targetOf(fade) === image),
 			).toHaveLength(reduced ? 0 : 1);
@@ -1470,7 +1492,7 @@ export const ImageFadeInteractionTest: StoryObj<{ late: string }> = {
 
 		await step('an image the browser holds is simply there', async () => {
 			fades.length = 0;
-			show.click();
+			await userEvent.click(show);
 			const [cached] = await canvas.findAllByRole('img', {
 				name: 'Cached image',
 			});

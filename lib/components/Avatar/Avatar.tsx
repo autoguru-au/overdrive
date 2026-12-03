@@ -1,6 +1,6 @@
 import { UserIcon, type IconType } from '@autoguru/icons';
 import { warning } from '@autoguru/utilities';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, type RefObject } from 'react';
 
 import type { TestIdProp } from '../../types';
 import { isomorphicLayoutEffect } from '../../utils';
@@ -147,6 +147,55 @@ const useImageStatus = (src: string | undefined) => {
 };
 
 /**
+ * Whether the loaded image at `src` has finished fading in and so covers the
+ * fallback. Until it has, the fallback stays under it, so the frame is never
+ * empty while the image fades in. An image that does not fade, because the
+ * browser already held it or the reader asked for less motion, covers it at
+ * once.
+ */
+const useImageCovers = (
+	imageRef: RefObject<HTMLImageElement | null>,
+	src: string | undefined,
+	loaded: boolean,
+) => {
+	const [coveredSrc, setCoveredSrc] = useState<string>();
+	const covers = loaded && coveredSrc === src;
+
+	// Covering belongs to one load. An image that loads again, even from the
+	// same URL, fades in again over the fallback.
+	if (!loaded && coveredSrc !== undefined) setCoveredSrc(undefined);
+
+	useEffect(() => {
+		if (!loaded || covers) return;
+		// A fade from an earlier load can end after this one starts.
+		let stale = false;
+		const cover = () => {
+			if (!stale) setCoveredSrc(src);
+		};
+		const image = imageRef.current;
+		const fade =
+			typeof image?.getAnimations === 'function'
+				? image
+						.getAnimations()
+						.find(
+							(animation) =>
+								animation instanceof CSSTransition &&
+								animation.transitionProperty === 'opacity',
+						)
+				: undefined;
+
+		if (fade) fade.finished.then(cover).catch(cover);
+		else cover();
+
+		return () => {
+			stale = true;
+		};
+	}, [imageRef, src, loaded, covers]);
+
+	return covers;
+};
+
+/**
  * The initials are about two fifths of the frame: 10, 18 and 24 pixels. Two
  * of the widest letters, or two full-width characters, then fit whole inside
  * every frame.
@@ -209,7 +258,12 @@ export const Avatar = ({
 	const { imageRef, status, onLoad, onError } = useImageStatus(imageSrc);
 
 	const showImage = Boolean(imageSrc) && status !== 'error';
-	const showFallback = !showImage || status !== 'loaded';
+	const imageCovers = useImageCovers(
+		imageRef,
+		imageSrc,
+		showImage && status === 'loaded',
+	);
+	const showFallback = !showImage || !imageCovers;
 	const monogram = type === 'icon' ? '' : monogramOf(initials);
 	const showInitials = monogram !== '';
 	const name = label?.trim();
