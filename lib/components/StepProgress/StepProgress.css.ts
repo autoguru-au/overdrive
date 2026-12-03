@@ -93,6 +93,12 @@ export const circle = recipe({
 				display: 'inline-flex',
 				flexShrink: 0,
 				justifyContent: 'center',
+				// The step that becomes current takes its fill and ink over
+				// the same time as the tick arrives, so the eye follows the
+				// flow moving on. Paint only, so nothing moves.
+				transitionDuration: vars.animation.duration.medium,
+				transitionProperty: 'background-color, border-color, color',
+				transitionTimingFunction: vars.animation.easing.decelerate,
 			},
 		},
 	},
