@@ -10,6 +10,7 @@ import {
 	getRGBValues,
 	passesAccessibilityContrast,
 } from '../../themes/helpers';
+import { tokens as neutralTokens } from '../../themes/neutral/tokens';
 
 import {
 	makeColorOverrideStyles,
@@ -40,6 +41,11 @@ const legibleOn = (colour: string, surface: string) =>
 	});
 
 const hue = (colour: string) => colord(colour).toHsl().h;
+
+const solid = (result: Record<string, string>, leaf: string) =>
+	result[`--od-color-button-primary-solid-${leaf}`];
+
+const lightness = (colour: string) => colord(colour).toHsl().l;
 
 describe('useColorOverrides', () => {
 	beforeEach(() => {
@@ -210,6 +216,90 @@ describe('useColorOverrides', () => {
 
 			expect(luminance(hover)).toBeGreaterThan(luminance(pressed));
 			expect(luminance(pressed)).toBeGreaterThan(luminance(BRAND));
+		});
+	});
+
+	describe('solid primary button', () => {
+		it('writes nothing to the solid leaves without a brand', () => {
+			const result = vars({ linkColor: BRAND });
+			for (const leaf of [
+				'default',
+				'hover',
+				'pressed',
+				'border',
+				'text',
+			])
+				expect(solid(result, leaf)).toBeUndefined();
+		});
+
+		it("steps AutoGuru's own resting green the way base's ramp does", () => {
+			const ramp = baseTokens.color.button.primary.solid;
+			const result = vars({ primaryBackground: ramp.default });
+
+			expect(solid(result, 'default')).toBe(ramp.default);
+			for (const leaf of ['hover', 'pressed', 'border'] as const) {
+				// Lightness and hue match base within rounding. Base also
+				// saturates its pressed green; the derivation keeps the
+				// brand's own saturation, so the hex is not compared.
+				expect(
+					Math.abs(
+						lightness(solid(result, leaf)) - lightness(ramp[leaf]),
+					),
+				).toBeLessThan(1);
+				expect(
+					Math.abs(hue(solid(result, leaf)) - hue(ramp[leaf])),
+				).toBeLessThan(4);
+			}
+		});
+
+		// Parity: on every shipped theme a tenant brand reaches the solid
+		// leaves exactly as it reaches the legacy primary intent today.
+		const themes = {
+			base: baseTokens,
+			flat_red: flatRedTokens,
+			neutral: neutralTokens,
+		};
+		const brands = { purple: BRAND, yellow: BRIGHT };
+
+		describe.each(Object.entries(themes))('on %s', (_, tokens) => {
+			it.each(Object.entries(brands))(
+				'keeps the %s brand the legacy solid path shows',
+				(_name, brand) => {
+					const result = vars({ primaryBackground: brand }, tokens);
+
+					expect(solid(result, 'default')).toBe(brand);
+					expect(solid(result, 'default')).toBe(
+						result[
+							'--od-colours-intent-primary-background-standard'
+						],
+					);
+					expect(solid(result, 'text')).toBe(
+						result['--od-colours-intent-primary-foreground'],
+					);
+
+					// The states deepen from the brand, not from base green:
+					// same hue, pressed further from the fill than hover.
+					for (const leaf of ['hover', 'pressed', 'border']) {
+						expect(
+							Math.abs(hue(solid(result, leaf)) - hue(brand)),
+						).toBeLessThan(2);
+						expect(luminance(solid(result, leaf))).toBeLessThan(
+							luminance(brand),
+						);
+					}
+					expect(luminance(solid(result, 'pressed'))).toBeLessThan(
+						luminance(solid(result, 'hover')),
+					);
+				},
+			);
+		});
+
+		it('keeps an explicit primaryForeground as the label, as the legacy path does', () => {
+			const result = vars({
+				primaryBackground: BRIGHT,
+				primaryForeground: '#123456',
+			});
+			expect(solid(result, 'text')).toBe('#123456');
 		});
 	});
 
