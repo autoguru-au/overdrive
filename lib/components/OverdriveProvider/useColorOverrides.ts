@@ -238,6 +238,38 @@ const linkStateStep = {
 	),
 } as const;
 
+/**
+ * How far a branded solid primary button's hover, pressed and border travel
+ * from its resting fill, as a lightness distance.
+ *
+ * Measured off base's own `color.button.primary.solid` ramp, the same way
+ * `linkStateStep` is measured off its link ramp, so a tenant brand steps
+ * exactly as far as base does and follows the ramp if it is retuned.
+ *
+ * Lightness only: base's ramp also saturates as it darkens, but a branded
+ * ramp keeps the tenant's own hue and saturation.
+ */
+const solidStateStep = {
+	hover: Math.abs(
+		lightnessDelta(
+			baseTokens.color.button.primary.solid.default,
+			baseTokens.color.button.primary.solid.hover,
+		),
+	),
+	pressed: Math.abs(
+		lightnessDelta(
+			baseTokens.color.button.primary.solid.default,
+			baseTokens.color.button.primary.solid.pressed,
+		),
+	),
+	border: Math.abs(
+		lightnessDelta(
+			baseTokens.color.button.primary.solid.default,
+			baseTokens.color.button.primary.solid.border,
+		),
+	),
+} as const;
+
 const shade = (
 	colour: string,
 	towards: 'darker' | 'lighter',
@@ -376,6 +408,9 @@ const resolveColorOverrideStyles = (
 	let buttonForeground: string | null = null;
 	let outlinedHover: string | null = null;
 	let outlinedPressed: string | null = null;
+	let solidHover: string | null = null;
+	let solidPressed: string | null = null;
+	let solidBorder: string | null = null;
 
 	if (primaryBackground) {
 		// Opposite directions: in a light theme mild is the paler wash and
@@ -421,6 +456,19 @@ const resolveColorOverrideStyles = (
 			direction: 'forward',
 			intensity: 0.42,
 		});
+
+		// The solid fill is the brand verbatim, like the legacy path; its
+		// states deepen from it by base's own steps.
+		const solidState = (intensity: number) =>
+			shadedColour({
+				colour: primaryBackground,
+				isDarkTheme,
+				direction: 'backward',
+				intensity,
+			});
+		solidHover = solidState(solidStateStep.hover);
+		solidPressed = solidState(solidStateStep.pressed);
+		solidBorder = solidState(solidStateStep.border);
 
 		brandSubtle = shadedColour({
 			colour: primaryBackground,
@@ -549,6 +597,22 @@ const resolveColorOverrideStyles = (
 			},
 			button: {
 				primary: {
+					solid: {
+						// Verbatim, as the legacy solid path takes it, so
+						// moving Button onto these leaves keeps the brand.
+						//@ts-expect-error no undefined
+						default: primaryBackground ?? undefined,
+						//@ts-expect-error no undefined
+						hover: solidHover ?? undefined,
+						//@ts-expect-error no undefined
+						pressed: solidPressed ?? undefined,
+						//@ts-expect-error no undefined
+						border: solidBorder ?? undefined,
+						// The legacy label colour: the theme's own dark
+						// text is illegible on a dark brand.
+						//@ts-expect-error no undefined
+						text: buttonForeground ?? undefined,
+					},
 					outlined: {
 						// Verbatim — tenants expect their own brand.
 						//@ts-expect-error no undefined
