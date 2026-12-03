@@ -177,7 +177,7 @@
 		"@babel/preset-typescript": "7.29.7",
 		"@babel/runtime-corejs3": "7.29.15",
 		"@changesets/cli": "3.0.2",
-		"@chromatic-com/storybook": "4.1.1",
+		"@chromatic-com/storybook": "4.1.4",
 		"@internationalized/date": "3.12.4",
 		"@octokit/rest": "22.0.1",
 		"@popperjs/core": "2.11.8",
