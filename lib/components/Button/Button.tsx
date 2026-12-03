@@ -275,13 +275,19 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 				>;
 				// if it is an icon button, allow custom icon size from the element
 				// otherwise, standardise the size
-				const iconSize = iconProps?.props?.size ?? calcIconSize(size);
+				// under `appearance` an xsmall button is 28px, so it takes the
+				// small icon rather than the established medium one
+				const iconSize =
+					iconProps?.props?.size ??
+					calcIconSize(
+						appliedAppearance && size === 'xsmall' ? 'small' : size,
+					);
 				return cloneElement(children as React.ReactElement<IconProps>, {
 					size: iconSize,
 				});
 			}
 			return children;
-		}, [isSingleIconChild, children, size]);
+		}, [isSingleIconChild, children, size, appliedAppearance]);
 
 		useEffect(() => {
 			if (functionallyDisabled) {

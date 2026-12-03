@@ -88,10 +88,27 @@ const sizedAppearance = (
  * The default `size: 'medium'`, which keeps its 48px height so it lines up
  * with inputs; the other two sizes compound over this.
  */
-const ds2026Sizing = sizedAppearance(vars.typography.size.p1, {
-	borderRadius: vars.border.radius.small,
-	fontWeight: vars.typography.fontWeight.semiBold,
-});
+const ds2026Sizing = {
+	'@layer': {
+		[cssLayerComponent]: {
+			fontSize: vars.typography.size.p1.fontSize,
+			lineHeight: vars.typography.size.p1.lineHeight,
+			borderRadius: vars.border.radius.small,
+			fontWeight: vars.typography.fontWeight.semiBold,
+			'@media': {
+				// state colours swap rather than fade, and a press doesn't shrink
+				'(prefers-reduced-motion: reduce)': {
+					transitionDuration: '0s',
+					selectors: {
+						'&:active:not(:disabled, [data-loading])': {
+							transform: 'none',
+						},
+					},
+				},
+			},
+		},
+	},
+};
 
 const ds2026Small = sizedAppearance(vars.typography.size.p2, {
 	height: smallHeight,
