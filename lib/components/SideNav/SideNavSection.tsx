@@ -101,7 +101,6 @@ export const SideNavSection = ({
 		}),
 		id: panelId,
 		'aria-labelledby': headerId,
-		hidden: !isOpen,
 	});
 
 	return (
@@ -145,13 +144,20 @@ export const SideNavSection = ({
 					)}
 				</span>
 			)}
-			<Panel {...panelProps}>
-				<SideNavShownContext.Provider value={isShown && isOpen}>
-					<SideNavNestedContext.Provider value={collapsible}>
-						{children}
-					</SideNavNestedContext.Provider>
-				</SideNavShownContext.Provider>
-			</Panel>
+			{/*
+			 * A closed section is inert at once, so its rows leave the Tab
+			 * order and the accessibility tree the moment it closes, while
+			 * the clip still slides shut.
+			 */}
+			<div className={styles.panelClip({ open: isOpen })} inert={!isOpen}>
+				<Panel {...panelProps}>
+					<SideNavShownContext.Provider value={isShown && isOpen}>
+						<SideNavNestedContext.Provider value={collapsible}>
+							{children}
+						</SideNavNestedContext.Provider>
+					</SideNavShownContext.Provider>
+				</Panel>
+			</div>
 		</Section>
 	);
 };

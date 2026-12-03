@@ -28,7 +28,9 @@ const PROFILE = 'Profile';
 const PROFILE_HREF = '/profile';
 
 const header = () => screen.getByRole('button', { name: SETTINGS });
-const panel = () => header().nextElementSibling as HTMLElement;
+/** The list a section discloses, inside the clip that opens and closes it. */
+const panel = () =>
+	header().nextElementSibling!.firstElementChild as HTMLElement;
 
 /** Runs every pending timer, as if the pointer's grace period had passed. */
 const elapse = () =>
@@ -91,16 +93,16 @@ describe('<SideNav />', () => {
 			renderSection({ onOpenChange });
 
 			expect(header()).toHaveAttribute(EXPANDED, 'true');
-			expect(panel()).not.toHaveAttribute('hidden');
+			expect(panel().parentElement).not.toHaveAttribute('inert');
 
 			fireEvent.click(header());
 			expect(header()).toHaveAttribute(EXPANDED, 'false');
-			expect(panel()).toHaveAttribute('hidden');
+			expect(panel().parentElement).toHaveAttribute('inert');
 			expect(onOpenChange).toHaveBeenLastCalledWith(false);
 
 			fireEvent.click(header());
 			expect(header()).toHaveAttribute(EXPANDED, 'true');
-			expect(panel()).not.toHaveAttribute('hidden');
+			expect(panel().parentElement).not.toHaveAttribute('inert');
 			expect(onOpenChange).toHaveBeenLastCalledWith(true);
 		});
 
@@ -109,14 +111,14 @@ describe('<SideNav />', () => {
 			renderSection({ open: false, onOpenChange });
 
 			expect(header()).toHaveAttribute(EXPANDED, 'false');
-			expect(panel()).toHaveAttribute('hidden');
+			expect(panel().parentElement).toHaveAttribute('inert');
 
 			fireEvent.click(header());
 			expect(onOpenChange).toHaveBeenCalledTimes(1);
 			expect(onOpenChange).toHaveBeenLastCalledWith(true);
 			// The owner did not change the prop, so nothing moves.
 			expect(header()).toHaveAttribute(EXPANDED, 'false');
-			expect(panel()).toHaveAttribute('hidden');
+			expect(panel().parentElement).toHaveAttribute('inert');
 		});
 
 		it('should open and close when the owner updates the open prop', () => {
@@ -138,11 +140,11 @@ describe('<SideNav />', () => {
 
 			fireEvent.click(header());
 			expect(header()).toHaveAttribute(EXPANDED, 'true');
-			expect(panel()).not.toHaveAttribute('hidden');
+			expect(panel().parentElement).not.toHaveAttribute('inert');
 
 			fireEvent.click(header());
 			expect(header()).toHaveAttribute(EXPANDED, 'false');
-			expect(panel()).toHaveAttribute('hidden');
+			expect(panel().parentElement).toHaveAttribute('inert');
 		});
 
 		it('should link the header button to the list it discloses', () => {
@@ -158,7 +160,7 @@ describe('<SideNav />', () => {
 
 			expect(screen.queryByRole('button', { name: SETTINGS })).toBeNull();
 			const list = screen.getByRole('list', { name: SETTINGS });
-			expect(list).not.toHaveAttribute('hidden');
+			expect(list.parentElement).not.toHaveAttribute('inert');
 			expect(
 				screen.getByRole('link', { name: PROFILE }),
 			).toBeInTheDocument();

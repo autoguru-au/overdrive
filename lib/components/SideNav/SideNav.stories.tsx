@@ -1166,9 +1166,12 @@ export const InteractionTest: Story = {
 
 				await userEvent.keyboard('{Enter}');
 				await expect(reports).toHaveAttribute(EXPANDED, 'false');
-				await expect(
-					rail.queryByRole(LINK, { name: 'Spend' }),
-				).toBeNull();
+				// The list slides shut before it leaves the page.
+				await waitFor(() =>
+					expect(
+						rail.queryByRole(LINK, { name: 'Spend' }),
+					).toBeNull(),
+				);
 
 				await userEvent.keyboard(' ');
 				await expect(reports).toHaveAttribute(EXPANDED, 'true');
@@ -1204,6 +1207,14 @@ export const InteractionTest: Story = {
 				await expect(settings).toHaveAttribute(
 					'aria-expanded',
 					'false',
+				);
+				// A browser skips the closing list at once, as it is inert;
+				// the simulated Tab knows only `visibility`, which follows
+				// once the list has slid shut.
+				await waitFor(() =>
+					expect(
+						rail.queryByRole(LINK, { name: 'Profile' }),
+					).toBeNull(),
 				);
 			},
 		);
@@ -1279,6 +1290,14 @@ export const InteractionTest: Story = {
 		);
 	},
 };
+
+/** Waits for every transition and animation in an element to finish. */
+const settled = (element: HTMLElement) =>
+	Promise.all(
+		element
+			.getAnimations({ subtree: true })
+			.map(({ finished }) => finished),
+	);
 
 /** A box rounded to whole pixels, enough to catch any shift. */
 const boxOf = (element: Element) => {
@@ -1393,9 +1412,11 @@ export const ZeroLayoutShift: StoryObj<StoryArgs & { toggleLabel: string }> = {
 			await expect(boxOf(railElement)).toEqual(railBox);
 			await expect(boxOf(home)).toEqual(rowBoxes[0]);
 
-			// Opening it again puts every row back where it was.
+			// Opening it again puts every row back where it was, once it
+			// has slid open.
 			await userEvent.click(reports);
 			await expect(reports).toHaveAttribute(EXPANDED, 'true');
+			await settled(railElement);
 			await expectNothingMoved(railBox, rowBoxes);
 
 			await userEvent.unhover(reports);
@@ -1456,6 +1477,142 @@ export const ZeroLayoutShift: StoryObj<StoryArgs & { toggleLabel: string }> = {
 				expect(boxOf(railElement)).toEqual([x, y, width, height]),
 			);
 			await expect(blockBoxes()).toEqual(expandedBlockBoxes);
+		});
+	},
+};
+
+/** The clip that opens and closes the list a section header controls. */
+const clipOf = (header: HTMLElement) =>
+	header.ownerDocument.querySelector<HTMLElement>(
+		`#${CSS.escape(header.getAttribute('aria-controls')!)}`,
+	)!.parentElement!;
+
+/** The properties an element is transitioning right now. */
+const transitioning = (element: HTMLElement) =>
+	element
+		.getAnimations()
+		.filter((animation) => animation instanceof CSSTransition)
+		.map((animation) => (animation as CSSTransition).transitionProperty);
+
+/** A DOM list as an array; the library types here carry no iterators. */
+const listOf = <T,>(items: ArrayLike<T>) =>
+	// eslint-disable-next-line unicorn/prefer-spread -- spread needs the dom.iterable lib this repo leaves out
+	Array.from(items);
+
+/** Every style rule for a class, with the media conditions it sits under. */
+const rulesFor = (className: string) => {
+	const found: { rule: CSSStyleRule; media: string[] }[] = [];
+	const visit = (rules: CSSRuleList, media: string[]) => {
+		for (const rule of listOf(rules)) {
+			if (rule instanceof CSSStyleRule) {
+				if (rule.selectorText.includes(`.${className}`))
+					found.push({ rule, media });
+			} else if (rule instanceof CSSGroupingRule) {
+				visit(
+					rule.cssRules,
+					rule instanceof CSSMediaRule
+						? [...media, rule.conditionText]
+						: media,
+				);
+			}
+		}
+	};
+	for (const sheet of listOf(document.styleSheets)) visit(sheet.cssRules, []);
+	return found;
+};
+
+/**
+ * A section slides open and shut: the rows below it move with the caret
+ * instead of jumping, and nothing above it moves. A closed list leaves the Tab
+ * order and the accessibility tree at once, and takes no room once shut.
+ * Under reduced motion it opens and closes instantly.
+ */
+export const SectionMotionInteractionTest: Story = {
+	name: 'Interaction Test: section motion',
+	// Test fixture: drives the motion, shows nothing Standard does not
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disableSnapshot: true } },
+	play: async ({ args, canvasElement, step, userEvent }) => {
+		await canvasElement.ownerDocument.fonts.ready;
+		const railElement = firstRail(canvasElement, args['aria-label']!);
+		const rail = within(railElement);
+		const reports = rail.getAllByRole('button', { name: REPORTS })[0];
+		const settings = rail.getAllByRole('button', { name: 'Settings' })[0];
+		const vehicles = rail.getAllByRole(LINK, { name: 'Vehicles' })[0];
+		const clip = clipOf(reports);
+		const reduced = globalThis.matchMedia(
+			'(prefers-reduced-motion: reduce)',
+		).matches;
+
+		await step('moves only where motion is welcome', async () => {
+			// Both the closed and the open rules: the clip carries the
+			// classes of both while open.
+			const moving = listOf(clip.classList)
+				.flatMap((className) => rulesFor(className))
+				.filter(({ rule }) =>
+					rule.style
+						// The shorthand: its longhands read empty while it
+						// holds a var().
+						.getPropertyValue('transition')
+						.includes('grid-template-rows'),
+				);
+			await expect(moving.length).toBeGreaterThan(0);
+			for (const { media } of moving)
+				await expect(media.join(' ')).toContain(
+					'prefers-reduced-motion: no-preference',
+				);
+		});
+
+		const header = boxOf(reports);
+		const above = boxOf(vehicles);
+		const below = boxOf(settings);
+		const open = boxOf(clip);
+
+		await step('closing slides the list shut', async () => {
+			await userEvent.click(reports);
+			await expect(reports).toHaveAttribute(EXPANDED, 'false');
+			// Out of the Tab order and the accessibility tree at once, but
+			// still drawn while it slides shut.
+			await expect(clip).toHaveAttribute('inert');
+			await expect(getComputedStyle(clip).visibility).toBe(
+				reduced ? 'hidden' : 'visible',
+			);
+			await expect(transitioning(clip)).toEqual(
+				reduced ? [] : expect.arrayContaining(['grid-template-rows']),
+			);
+			// Mid-way, nothing above the section has moved.
+			await expect(boxOf(reports)).toEqual(header);
+			await expect(boxOf(vehicles)).toEqual(above);
+
+			await settled(clip);
+			await expect(boxOf(clip)[3]).toBe(0);
+			await expect(getComputedStyle(clip).visibility).toBe('hidden');
+			await expect(rail.queryByRole(LINK, { name: 'Spend' })).toBeNull();
+			await expect(boxOf(reports)).toEqual(header);
+			await expect(boxOf(vehicles)).toEqual(above);
+			await expect(boxOf(settings)[1]).toBe(below[1] - open[3]);
+		});
+
+		await step('opening slides it back to where it was', async () => {
+			await userEvent.click(reports);
+			await expect(reports).toHaveAttribute(EXPANDED, 'true');
+			await expect(clip).not.toHaveAttribute('inert');
+			// Visible from the start, so the rows are seen arriving.
+			await expect(getComputedStyle(clip).visibility).toBe('visible');
+			await expect(transitioning(clip)).toEqual(
+				reduced ? [] : expect.arrayContaining(['grid-template-rows']),
+			);
+			await expect(boxOf(reports)).toEqual(header);
+			await expect(boxOf(vehicles)).toEqual(above);
+
+			await settled(clip);
+			await expect(boxOf(reports)).toEqual(header);
+			await expect(boxOf(vehicles)).toEqual(above);
+			await expect(boxOf(clip)).toEqual(open);
+			await expect(boxOf(settings)).toEqual(below);
+			await expect(
+				rail.getAllByRole(LINK, { name: 'Spend' })[0],
+			).toBeVisible();
 		});
 	},
 };

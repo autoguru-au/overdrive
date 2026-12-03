@@ -9,6 +9,7 @@ import {
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
+import { arrive, MOTION_OK } from '../../styles/motion.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
@@ -556,6 +557,45 @@ export const turning = style({
 					animationIterationCount: 'infinite',
 					animationName: turn,
 					animationTimingFunction: 'linear',
+				},
+			},
+		},
+	},
+});
+
+const fadeIn = keyframes({
+	from: { opacity: 0 },
+});
+
+/**
+ * An outcome that replaces another status fades in where the bar or the
+ * words were. With the bar's last fill that is 350 ms in all. Opacity only,
+ * so nothing around it moves; none at all for a reader who has asked for
+ * less motion.
+ */
+export const fadingIn = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			'@media': {
+				[MOTION_OK]: {
+					animation: `${fadeIn} ${vars.animation.duration.short} ${vars.animation.easing.decelerate}`,
+				},
+			},
+		},
+	},
+});
+
+/**
+ * The outcome's glyph grows in as it fades, as the markers of
+ * `StageStatusList` and the ticks of `StepProgress` do, in the same time as
+ * the words.
+ */
+export const arriving = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			'@media': {
+				[MOTION_OK]: {
+					animation: `${arrive} ${vars.animation.duration.short} ${vars.animation.easing.decelerate}`,
 				},
 			},
 		},
