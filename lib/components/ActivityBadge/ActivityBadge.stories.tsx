@@ -696,6 +696,20 @@ export const InteractionTest: Story = {
 	},
 };
 
+/**
+ * Whether the page has switched every transition off, as the visual capture
+ * does: there a colour change snaps and no fade runs. It asks a probe of its
+ * own, so a component that drops its transition still fails.
+ */
+const transitionsOff = () => {
+	const probe = document.createElement('div');
+	probe.style.transition = 'opacity 1s';
+	document.body.append(probe);
+	const off = getComputedStyle(probe).transitionProperty === 'none';
+	probe.remove();
+	return off;
+};
+
 interface BadgeState {
 	name: string;
 	props: ActivityBadgeProps;
@@ -803,14 +817,34 @@ export const ZeroLayoutShift: Story = {
 
 		for (const { name, props } of LAYOUT_STATES.slice(1)) {
 			await step(`holds its box: ${name}`, async () => {
+				const dot = dotOf(badge());
+				const status = badge().getAttribute(DATA_STATUS);
 				await userEvent.click(next);
 				await expect(canvas.getAllByText(name)[0]).toBeVisible();
 				await expect(badge()).toHaveAttribute(
 					DATA_STATUS,
 					props.status,
 				);
+				// A new status fades the dot and its halo to its colour.
+				await expect(
+					dot
+						.getAnimations({ subtree: true })
+						.filter(
+							(animation) =>
+								animation instanceof CSSTransition &&
+								animation.transitionProperty ===
+									'background-color',
+						),
+				).toHaveLength(
+					props.status === status || transitionsOff() ? 0 : 2,
+				);
 
 				await expect(measure()).toEqual(initial);
+				await Promise.all(
+					badge()
+						.getAnimations({ subtree: true })
+						.map(({ finished }) => finished),
+				);
 
 				if (
 					props.label === SAME_WORDS.label &&
@@ -827,6 +861,12 @@ export const ZeroLayoutShift: Story = {
 				await expect(sameWordsWidths).toHaveLength(3);
 				await expect(new Set(sameWordsWidths).size).toBe(1);
 			},
+		);
+
+		// Ends at rest, the button included, so a snapshot never lands
+		// mid-fade.
+		await Promise.all(
+			document.getAnimations().map(({ finished }) => finished),
 		);
 	},
 };

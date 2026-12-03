@@ -557,6 +557,8 @@ export const ZeroLayoutShift: Story = {
  * The full path without a pointer, then the same filter applied to a pick and
  * to a drop.
  */
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
 export const InteractionTest: Story = {
 	tags: ['test', '!autodocs', 'skip-themes'],
 	// drives behaviour only and draws nothing the Standard story does not
@@ -631,6 +633,32 @@ export const InteractionTest: Story = {
 
 			await waitFor(() => expect(args.onFiles).toHaveBeenCalledTimes(3));
 			await expect(args.onFiles).toHaveBeenLastCalledWith([]);
+		});
+
+		await step('the badge takes its drag colours as it lifts', async () => {
+			const reduced = globalThis.matchMedia(REDUCED_MOTION).matches;
+			fireFileDrag(zone, 'dragenter', csvFile());
+			await waitFor(() =>
+				expect(zone).toHaveAttribute(DRAG_STATE, 'valid'),
+			);
+			// The round badge is the one box that changes colour; the browse
+			// button only finishes its own press.
+			const badgeFades = zone
+				.getAnimations({ subtree: true })
+				.filter(
+					(animation) =>
+						animation instanceof CSSTransition &&
+						animation.transitionProperty === 'background-color' &&
+						(animation.effect as KeyframeEffect).target !== browse,
+				);
+			await expect(badgeFades).toHaveLength(reduced ? 0 : 1);
+			fireFileDrag(zone, 'dragleave', csvFile());
+			await waitFor(() => expect(zone).not.toHaveAttribute(DRAG_STATE));
+			await Promise.all(
+				zone
+					.getAnimations({ subtree: true })
+					.map(({ finished }) => finished),
+			);
 		});
 	},
 };

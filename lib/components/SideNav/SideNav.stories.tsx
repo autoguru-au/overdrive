@@ -19,7 +19,13 @@ import {
 	WrenchIcon,
 } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import React, { type MouseEventHandler, type ReactNode, useState } from 'react';
+import React, {
+	type MouseEventHandler,
+	type ReactNode,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from 'react';
 import { expect, fn, waitFor, within } from 'storybook/test';
 
 import { overdriveTokens as vars } from '../../themes/theme.css';
@@ -58,6 +64,13 @@ flex or grid shell, which stretches it to full height. The rail stores nothing:
 read the preference (a cookie, say) on the server and pass \`type\`, so the
 first paint is already the right width. Every row keeps its height and its
 place when the layout changes.
+
+**Changing layout.** When \`type\` changes after the first paint, the labels
+fade in rather than appear in one frame; the rail's width doesn't move,
+because it is the shell's. To move it, the shell animates its own column:
+measure the column before and after the change and animate
+\`grid-template-columns\` between the two, unless the reader has asked for
+less motion. *Animated shell* shows the recipe.
 
 **No half labels.** A label is shown in full or not at all. From the tablet
 breakpoint up the rail is a column: a label too long for it is cut with an
@@ -237,6 +250,8 @@ const REPORTS = 'Reports';
 const TOOLTIP = 'tooltip';
 const LINK = 'link';
 const EXPANDED = 'aria-expanded';
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+const TOGGLE_LABEL = 'Toggle navigation width';
 
 const ENTRIES: NavEntry[] = [
 	{ label: HOME, icon: HouseLineIcon, href: '#home', selected: true },
@@ -1317,6 +1332,201 @@ const columnWidthOf = (railElement: HTMLElement) =>
  * The icon-only rail in the base theme: a 20 icon, its 12 of padding and the
  * rail's 8 either side, and the rail's 1 border.
  */
+/** Story-only: the value of a theme token, read where it applies. */
+const tokenValue = (element: Element, token: string) =>
+	getComputedStyle(element)
+		// A theme token is `var(--name)`, with no fallback.
+		.getPropertyValue(token.slice('var('.length, -1))
+		.trim();
+
+interface AnimatedShellArgs extends StoryArgs {
+	toggleLabel: string;
+}
+
+/**
+ * Story-only: a shell that animates the rail's column when the layout
+ * changes. It measures the column before and after the change, and animates
+ * `grid-template-columns` between the two. Nothing moves for a reader who
+ * has asked for less motion.
+ */
+const ColumnAnimatingShell = ({
+	entries,
+	onItemClick,
+	toggleLabel,
+	type,
+	...args
+}: AnimatedShellArgs) => {
+	const [current, setCurrent] = useState(type);
+	const shell = useRef<HTMLDivElement>(null);
+	const column = useRef<HTMLDivElement>(null);
+	const from = useRef<number | undefined>(undefined);
+	const moving = useRef<Animation | undefined>(undefined);
+
+	useLayoutEffect(() => {
+		const start = from.current;
+		from.current = undefined;
+		// A switch back mid-way starts from where the column has got to.
+		moving.current?.cancel();
+		if (
+			start === undefined ||
+			!shell.current ||
+			!column.current ||
+			globalThis.matchMedia(REDUCED_MOTION).matches
+		)
+			return;
+		const end = column.current.getBoundingClientRect().width;
+		moving.current = shell.current.animate(
+			{ gridTemplateColumns: [`${start}px 1fr`, `${end}px 1fr`] },
+			{
+				duration: Number.parseFloat(
+					tokenValue(shell.current, vars.animation.duration.medium),
+				),
+				easing: tokenValue(
+					shell.current,
+					vars.animation.easing.standard,
+				),
+			},
+		);
+	}, [current]);
+
+	const toggle = () => {
+		from.current = column.current?.getBoundingClientRect().width;
+		setCurrent(current === 'iconOnly' ? 'textIcon' : 'iconOnly');
+	};
+
+	return (
+		<>
+			<Box padding="2">
+				<Button
+					size="small"
+					variant="secondary"
+					withDoubleClicks
+					onClick={toggle}
+				>
+					{toggleLabel}
+				</Button>
+			</Box>
+			<div
+				ref={shell}
+				style={{
+					display: 'grid',
+					// The shell sizes the expanded column; the icon-only rail
+					// sizes its own.
+					gridTemplateColumns: `${columnStyle(current)?.inlineSize ?? 'auto'} 1fr`,
+					minBlockSize: '30rem',
+				}}
+			>
+				{/* Clipped to its track, so the rail never spills over the page while the column moves. */}
+				<Box
+					ref={column}
+					display="flex"
+					overflow="hidden"
+					style={{ minInlineSize: 0 }}
+				>
+					<SideNav {...args} type={current}>
+						<Entries entries={entries} onItemClick={onItemClick} />
+					</SideNav>
+				</Box>
+				<Box backgroundColor="emphasisLight" padding="6">
+					<Heading as="h2" size="h3">
+						{currentLabelOf(entries)}
+					</Heading>
+				</Box>
+			</div>
+		</>
+	);
+};
+
+/**
+ * The shell's recipe for moving the rail's width when the layout changes. The
+ * rail's labels fade in by themselves; the column is the shell's to animate.
+ */
+export const AnimatedShell: StoryObj<AnimatedShellArgs> = {
+	args: { toggleLabel: TOGGLE_LABEL },
+	render: (args) => <ColumnAnimatingShell {...args} />,
+};
+
+/** Story-only: every label in a list of entries, at any depth. */
+const labelsOf = (entries: NavEntry[]): string[] =>
+	entries.flatMap((entry) => [
+		entry.label,
+		...(entry.items ? labelsOf(entry.items) : []),
+	]);
+
+/**
+ * The labels first drawn are simply there. After the layout changes they fade
+ * in, and only they do; the shell animates its column. Under reduced motion
+ * nothing moves.
+ */
+export const LayoutSwitchInteractionTest: StoryObj<AnimatedShellArgs> = {
+	name: 'Interaction Test: layout switch',
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disableSnapshot: true } },
+	args: { toggleLabel: TOGGLE_LABEL },
+	render: (args) => <ColumnAnimatingShell {...args} />,
+	play: async ({ args, canvasElement, step, userEvent }) => {
+		const reduced = globalThis.matchMedia(REDUCED_MOTION).matches;
+		const toggle = within(canvasElement).getAllByRole('button', {
+			name: args.toggleLabel,
+		})[0];
+		const railElement = firstRail(canvasElement, args['aria-label']!);
+		const labelFades = () =>
+			railElement
+				.getAnimations({ subtree: true })
+				.filter((animation) => animation instanceof CSSAnimation);
+		const shellMoves = () =>
+			railElement.parentElement!.parentElement!.getAnimations();
+
+		await step('the first paint shows its labels at once', async () => {
+			await expect(labelFades()).toHaveLength(0);
+			await canvasElement.ownerDocument.fonts.ready;
+		});
+
+		await step('the icon-only rail fades nothing in', async () => {
+			await userEvent.click(toggle);
+			await expect(railElement).toHaveAttribute('data-type', 'iconOnly');
+			await expect(labelFades()).toHaveLength(0);
+			await expect(shellMoves()).toHaveLength(reduced ? 0 : 1);
+			await Promise.all(shellMoves().map(({ finished }) => finished));
+		});
+
+		await step('expanded again, every label fades in', async () => {
+			await userEvent.click(toggle);
+			await expect(railElement).toHaveAttribute('data-type', 'textIcon');
+			const fades = labelFades();
+			await expect(
+				fades
+					.map(
+						({ effect }) =>
+							(effect as KeyframeEffect).target?.textContent,
+					)
+					.toSorted(),
+			).toEqual(reduced ? [] : labelsOf(args.entries).toSorted());
+			// Opacity alone, so no label moves.
+			for (const fade of fades)
+				await expect(
+					(fade.effect as KeyframeEffect)
+						.getKeyframes()
+						.flatMap((frame) => Object.keys(frame))
+						.filter(
+							(key) =>
+								![
+									'composite',
+									'computedOffset',
+									'easing',
+									'offset',
+								].includes(key),
+						),
+				).toEqual(['opacity']);
+			await expect(shellMoves()).toHaveLength(reduced ? 0 : 1);
+			await Promise.all(
+				[...fades, ...shellMoves()].map(({ finished }) => finished),
+			);
+			await expect(labelFades()).toHaveLength(0);
+		});
+	},
+};
+
 const WIDTH_ICON_ONLY = 61;
 
 /**
@@ -1328,7 +1538,7 @@ const WIDTH_ICON_ONLY = 61;
  */
 export const ZeroLayoutShift: StoryObj<StoryArgs & { toggleLabel: string }> = {
 	tags: ['!autodocs', 'skip-themes'],
-	args: { toggleLabel: 'Toggle navigation width' },
+	args: { toggleLabel: TOGGLE_LABEL },
 	render: function Render({
 		entries,
 		onItemClick,
@@ -1540,9 +1750,7 @@ export const SectionMotionInteractionTest: Story = {
 		const settings = rail.getAllByRole('button', { name: 'Settings' })[0];
 		const vehicles = rail.getAllByRole(LINK, { name: 'Vehicles' })[0];
 		const clip = clipOf(reports);
-		const reduced = globalThis.matchMedia(
-			'(prefers-reduced-motion: reduce)',
-		).matches;
+		const reduced = globalThis.matchMedia(REDUCED_MOTION).matches;
 
 		await step('moves only where motion is welcome', async () => {
 			// Both the closed and the open rules: the clip carries the

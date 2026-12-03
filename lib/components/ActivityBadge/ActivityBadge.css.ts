@@ -66,6 +66,9 @@ export const dot = recipe({
 				flex: 'none',
 				inlineSize: DOT_SIZE,
 				position: 'relative',
+				// A status that changes while it is on screen changes colour
+				// over a moment, so the change is seen. Paint only.
+				transition: `background-color ${vars.animation.duration.short} ${vars.animation.easing.standard}`,
 				// The halo is the dot's own colour, thinned, so the three
 				// statuses carry the same optical weight whatever their hue.
 				'::after': {
@@ -75,6 +78,7 @@ export const dot = recipe({
 					inset: `calc(${HALO_SIZE} * -1)`,
 					opacity: HALO_OPACITY,
 					position: 'absolute',
+					transition: `background-color ${vars.animation.duration.short} ${vars.animation.easing.standard}`,
 				},
 				'@media': {
 					// Forced-colours mode replaces an author background with

@@ -3,7 +3,7 @@ import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { focusOutline } from '../../styles/focusOutline.css';
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
-import { MOTION_OK } from '../../styles/motion.css';
+import { fadeIn, MOTION_OK } from '../../styles/motion.css';
 import { selectors } from '../../styles/selectors';
 import { breakpoints } from '../../themes/makeTheme';
 import { overdriveTokens as vars } from '../../themes/theme.css';
@@ -435,6 +435,23 @@ const labelBase = style({
 			selectors: {
 				[`${HOLDS_CURRENT} > * > &`]: {
 					fontWeight: vars.typography.fontWeight.semiBold,
+				},
+			},
+		},
+	},
+});
+
+/**
+ * A label drawn after the rail has changed layout fades in, while the shell
+ * widens the column, rather than appearing in one frame. Opacity only, so no
+ * row moves; none for a reader who has asked for less motion.
+ */
+export const labelArriving = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			'@media': {
+				[MOTION_OK]: {
+					animation: `${fadeIn} ${vars.animation.duration.short} ${vars.animation.easing.decelerate}`,
 				},
 			},
 		},

@@ -1,4 +1,5 @@
 import type { IconType } from '@autoguru/icons';
+import clsx from 'clsx';
 import React, {
 	type ElementType,
 	type HTMLAttributes,
@@ -21,6 +22,7 @@ import * as styles from './SideNav.css';
 import {
 	useSideNavNested,
 	useSideNavShown,
+	useSideNavSwitched,
 	useSideNavType,
 } from './SideNavContext';
 
@@ -84,6 +86,7 @@ export const SideNavRow = ({
 	// The icon-only rail never draws a label, cut short or otherwise: a row
 	// with no icon shows the start of its label in the icon's place.
 	const isIconOnly = useSideNavType() === 'iconOnly';
+	const hasSwitched = useSideNavSwitched();
 	const isShown = useSideNavShown();
 	const isNested = useSideNavNested();
 
@@ -237,7 +240,10 @@ export const SideNavRow = ({
 						size={isNested ? 'p2' : 'p1'}
 						weight={selected ? 'semiBold' : 'normal'}
 						color={labelColor}
-						className={styles.label({ leading: Boolean(icon) })}
+						className={clsx(
+							styles.label({ leading: Boolean(icon) }),
+							hasSwitched && styles.labelArriving,
+						)}
 					>
 						{label}
 					</Text>

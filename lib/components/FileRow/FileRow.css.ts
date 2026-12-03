@@ -9,7 +9,7 @@ import {
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
-import { arrive, MOTION_OK } from '../../styles/motion.css';
+import { arrive, fadeIn, MOTION_OK } from '../../styles/motion.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
@@ -561,10 +561,6 @@ export const turning = style({
 			},
 		},
 	},
-});
-
-const fadeIn = keyframes({
-	from: { opacity: 0 },
 });
 
 /**
