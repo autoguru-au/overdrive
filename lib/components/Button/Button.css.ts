@@ -586,7 +586,9 @@ export const button = recipe({
 				hover: vars.color.button.primary.outlined.hover,
 				pressed: vars.color.button.primary.outlined.pressed,
 				border: vars.color.button.primary.outlined.border,
-				text: vars.color.button.primary.outlined.text,
+				// not `text`: that is the legacy `outlined` label, which
+				// does not clear 4.5:1 on the state tints
+				text: vars.color.button.primary.outlined.label,
 			}),
 		},
 		{
