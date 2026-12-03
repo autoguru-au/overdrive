@@ -9,6 +9,7 @@ import * as React from 'react';
 import { ReactNode, useEffect, useReducer, useRef } from 'react';
 import FocusLock from 'react-focus-lock';
 
+import { tokens as baseTokens } from '../../themes/base/tokens';
 import { useEventCallback } from '../../utils';
 import { Box } from '../Box/Box';
 import { Portal } from '../Portal/Portal';
@@ -90,6 +91,12 @@ const reducer: Reducer<State, Action> = (prevState, action) => {
 
 const openEscapeModals: object[] = [];
 
+/**
+ * How long the exit fade runs before the modal unmounts, in ms. Read from the
+ * same `animation.duration.medium` token the fade uses, so the two can't drift.
+ */
+const EXIT_MS = Number.parseInt(baseTokens.animation.duration.medium, 10);
+
 export const Modal: FunctionComponent<ModalProps> = ({
 	isOpen,
 	hideBackdrop = false,
@@ -116,7 +123,7 @@ export const Modal: FunctionComponent<ModalProps> = ({
 		if (state === 'CLOSING') {
 			const timer = setTimeout(() => {
 				dispatch('ANIMATION_COMPLETE');
-			}, 300);
+			}, EXIT_MS);
 			return () => clearTimeout(timer);
 		}
 
@@ -176,7 +183,7 @@ export const Modal: FunctionComponent<ModalProps> = ({
 								? 'none'
 								: undefined
 						}
-						opacity={state === 'OPEN' ? undefined : 0}
+						opacity={state === 'CLOSING' ? 0 : undefined}
 						// eslint-disable-next-line no-restricted-syntax -- RETAINED: intent-derived ref ("neutral" resolves via colours.intent.neutral), reverted by the C-theme-bridge corrective package — never repointed pre-major (docs/ds2026-plan/track-c.md §1.5 + deviation 12).
 						backgroundColour={
 							hideBackdrop ? 'transparent' : 'neutral'
@@ -184,6 +191,7 @@ export const Modal: FunctionComponent<ModalProps> = ({
 						className={[
 							styles.backdrop.root,
 							styles.transition,
+							styles.backdropEntrance,
 							hideBackdrop && styles.backdrop.invisible,
 						]}
 						onClick={handleBackdropClick}
@@ -193,11 +201,11 @@ export const Modal: FunctionComponent<ModalProps> = ({
 						role="presentation"
 						position="fixed"
 						overflow="hidden"
-						opacity={state === 'OPEN' ? undefined : 0}
+						opacity={state === 'CLOSING' ? 0 : undefined}
 						className={[
 							styles.root,
 							styles.transition,
-							state === 'OPENING' && styles.entry,
+							styles.entrance,
 						]}
 					>
 						{children}

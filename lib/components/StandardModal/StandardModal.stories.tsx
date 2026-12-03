@@ -15,6 +15,10 @@ const meta = {
 	title: 'Components/Modal: Standard with Title',
 	tags: ['skip-themes'],
 	component: StandardModal,
+	parameters: {
+		// The modal opens at mount and plays its entrance: snapshot the end.
+		chromatic: { pauseAnimationAtEnd: true },
+	},
 	argTypes: {
 		children: { control: false },
 	},

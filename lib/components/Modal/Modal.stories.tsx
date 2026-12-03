@@ -8,6 +8,7 @@ import { Box } from '../Box/Box';
 import { Text } from '../Text/Text';
 
 import { Modal } from './Modal';
+import * as styles from './Modal.css';
 
 const meta = {
 	title: 'Components/Modal',
@@ -148,5 +149,96 @@ export const KeyboardTest: Story = {
 				'escapeKeyDown',
 			);
 		});
+	},
+};
+
+const listOf = <T,>(list: { length: number; [index: number]: T }): T[] =>
+	Array.from({ length: list.length }, (_, index) => list[index]);
+
+/**
+ * The keyframes a class plays outside `(prefers-reduced-motion:
+ * no-preference)`, which is what someone who asks their system for less motion
+ * gets. The `animation` shorthand holds `var()` durations, so the browser can't
+ * split it into longhands: match keyframe names in its text instead.
+ */
+const reducedMotionKeyframes = (className: string) => {
+	const keyframes = new Map<string, CSSKeyframesRule>();
+	const styleRules: CSSStyleRule[] = [];
+	const visit = (rules: CSSRuleList, motionOnly: boolean) => {
+		for (const rule of listOf(rules)) {
+			if (rule instanceof CSSKeyframesRule)
+				keyframes.set(rule.name, rule);
+			else if (rule instanceof CSSStyleRule) {
+				if (!motionOnly && rule.selectorText.includes(`.${className}`))
+					styleRules.push(rule);
+			} else if (rule instanceof CSSGroupingRule)
+				visit(
+					rule.cssRules,
+					motionOnly ||
+						(rule instanceof CSSMediaRule &&
+							rule.conditionText.includes('no-preference')),
+				);
+		}
+	};
+	for (const sheet of listOf(document.styleSheets))
+		visit(sheet.cssRules, false);
+
+	const played = [...keyframes.values()].filter((frames) =>
+		styleRules.some((rule) =>
+			`${rule.style.getPropertyValue('animation')} ${rule.style.animationName}`
+				.split(/[\s,]+/)
+				.includes(frames.name),
+		),
+	);
+	return played.flatMap((frames) =>
+		listOf(frames.cssRules).filter(
+			(frame): frame is CSSKeyframeRule =>
+				frame instanceof CSSKeyframeRule,
+		),
+	);
+};
+
+/**
+ * The dialog and its backdrop play an entrance when the modal opens, and end
+ * on the resting state. Kept off the docs page.
+ */
+export const EntranceTest: Story = {
+	tags: ['test', '!autodocs', 'skip-themes'],
+	args: {
+		isOpen: true,
+		onRequestClose: fn(),
+		children: <ModalContent />,
+	},
+	play: async ({ step }) => {
+		const portal = within(document.body);
+		const dialog = portal.getAllByRole('presentation')[0];
+		const backdrop = dialog.previousElementSibling as HTMLElement;
+
+		await step('the dialog and the backdrop animate in', async () => {
+			await expect(dialog.getAnimations().length).toBeGreaterThan(0);
+			await expect(backdrop.getAnimations().length).toBeGreaterThan(0);
+		});
+
+		await step('the entrance ends on the resting state', async () => {
+			await Promise.all(
+				[...dialog.getAnimations(), ...backdrop.getAnimations()].map(
+					({ finished }) => finished,
+				),
+			);
+			const { opacity, transform } = getComputedStyle(dialog);
+			await expect(opacity).toBe('1');
+			await expect(transform).toBe('none');
+			await expect(getComputedStyle(backdrop).opacity).toBe('0.75');
+		});
+
+		await step(
+			'only the fade plays for people who ask for less motion',
+			async () => {
+				const frames = reducedMotionKeyframes(styles.entrance);
+				await expect(frames.length).toBeGreaterThan(0);
+				for (const frame of frames)
+					await expect(frame.style.transform).toBe('');
+			},
+		);
 	},
 };
