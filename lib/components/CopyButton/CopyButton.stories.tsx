@@ -355,6 +355,25 @@ const loadFonts = () => {
 };
 
 /**
+ * Waits until the tooltip has held its place for two frames in a row, so a
+ * snapshot never catches it while it moves.
+ */
+const tooltipAtRest = async (tooltip: HTMLElement) => {
+	const placeOf = () => JSON.stringify(tooltip.getBoundingClientRect());
+	await new Promise(requestAnimationFrame);
+	let current = placeOf();
+	let previous: string;
+	let frames = 0;
+	do {
+		if (frames > 120) throw new Error('The tooltip did not come to rest');
+		await new Promise(requestAnimationFrame);
+		frames += 1;
+		previous = current;
+		current = placeOf();
+	} while (current !== previous);
+};
+
+/**
  * Keyboard focus on the `icon` variant: the focus ring, and the tooltip that
  * shows the button's name to someone who cannot hover.
  */
@@ -372,6 +391,7 @@ export const Focused: Story = {
 			canvasElement.ownerDocument.body,
 		).findAllByRole(TOOLTIP);
 		await expect(tooltips[0]).toHaveTextContent(args.label);
+		await tooltipAtRest(tooltips[0]);
 	},
 };
 
@@ -407,6 +427,7 @@ export const TruncatedLabel: Story = {
 			canvasElement.ownerDocument.body,
 		).findAllByRole(TOOLTIP);
 		await expect(tooltips[0]).toHaveTextContent(args.label);
+		await tooltipAtRest(tooltips[0]);
 	},
 };
 

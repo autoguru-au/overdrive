@@ -69,6 +69,7 @@ export const Positioner: FunctionComponent<PositionerProps> = ({
 	const popperInstanceRef = React.useRef<ReturnType<
 		typeof createPopper
 	> | null>(null);
+	const resizeObserverRef = useRef<ResizeObserver | null>(null);
 
 	// Whenever this component get's re-rendered, we want to proc an update to the popper instance.
 	useEffect(() => {
@@ -96,9 +97,25 @@ export const Positioner: FunctionComponent<PositionerProps> = ({
 		});
 
 		setRef(popperInstanceRef, popper);
+
+		// Popper places the element again only on a scroll or a window resize.
+		// A trigger or floating element that changes size, such as a label
+		// redrawn once its web font has loaded, would leave it off its
+		// trigger, so place it again whenever either one does.
+		resizeObserverRef.current?.disconnect();
+		resizeObserverRef.current = null;
+		if (typeof ResizeObserver === 'function') {
+			const observer = new ResizeObserver(() => popper.update());
+			// Popper measures the border box, so a change of padding counts.
+			observer.observe(triggerRef.current, { box: 'border-box' });
+			observer.observe(referenceRef.current, { box: 'border-box' });
+			resizeObserverRef.current = observer;
+		}
 	}, [isOpen, placement, triggerOffset]);
 
 	const handleClose = () => {
+		resizeObserverRef.current?.disconnect();
+		resizeObserverRef.current = null;
 		if (!popperInstanceRef.current) return;
 
 		popperInstanceRef.current.destroy();
