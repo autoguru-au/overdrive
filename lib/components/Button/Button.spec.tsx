@@ -17,6 +17,15 @@ const { Standard, ExtraSmall, PrimarySet, PrimaryOutlinedSet } =
 const isOutlined = (button: HTMLElement) =>
 	button.className.includes('outlined_true');
 
+const hasAppearance = (button: HTMLElement, value: string) =>
+	button.className.includes(`appearance_${value}`);
+
+/** The spinner's wrapper carries the label-following class or it does not. */
+const spinnerFollowsLabel = (container: HTMLElement) =>
+	container
+		.querySelector('[data-od-component="progress-spinner"]')
+		?.className.includes('labelSpinner') ?? false;
+
 describe('<Button />', () => {
 	afterEach(() => {
 		cleanup();
@@ -107,6 +116,103 @@ describe('<Button />', () => {
 			);
 			// a transparent fill needs the inverse (dark) spinner treatment
 			expect(container.innerHTML).not.toContain('light');
+		});
+	});
+
+	describe('appearance', () => {
+		it.each([
+			['primary', 'solid'],
+			['primary', 'outlined'],
+			['danger', 'solid'],
+			['danger', 'outlined'],
+			['secondary', 'outlined'],
+			['secondary', 'ghost'],
+		] as const)('applies %s × %s', (variant, appearance) => {
+			render(
+				<Button variant={variant} appearance={appearance}>
+					Click me
+				</Button>,
+			);
+			expect(hasAppearance(screen.getByRole('button'), appearance)).toBe(
+				true,
+			);
+		});
+
+		it('is absent unless asked for', () => {
+			render(<Button variant="primary">Click me</Button>);
+			expect(
+				screen.getByRole('button').className.includes('appearance_'),
+			).toBe(false);
+		});
+
+		it.each([
+			['warning', 'solid'],
+			['information', 'outlined'],
+			['success', 'solid'],
+			['brand', 'ghost'],
+			// the class is covered, but not with this fill
+			['primary', 'ghost'],
+			['danger', 'ghost'],
+			['secondary', 'solid'],
+		] as const)('is a complete no-op on %s × %s', (variant, appearance) => {
+			const plain = render(
+				<Button variant={variant} isLoading>
+					Click me
+				</Button>,
+			).container.innerHTML;
+			cleanup();
+			const withAppearance = render(
+				<Button variant={variant} appearance={appearance} isLoading>
+					Click me
+				</Button>,
+			).container.innerHTML;
+
+			expect(withAppearance).toBe(plain);
+		});
+
+		it('lets minimal win, since they are opposites', () => {
+			render(
+				<Button variant="primary" appearance="solid" minimal>
+					Click me
+				</Button>,
+			);
+			const button = screen.getByRole('button');
+			expect(button.className.includes('appearance_')).toBe(false);
+			expect(button.className).toContain('minimal_true');
+		});
+
+		it('wins over outlined, so the two fills never stack', () => {
+			render(
+				<Button variant="primary" appearance="solid" outlined>
+					Click me
+				</Button>,
+			);
+			const button = screen.getByRole('button');
+			expect(hasAppearance(button, 'solid')).toBe(true);
+			expect(isOutlined(button)).toBe(false);
+		});
+
+		it.each(['solid', 'outlined'] as const)(
+			'gives a loading primary %s button a spinner in the label colour',
+			(appearance) => {
+				// a tenant brand decides the label colour, so neither fixed
+				// spinner suits every fill
+				const { container } = render(
+					<Button variant="primary" appearance={appearance} isLoading>
+						Click me
+					</Button>,
+				);
+				expect(spinnerFollowsLabel(container)).toBe(true);
+			},
+		);
+
+		it('leaves the established spinner alone without appearance', () => {
+			const { container } = render(
+				<Button variant="primary" isLoading>
+					Click me
+				</Button>,
+			);
+			expect(spinnerFollowsLabel(container)).toBe(false);
 		});
 	});
 

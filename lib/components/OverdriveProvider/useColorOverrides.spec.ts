@@ -294,6 +294,114 @@ describe('useColorOverrides', () => {
 			);
 		});
 
+		// The label sits on every state, not only the resting fill, so each
+		// one has to keep it at 4.5:1. A bright brand under dark ink is the
+		// case a fixed step got wrong: deepening it sinks the fill into the
+		// label.
+		const guardBrands = {
+			purple: BRAND,
+			yellow: BRIGHT,
+			orange: '#f47920',
+			teal: '#008c95',
+			navy: '#0b2545',
+		};
+
+		describe.each(Object.entries(themes))('on %s', (_, tokens) => {
+			it.each(Object.entries(guardBrands))(
+				'keeps the label at 4.5:1 on the %s brand when hovered and pressed',
+				(_name, brand) => {
+					const result = vars({ primaryBackground: brand }, tokens);
+					const label = solid(result, 'text');
+
+					for (const leaf of ['hover', 'pressed'])
+						expect(
+							legibleOn(label, solid(result, leaf)),
+							`${leaf} ${solid(result, leaf)} under ${label}`,
+						).toBe(true);
+				},
+			);
+
+			// `appearance="outlined"` puts its label on the page at rest
+			// and on a tint of the brand when hovered and pressed. A bright
+			// brand taken verbatim read at 1.6–1.8:1 on all three.
+			it.each(Object.entries(guardBrands))(
+				'keeps the outlined label at 4.5:1 on the %s brand at rest, hovered and pressed',
+				(_name, brand) => {
+					const result = vars({ primaryBackground: brand }, tokens);
+					const label =
+						result['--od-color-button-primary-outlined-label'];
+					const surfaces = {
+						page: tokens.color.background.default,
+						hover: result[
+							'--od-color-button-primary-outlined-hover'
+						],
+						pressed:
+							result[
+								'--od-color-button-primary-outlined-pressed'
+							],
+					};
+
+					for (const [state, surface] of Object.entries(surfaces))
+						expect(
+							legibleOn(label, surface),
+							`${state} ${surface} under ${label}`,
+						).toBe(true);
+				},
+			);
+
+			// Without a brand the theme's own tokens are what renders, and
+			// base's green800 label once fell to 4.09:1 on its pressed tint.
+			it.each([
+				['primary solid', tokens.color.button.primary.solid],
+				['critical solid', tokens.color.button.critical.solid],
+			] as const)(
+				'keeps the %s label at 4.5:1 in every state',
+				(_, leaves) => {
+					for (const state of [
+						'default',
+						'hover',
+						'pressed',
+					] as const)
+						expect(
+							legibleOn(leaves.text, leaves[state]),
+							`${state} ${leaves[state]} under ${leaves.text}`,
+						).toBe(true);
+				},
+			);
+
+			it.each([
+				[
+					'primary outlined',
+					tokens.color.button.primary.outlined.label,
+					tokens.color.button.primary.outlined,
+				],
+				[
+					'critical outlined',
+					tokens.color.button.critical.outlined.text,
+					tokens.color.button.critical.outlined,
+				],
+				[
+					'secondary',
+					tokens.color.button.secondary.text,
+					tokens.color.button.secondary,
+				],
+			] as const)(
+				'keeps the %s label at 4.5:1 at rest, hovered and pressed',
+				(_, label, fills) => {
+					const surfaces = {
+						page: tokens.color.background.default,
+						hover: fills.hover,
+						pressed: fills.pressed,
+					};
+					for (const [state, surface] of Object.entries(surfaces))
+						expect(
+							legibleOn(label, surface),
+							`${state} ${surface} under ${label}`,
+						).toBe(true);
+				},
+			);
+		});
+
 		it('keeps an explicit primaryForeground as the label, as the legacy path does', () => {
 			const result = vars({
 				primaryBackground: BRIGHT,

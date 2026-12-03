@@ -90,15 +90,35 @@ export interface ButtonProps
 
 const Spinner = ({
 	isInverse,
+	followsLabel,
 	children,
-}: PropsWithChildren<{ isInverse: boolean }>) => (
+}: PropsWithChildren<{ isInverse: boolean; followsLabel: boolean }>) => (
 	<>
 		<div className={styles.spinnerWrapper}>
-			<ProgressSpinner colour={isInverse ? 'secondary' : 'light'} />
+			<ProgressSpinner
+				className={followsLabel ? styles.labelSpinner : undefined}
+				colour={isInverse ? 'secondary' : 'light'}
+			/>
 		</div>
 		<div className={styles.hiddenContent}>{children}</div>
 	</>
 );
+
+/**
+ * The 2026 design draws three classes, and not every fill suits each of them:
+ * primary and critical are solid or outlined, secondary is outlined or ghost.
+ * Anything else keeps the established appearance.
+ */
+const appearanceFits = (
+	variant: ButtonProps['variant'],
+	appearance: ButtonProps['appearance'],
+): boolean => {
+	if (!appearance) return false;
+	if (variant === 'primary' || variant === 'danger')
+		return appearance !== 'ghost';
+	if (variant === 'secondary') return appearance !== 'solid';
+	return false;
+};
 
 export const calcIconSize = (size: ButtonProps['size']) =>
 	size === 'small' ? size : 'medium';
@@ -106,6 +126,9 @@ export const calcIconSize = (size: ButtonProps['size']) =>
 /**
  * The Button supports a variety of appearances and is one of the main interactive Overdrive
  * components. `variant`, `size` and `rounded` provide the main choices.
+ *
+ * `appearance` opts a `primary`, `secondary` or `danger` button into the 2026
+ * design. Without it the button renders as it always has.
  *
  * By default the button will have a disabled timeout to avoid multiple rapid clicks.
  * To prevent this feature, use the `withDoubleClicks` prop.
@@ -133,6 +156,7 @@ export const calcIconSize = (size: ButtonProps['size']) =>
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 	(
 		{
+			appearance,
 			as = 'button',
 			children,
 			className,
@@ -171,8 +195,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 			useState<boolean>(false);
 
 		const language = { ...LOCALE_TEXT_DEFAULT, ...localeText };
-		// `minimal` wins; primary-only because only it has outlined tokens.
-		const isOutlined = outlined && !minimal && variant === 'primary';
+		// `minimal` wins: it and `appearance` answer the same question.
+		const appliedAppearance =
+			!minimal && appearanceFits(variant, appearance)
+				? appearance
+				: undefined;
+		// `minimal` and `appearance` both win; primary-only because only it
+		// has outlined tokens.
+		const isOutlined =
+			outlined && !minimal && !appliedAppearance && variant === 'primary';
 		const isInverse = minimal || isOutlined || variant === 'secondary';
 		const isSingleIconChild = useMemo(
 			() =>
@@ -204,6 +235,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
 			className: [
 				styles.button({
+					appearance: appliedAppearance,
 					intent: variant,
 					isFullWidth,
 					isLoading,
@@ -243,13 +275,19 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 				>;
 				// if it is an icon button, allow custom icon size from the element
 				// otherwise, standardise the size
-				const iconSize = iconProps?.props?.size ?? calcIconSize(size);
+				// under `appearance` an xsmall button is 28px, so it takes the
+				// small icon rather than the established medium one
+				const iconSize =
+					iconProps?.props?.size ??
+					calcIconSize(
+						appliedAppearance && size === 'xsmall' ? 'small' : size,
+					);
 				return cloneElement(children as React.ReactElement<IconProps>, {
 					size: iconSize,
 				});
 			}
 			return children;
-		}, [isSingleIconChild, children, size]);
+		}, [isSingleIconChild, children, size, appliedAppearance]);
 
 		useEffect(() => {
 			if (functionallyDisabled) {
@@ -263,7 +301,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 		}, [functionallyDisabled]);
 
 		const child = isLoading ? (
-			<Spinner isInverse={isInverse}>{buttonContents}</Spinner>
+			<Spinner
+				isInverse={isInverse}
+				// a tenant brand decides the label colour, so a fixed
+				// light or dark spinner cannot suit every fill
+				followsLabel={Boolean(appliedAppearance)}
+			>
+				{buttonContents}
+			</Spinner>
 		) : (
 			buttonContents
 		);

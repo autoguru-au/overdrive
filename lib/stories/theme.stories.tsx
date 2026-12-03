@@ -484,7 +484,15 @@ const themeColours: TokenGroup[] = [
 						tok(
 							color.button.primary.outlined.text,
 							vars.button.primary.outlined.text,
-							'Label colour.',
+							'Label colour of the legacy `outlined` button.',
+						),
+					),
+					named(
+						'label',
+						tok(
+							color.button.primary.outlined.label,
+							vars.button.primary.outlined.label,
+							'Label colour under `appearance="outlined"`; reads at 4.5:1 on the page and both state fills.',
 						),
 					),
 					named(
@@ -822,8 +830,10 @@ const sectionGloss: Record<string, string> = {
 	Success: 'Positive confirmation messages.',
 	Warning: 'Caution messages.',
 	Alert: 'Errors and destructive warnings.',
-	'Primary — solid': 'Filled primary button — default, hover, pressed fill & label.',
-	'Primary — outlined': 'Outlined primary button — border/label, hover & pressed fills.',
+	'Primary — solid':
+		'Filled primary button — default, hover, pressed fill & label.',
+	'Primary — outlined':
+		'Outlined primary button — border/label, hover & pressed fills.',
 	'Critical — solid': 'Filled destructive button.',
 	'Critical — outlined': 'Outlined destructive button.',
 	Secondary: 'Neutral, low-emphasis button.',
@@ -901,14 +911,20 @@ export const ThemeColours: Story = {
 								{sections.map((section, index) => (
 									<FlexStack
 										gap="3"
-										key={section.title ?? `${group}-${index}`}
+										key={
+											section.title ?? `${group}-${index}`
+										}
 									>
 										{section.title && (
 											<div className={subGlossRow}>
-												<span className={colourTableSub}>
+												<span
+													className={colourTableSub}
+												>
 													{section.title}
 												</span>
-												{sectionGloss[section.title] && (
+												{sectionGloss[
+													section.title
+												] && (
 													<span className={subGloss}>
 														{
 															sectionGloss[

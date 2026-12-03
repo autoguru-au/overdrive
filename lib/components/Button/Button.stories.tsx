@@ -9,12 +9,15 @@ import { FlexInline } from '../Flex/FlexInline';
 import { FlexStack } from '../Flex/FlexStack';
 import { Heading } from '../Heading/Heading';
 import { Icon } from '../Icon/Icon';
+import { OverdriveProvider } from '../OverdriveProvider';
+import type { ColorOverrides } from '../OverdriveProvider/useColorOverrides';
 import { EAlignment } from '../Positioner/alignment';
 import { Text } from '../Text/Text';
 import { TextAreaInput } from '../TextAreaInput/TextAreaInput';
 import { Tooltip } from '../Tooltip/Tooltip';
 
 import { Button, type ButtonProps } from './Button';
+import type { ButtonAppearance } from './Button.css';
 
 const meta: Meta<typeof Button> = {
 	title: 'Primitives/Buttons',
@@ -22,6 +25,7 @@ const meta: Meta<typeof Button> = {
 	component: Button,
 	args: {
 		as: 'button',
+		appearance: undefined,
 		variant: 'secondary',
 		size: 'medium',
 		minimal: false,
@@ -39,6 +43,10 @@ const meta: Meta<typeof Button> = {
 	argTypes: {
 		as: {
 			options: ['button', 'a'],
+		},
+		appearance: {
+			options: [undefined, 'solid', 'outlined', 'ghost'],
+			control: { type: 'select' },
 		},
 	},
 };
@@ -225,6 +233,162 @@ export const PrimaryOutlinedSet: Story = {
 		outlined: true,
 	},
 	render: TemplateMulti,
+};
+
+/* -------------------------------------------------------------------------
+ * The DS-2026 `appearance` matrix
+ * ---------------------------------------------------------------------- */
+
+interface AppearanceRow {
+	label: string;
+	variant: NonNullable<ButtonProps['variant']>;
+	appearance: NonNullable<ButtonAppearance>;
+}
+
+/** The six combinations the 2026 design draws. */
+const APPEARANCES: AppearanceRow[] = [
+	{ label: 'Primary solid', variant: 'primary', appearance: 'solid' },
+	{ label: 'Primary outlined', variant: 'primary', appearance: 'outlined' },
+	{ label: 'Critical solid', variant: 'danger', appearance: 'solid' },
+	{ label: 'Critical outlined', variant: 'danger', appearance: 'outlined' },
+	{
+		label: 'Secondary outlined',
+		variant: 'secondary',
+		appearance: 'outlined',
+	},
+	{ label: 'Secondary ghost', variant: 'secondary', appearance: 'ghost' },
+];
+
+const APPEARANCE_SIZES: Array<NonNullable<ButtonProps['size']>> = [
+	'medium',
+	'small',
+	'xsmall',
+];
+
+/**
+ * `:hover` and `:active` cannot be set from an arg, so those columns render
+ * the button onto an element carrying `data-hover` or `data-pressed`, the
+ * attributes the appearance selectors also match.
+ */
+const APPEARANCE_STATES: Array<{
+	label: string;
+	props: Partial<ButtonProps>;
+	iconOnly?: boolean;
+}> = [
+	{ label: 'Default', props: {} },
+	{ label: 'Hover', props: { as: <button data-hover="" /> } },
+	{ label: 'Pressed', props: { as: <button data-pressed="" /> } },
+	{ label: 'Disabled', props: { disabled: true } },
+	{ label: 'Loading', props: { isLoading: true } },
+	{ label: 'Rounded', props: { rounded: true } },
+	{ label: 'Icon only', props: { 'aria-label': 'Account' }, iconOnly: true },
+];
+
+const matrixGrid = {
+	display: 'grid',
+	gridTemplateColumns: `max-content repeat(${APPEARANCE_STATES.length}, max-content)`,
+	gap: '12px 16px',
+	alignItems: 'center',
+} as const;
+
+const AppearanceMatrix = ({ rows }: { rows: AppearanceRow[] }) => (
+	<FlexStack gap="6">
+		{rows.map(({ label, variant, appearance }) => (
+			<FlexStack gap="3" key={label}>
+				<Heading as="h3" size="4">
+					{label}
+				</Heading>
+				<div style={matrixGrid}>
+					<span />
+					{APPEARANCE_STATES.map((state) => (
+						<Text size="2" colour="light" key={state.label}>
+							{state.label}
+						</Text>
+					))}
+					{APPEARANCE_SIZES.map((size) => (
+						<React.Fragment key={size}>
+							<Text size="2" colour="light">
+								{size}
+							</Text>
+							{APPEARANCE_STATES.map((state) => (
+								<Button
+									key={state.label}
+									appearance={appearance}
+									size={size}
+									variant={variant}
+									withDoubleClicks
+									{...state.props}
+								>
+									{state.iconOnly ? (
+										<Icon icon={UserSquareIcon} />
+									) : (
+										<>
+											<Icon icon={UserSquareIcon} />
+											Button
+										</>
+									)}
+								</Button>
+							))}
+						</React.Fragment>
+					))}
+				</div>
+			</FlexStack>
+		))}
+	</FlexStack>
+);
+
+/**
+ * The 2026 design, opted into with `appearance`: every combination the design
+ * draws, at every size, in every state.
+ *
+ * Colour comes from the `color.button.*` tokens. Medium stays 48px so it
+ * lines up with inputs; small is 36px and xsmall 28px. Disabled keeps the
+ * same 30% fade as the established buttons. Every story above leaves
+ * `appearance` unset and is unaffected.
+ */
+export const Appearances: Story = {
+	parameters: { controls: { disable: true } },
+	render: () => <AppearanceMatrix rows={APPEARANCES} />,
+};
+
+const APPEARANCE_BRANDS: Array<{
+	name: string;
+	overrides?: Partial<ColorOverrides>;
+}> = [
+	{ name: 'No branding' },
+	{
+		name: 'Dark brand, white label',
+		overrides: { primaryBackground: '#6d39a8' },
+	},
+	{
+		name: 'Light brand, dark label',
+		overrides: { primaryBackground: '#e5bc01' },
+	},
+];
+
+/**
+ * A tenant brand reaches the primary rows through `OverdriveProvider`'s
+ * `colorOverrides`; critical and secondary are fixed by design. The label is
+ * derived for contrast against the brand, hover and pressed deepen from it
+ * only as far as the label still reads at 4.5:1, and the loading spinner
+ * takes the label colour.
+ */
+export const AppearancesBranded: Story = {
+	parameters: { controls: { disable: true } },
+	render: () => (
+		<FlexStack gap="8">
+			{APPEARANCE_BRANDS.map(({ name, overrides }) => (
+				<OverdriveProvider colorOverrides={overrides} key={name}>
+					<FlexStack gap="3">
+						<Heading as="h2" size="5">
+							{name}
+						</Heading>
+						<AppearanceMatrix rows={APPEARANCES.slice(0, 2)} />
+					</FlexStack>
+				</OverdriveProvider>
+			))}
+		</FlexStack>
+	),
 };
 
 type DictationState = 'idle' | 'listening' | 'processing';
