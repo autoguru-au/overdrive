@@ -846,5 +846,11 @@ export const ZeroLayoutShift: Story = {
 				await expect(new Set(sameWordsWidths).size).toBe(1);
 			},
 		);
+
+		// Ends at rest, the button included, so a snapshot never lands
+		// mid-fade.
+		await Promise.all(
+			document.getAnimations().map(({ finished }) => finished),
+		);
 	},
 };

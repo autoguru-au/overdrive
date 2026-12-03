@@ -889,11 +889,10 @@ export const InteractionTest: Story = {
 					),
 				).toHaveLength(1);
 				await userEvent.click(back);
-				// Left at rest, so a snapshot never lands mid-fade.
+				// Left at rest, the buttons included, so a snapshot never
+				// lands mid-fade.
 				await Promise.all(
-					list
-						.getAnimations({ subtree: true })
-						.map(({ finished }) => finished),
+					document.getAnimations().map(({ finished }) => finished),
 				);
 			},
 		);
