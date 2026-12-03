@@ -1,11 +1,10 @@
-import { globalLayer, keyframes, style } from '@vanilla-extract/css';
+import { globalLayer, style } from '@vanilla-extract/css';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
+import { arrive, MOTION_OK } from '../../styles/motion.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
-
-const REDUCED_MOTION_OFF = '(prefers-reduced-motion: no-preference)';
 
 /**
  * Hugs the button, and is the positioning context for the visually hidden
@@ -45,10 +44,6 @@ export const tick = style([
 	},
 ]);
 
-const arrive = keyframes({
-	from: { opacity: 0, transform: 'scale(0.6)' },
-});
-
 /**
  * The `icon` variant draws one icon at a time. One that replaces another
  * fades and grows in; the first one drawn does not.
@@ -57,8 +52,8 @@ export const arriving = style({
 	'@layer': {
 		[cssLayerComponent]: {
 			'@media': {
-				[REDUCED_MOTION_OFF]: {
-					animation: `${arrive} 200ms ${vars.animation.easing.decelerate}`,
+				[MOTION_OK]: {
+					animation: `${arrive} ${vars.animation.duration.medium} ${vars.animation.easing.decelerate}`,
 				},
 			},
 		},
@@ -95,8 +90,8 @@ const state = style({
 	'@layer': {
 		[cssLayerComponent]: {
 			'@media': {
-				[REDUCED_MOTION_OFF]: {
-					transitionDuration: '150ms',
+				[MOTION_OK]: {
+					transitionDuration: vars.animation.duration.short,
 					transitionProperty: 'opacity, transform',
 					transitionTimingFunction: vars.animation.easing.standard,
 				},

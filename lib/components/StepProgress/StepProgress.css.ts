@@ -1,7 +1,8 @@
-import { globalLayer, keyframes, style } from '@vanilla-extract/css';
+import { globalLayer, style } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
+import { arrive, MOTION_OK } from '../../styles/motion.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
@@ -678,10 +679,6 @@ export const circleCompletedOnDark = style({
 	},
 });
 
-const tickEnter = keyframes({
-	from: { opacity: 0, transform: 'scale(0.6)' },
-});
-
 /**
  * A tick that takes the place of a number arrives: it fades in as it grows to
  * size. The ticks a sequence is first drawn with are simply there. Transform
@@ -692,8 +689,8 @@ export const tickEntering = style({
 	'@layer': {
 		[cssLayerComponent]: {
 			'@media': {
-				'(prefers-reduced-motion: no-preference)': {
-					animation: `${tickEnter} 200ms ${vars.animation.easing.decelerate}`,
+				[MOTION_OK]: {
+					animation: `${arrive} ${vars.animation.duration.medium} ${vars.animation.easing.decelerate}`,
 				},
 			},
 		},

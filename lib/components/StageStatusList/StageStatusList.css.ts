@@ -2,6 +2,7 @@ import { globalLayer, keyframes, style } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
+import { MOTION_OK } from '../../styles/motion.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
@@ -37,8 +38,6 @@ const RAIL_GAP = vars.space['1'];
 
 /** How far the marker sits below the top of its stage. */
 const MARKER_INSET = `calc((${LABEL_LINE.lineHeight} - ${MARKER_SIZE}) / 2)`;
-
-const REDUCED_MOTION_OFF = '(prefers-reduced-motion: no-preference)';
 
 /**
  * A grid item refuses to shrink below its content by default. `minmax(0, 1fr)`
@@ -106,9 +105,9 @@ export const item = style({
 				backgroundColor: vars.color.border.emphasis,
 			},
 			'@media': {
-				[REDUCED_MOTION_OFF]: {
+				[MOTION_OK]: {
 					'::after': {
-						transition: `transform 200ms ${vars.animation.easing.standard}`,
+						transition: `transform ${vars.animation.duration.medium} ${vars.animation.easing.standard}`,
 					},
 				},
 			},
@@ -239,8 +238,8 @@ export const marker = recipe({
 				'@layer': {
 					[cssLayerComponent]: {
 						'@media': {
-							[REDUCED_MOTION_OFF]: {
-								animation: `${markerEnter} 200ms ${vars.animation.easing.decelerate}`,
+							[MOTION_OK]: {
+								animation: `${markerEnter} ${vars.animation.duration.medium} ${vars.animation.easing.decelerate}`,
 							},
 						},
 					},
