@@ -1571,8 +1571,12 @@ export const SectionMotionInteractionTest: Story = {
 		await step('closing slides the list shut', async () => {
 			await userEvent.click(reports);
 			await expect(reports).toHaveAttribute(EXPANDED, 'false');
-			// Out of the Tab order and the accessibility tree at once.
+			// Out of the Tab order and the accessibility tree at once, but
+			// still drawn while it slides shut.
 			await expect(clip).toHaveAttribute('inert');
+			await expect(getComputedStyle(clip).visibility).toBe(
+				reduced ? 'hidden' : 'visible',
+			);
 			await expect(transitioning(clip)).toEqual(
 				reduced ? [] : expect.arrayContaining(['grid-template-rows']),
 			);
