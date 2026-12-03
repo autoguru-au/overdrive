@@ -3,6 +3,7 @@ import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { focusOutline } from '../../styles/focusOutline.css';
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
+import { MOTION_OK } from '../../styles/motion.css';
 import { selectors } from '../../styles/selectors';
 import { breakpoints } from '../../themes/makeTheme';
 import { overdriveTokens as vars } from '../../themes/theme.css';
@@ -48,7 +49,7 @@ const RAIL_COLLAPSED = `calc(${LIST_COLLAPSED} + ${RAIL_BORDER})`;
  * a caret and one level of nesting would leave it a letter or two.
  */
 const RAIL_EXPANDED_MIN = `calc(${LIST_COLLAPSED} * 4)`;
-const TRANSITION_DURATION = '0.2s';
+const TRANSITION_DURATION = vars.animation.duration.medium;
 
 const SURFACE = vars.color.background.default;
 /**
@@ -295,7 +296,7 @@ export const row = recipe({
 						position: 'absolute',
 						zIndex: -1,
 						'@media': {
-							'(prefers-reduced-motion: no-preference)': {
+							[MOTION_OK]: {
 								transitionDuration: TRANSITION_DURATION,
 								transitionProperty: 'opacity',
 								transitionTimingFunction:
@@ -475,7 +476,7 @@ export const caret = recipe({
 					'&:dir(rtl)': { transform: 'scaleX(-1)' },
 				},
 				'@media': {
-					'(prefers-reduced-motion: no-preference)': {
+					[MOTION_OK]: {
 						transitionDuration: TRANSITION_DURATION,
 						transitionProperty: 'transform',
 						transitionTimingFunction:
@@ -589,8 +590,60 @@ export const groupLabel = recipe({
 });
 
 /**
- * The list a section discloses. It sets no `display`, so the `hidden`
- * attribute alone decides whether it is rendered.
+ * Holds the list a section discloses, and opens and closes it. Its one row
+ * grows from `0fr` to `1fr`, the height of the list, so the rows below slide
+ * rather than jump, in step with the caret. The gap above the list opens with
+ * it, so a closed section takes no room at all.
+ *
+ * A closed list is `visibility: hidden`, out of the accessibility tree and
+ * the Tab order. On close that waits for the height to reach nothing; on open
+ * it is visible at once. Under reduced motion it opens and closes instantly.
+ */
+const PANEL_MOTION = (visibilityDelay: string) =>
+	[
+		`grid-template-rows ${TRANSITION_DURATION} ${vars.animation.easing.standard}`,
+		`padding-block-start ${TRANSITION_DURATION} ${vars.animation.easing.standard}`,
+		`visibility 0s linear ${visibilityDelay}`,
+	].join(', ');
+
+export const panelClip = recipe({
+	base: {
+		'@layer': {
+			[cssLayerComponent]: {
+				display: 'grid',
+				gridTemplateRows: '0fr',
+				paddingBlockStart: 0,
+				visibility: 'hidden',
+				'@media': {
+					[MOTION_OK]: {
+						transition: PANEL_MOTION(TRANSITION_DURATION),
+					},
+				},
+			},
+		},
+	},
+	variants: {
+		open: {
+			false: {},
+			true: {
+				'@layer': {
+					[cssLayerComponent]: {
+						gridTemplateRows: '1fr',
+						paddingBlockStart: ROW_GAP,
+						visibility: 'visible',
+						'@media': {
+							[MOTION_OK]: { transition: PANEL_MOTION('0s') },
+						},
+					},
+				},
+			},
+		},
+	},
+});
+
+/**
+ * The list a section discloses. It may be shorter than its rows while its
+ * section opens or closes, and clips them meanwhile.
  *
  * In the expanded rail the list of a collapsible section runs beside a rule
  * dropped from the middle of the section's icon, and its labels start where
@@ -603,7 +656,13 @@ export const panel = recipe({
 	base: {
 		'@layer': {
 			[cssLayerComponent]: {
-				marginBlockStart: ROW_GAP,
+				// A grid item will not shrink below its content by default:
+				// a long label would widen the rail.
+				minBlockSize: 0,
+				minInlineSize: 0,
+				// `clip`, not `hidden`: a row focused while its section is
+				// still opening must not scroll the list inside its clip.
+				overflow: 'clip',
 			},
 		},
 	},

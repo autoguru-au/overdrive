@@ -126,30 +126,34 @@ exports[`<SideNav /> > should match snapshot 1`] = `
             </svg>
           </span>
         </button>
-        <ul
-          aria-labelledby="_r_3_"
-          class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_ul__18vhvliz elementReset_list__18vhvli7 SideNav_panel__kfxy7eu SideNav_panel_indented_true__kfxy7ew"
-          id="_r_4_"
+        <div
+          class="SideNav_panelClip__kfxy7eu SideNav_panelClip_open_true__kfxy7ew"
         >
-          <li
-            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_li__18vhvli11  SideNav_item__kfxy7e8"
-            data-disabled=""
-            data-od-component="side-nav-item"
+          <ul
+            aria-labelledby="_r_3_"
+            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_ul__18vhvliz elementReset_list__18vhvli7 SideNav_panel__kfxy7ex SideNav_panel_indented_true__kfxy7ez"
+            id="_r_4_"
           >
-            <a
-              aria-disabled="true"
-              class="SideNav_row__kfxy7ec SideNav_row_disabled_true__kfxy7ed SideNav_row_hanging_true__kfxy7ee"
-              role="link"
-              tabindex="-1"
+            <li
+              class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_li__18vhvli11  SideNav_item__kfxy7e8"
+              data-disabled=""
+              data-od-component="side-nav-item"
             >
-              <span
-                class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p2_mobile__onxwjul6 sprinkles_lineHeight_p2_mobile__onxwjuja sprinkles_color_tertiary__onxwju8m sprinkles_fontWeight_normal__onxwjue8 SideNav__kfxy7ek SideNav_labelBase__kfxy7ej SideNav_label_leading_false__kfxy7el"
+              <a
+                aria-disabled="true"
+                class="SideNav_row__kfxy7ec SideNav_row_disabled_true__kfxy7ed SideNav_row_hanging_true__kfxy7ee"
+                role="link"
+                tabindex="-1"
               >
-                Profile
-              </span>
-            </a>
-          </li>
-        </ul>
+                <span
+                  class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  typography_common__yhjp33f sprinkles_fontSize_p2_mobile__onxwjul6 sprinkles_lineHeight_p2_mobile__onxwjuja sprinkles_color_tertiary__onxwju8m sprinkles_fontWeight_normal__onxwjue8 SideNav__kfxy7ek SideNav_labelBase__kfxy7ej SideNav_label_leading_false__kfxy7el"
+                >
+                  Profile
+                </span>
+              </a>
+            </li>
+          </ul>
+        </div>
       </li>
     </ul>
   </nav>
