@@ -294,6 +294,34 @@ describe('useColorOverrides', () => {
 			);
 		});
 
+		// The label sits on every state, not only the resting fill, so each
+		// one has to keep it at 4.5:1. A bright brand under dark ink is the
+		// case a fixed step got wrong: deepening it sinks the fill into the
+		// label.
+		const guardBrands = {
+			purple: BRAND,
+			yellow: BRIGHT,
+			orange: '#f47920',
+			teal: '#008c95',
+			navy: '#0b2545',
+		};
+
+		describe.each(Object.entries(themes))('on %s', (_, tokens) => {
+			it.each(Object.entries(guardBrands))(
+				'keeps the label at 4.5:1 on the %s brand when hovered and pressed',
+				(_name, brand) => {
+					const result = vars({ primaryBackground: brand }, tokens);
+					const label = solid(result, 'text');
+
+					for (const leaf of ['hover', 'pressed'])
+						expect(
+							legibleOn(label, solid(result, leaf)),
+							`${leaf} ${solid(result, leaf)} under ${label}`,
+						).toBe(true);
+				},
+			);
+		});
+
 		it('keeps an explicit primaryForeground as the label, as the legacy path does', () => {
 			const result = vars({
 				primaryBackground: BRIGHT,

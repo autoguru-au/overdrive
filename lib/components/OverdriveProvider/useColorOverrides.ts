@@ -337,6 +337,45 @@ const deriveLinkStateForSurface = (
 	return clearsAA(candidate, surface) ? candidate : resting;
 };
 
+/**
+ * How far a solid button fill can deepen from the brand, up to `limit`, before
+ * its label stops reading on it at 4.5:1.
+ *
+ * A brand with room to spare gets `limit` itself, so it steps exactly as base
+ * does. A bright brand under dark ink darkens towards the ink, so the room ends
+ * at the deepest whole step that still clears. If nothing in reach clears, the
+ * label already fails on the brand: deepening is kept only when it reads better
+ * than standing still, so the guard never makes a state worse.
+ */
+const legibleSolidRoom = (
+	brand: string,
+	label: string,
+	isDarkTheme: boolean,
+	limit: number,
+): number => {
+	const at = (amount: number) =>
+		shadedColour({
+			colour: brand,
+			isDarkTheme,
+			direction: 'backward',
+			intensity: amount,
+		});
+
+	// Measuring an unparseable colour would read it as black, so keep base's
+	// step rather than act on a guess.
+	if (!canMeasureContrast(brand) || !canMeasureContrast(label)) return limit;
+	if (clearsAA(label, at(limit))) return limit;
+
+	for (let step = Math.ceil(limit / shadeStep) - 1; step > 0; step--) {
+		if (clearsAA(label, at(step * shadeStep))) return step * shadeStep;
+	}
+
+	// `getContrastRatio` is min/max, so the smaller value reads better.
+	return getContrastRatio(label, at(limit)) < getContrastRatio(label, brand)
+		? limit
+		: 0;
+};
+
 const changedFrom = (supplied: string, derived: string | null): boolean =>
 	derived !== null && derived.toLowerCase() !== supplied.toLowerCase();
 
@@ -458,17 +497,30 @@ const resolveColorOverrideStyles = (
 		});
 
 		// The solid fill is the brand verbatim, like the legacy path; its
-		// states deepen from it by base's own steps.
-		const solidState = (intensity: number) =>
-			shadedColour({
-				colour: primaryBackground,
+		// states deepen from it by base's own steps. Where the label would
+		// stop reading before pressed is reached, hover and pressed shrink
+		// together into the room there is, so pressed stays past hover. The
+		// border carries no text, so it takes the full step.
+		const solidShade = (intensity: number) =>
+			// `shadedColour` reads 0 as "use the default amount"
+			intensity > 0
+				? shadedColour({
+						colour: primaryBackground,
+						isDarkTheme,
+						direction: 'backward',
+						intensity,
+					})
+				: primaryBackground;
+		const solidScale =
+			legibleSolidRoom(
+				primaryBackground,
+				buttonForeground,
 				isDarkTheme,
-				direction: 'backward',
-				intensity,
-			});
-		solidHover = solidState(solidStateStep.hover);
-		solidPressed = solidState(solidStateStep.pressed);
-		solidBorder = solidState(solidStateStep.border);
+				solidStateStep.pressed,
+			) / solidStateStep.pressed;
+		solidHover = solidShade(solidStateStep.hover * solidScale);
+		solidPressed = solidShade(solidStateStep.pressed * solidScale);
+		solidBorder = solidShade(solidStateStep.border);
 
 		brandSubtle = shadedColour({
 			colour: primaryBackground,
