@@ -214,6 +214,11 @@ export const tokens = {
 				outlined: {
 					border: colourMap.green['800'], // #18856f
 					text: colourMap.green['800'], // #18856f
+					// The `appearance="outlined"` label. It sits on both state
+					// tints as well as the page, and green800 drops under 4.5:1
+					// on them (4.36:1 hover, 4.09:1 pressed). `text` stays the
+					// legacy `outlined` label, so that button is unchanged.
+					label: colourMap.green['900'], // #00574c — 7.68:1 on pressed
 					hover: colourMap.green['100'], // #f2fdf9
 					pressed: colourMap.green['200'], // #e3f8f0
 				},
