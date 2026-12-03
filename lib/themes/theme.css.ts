@@ -217,6 +217,7 @@ const THEME_CONTRACT = {
 				outlined: {
 					border: 'color-button-primary-outlined-border',
 					text: 'color-button-primary-outlined-text',
+					label: 'color-button-primary-outlined-label',
 					hover: 'color-button-primary-outlined-hover',
 					pressed: 'color-button-primary-outlined-pressed',
 				},
