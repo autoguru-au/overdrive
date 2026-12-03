@@ -269,6 +269,12 @@ export const tokens = deepmerge(baseTokens, {
 			decelerate: 'cubic-bezier(0.0, 0.0, 0.2, 1)',
 			accelerate: 'cubic-bezier(0.4, 0.0, 1, 1)',
 		},
+		duration: {
+			quick: '100ms',
+			short: '150ms',
+			medium: '200ms',
+			long: '300ms',
+		},
 	},
 	icon: {
 		size: {

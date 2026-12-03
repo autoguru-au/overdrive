@@ -539,6 +539,17 @@ const THEME_CONTRACT = {
 			decelerate: 'animation-easing-decelerate',
 			accelerate: 'animation-easing-accelerate',
 		},
+		/**
+		 * How long a transition or animation runs. Press and hover feedback is
+		 * `quick`, small swaps are `short`, control state and arrivals are
+		 * `medium`, larger surfaces and entrances are `long`.
+		 */
+		duration: {
+			quick: 'animation-duration-quick',
+			short: 'animation-duration-short',
+			medium: 'animation-duration-medium',
+			long: 'animation-duration-long',
+		},
 	},
 	icon: {
 		size: {
