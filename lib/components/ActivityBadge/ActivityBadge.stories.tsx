@@ -803,14 +803,32 @@ export const ZeroLayoutShift: Story = {
 
 		for (const { name, props } of LAYOUT_STATES.slice(1)) {
 			await step(`holds its box: ${name}`, async () => {
+				const dot = dotOf(badge());
+				const status = badge().getAttribute(DATA_STATUS);
 				await userEvent.click(next);
 				await expect(canvas.getAllByText(name)[0]).toBeVisible();
 				await expect(badge()).toHaveAttribute(
 					DATA_STATUS,
 					props.status,
 				);
+				// A new status fades the dot and its halo to its colour.
+				await expect(
+					dot
+						.getAnimations({ subtree: true })
+						.filter(
+							(animation) =>
+								animation instanceof CSSTransition &&
+								animation.transitionProperty ===
+									'background-color',
+						),
+				).toHaveLength(props.status === status ? 0 : 2);
 
 				await expect(measure()).toEqual(initial);
+				await Promise.all(
+					badge()
+						.getAnimations({ subtree: true })
+						.map(({ finished }) => finished),
+				);
 
 				if (
 					props.label === SAME_WORDS.label &&

@@ -27,9 +27,9 @@ const DRAG_REJECTED = '[data-drag-state="rejected"]';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 /**
- * How long a drag state takes to arrive and leave. Only opacity and transform
- * are animated, so a state change never costs a layout or a repaint of the
- * page around the zone.
+ * How long a drag state takes to arrive and leave. Only opacity, transform and
+ * the badge's colours are animated, so a state change never costs a layout or
+ * a repaint of the page around the zone.
  */
 const fade = (property: 'opacity' | 'transform') =>
 	`${property} 0.15s ${vars.animation.easing.standard}`;
@@ -183,7 +183,13 @@ export const iconSlot = style({
 			inlineSize: BADGE_SIZE,
 			marginBlockEnd: vars.space['3'],
 			placeItems: 'center',
-			transition: fade('transform'),
+			// The badge takes its drag colours as it lifts, not a frame
+			// before. Paint only, and the badge alone.
+			transition: [
+				fade('transform'),
+				`background-color ${vars.animation.duration.short} ${vars.animation.easing.standard}`,
+				`color ${vars.animation.duration.short} ${vars.animation.easing.standard}`,
+			].join(', '),
 
 			selectors: {
 				[`${root}${DRAG_VALID} &`]: {

@@ -698,6 +698,19 @@ export const LongCopyJapanese: Story = {
 /** Story-only controls. They drive the sequence and are no part of the component. */
 const CONTROLS = { back: 'Back', next: 'Next' } as const;
 
+/** Whether a step's item is the current step. */
+const isCurrent = (item: Element) => item.getAttribute(ARIA_CURRENT) === 'step';
+
+/** The colour transitions running on an element. */
+const colourFades = (element: Element, property: string) =>
+	element
+		.getAnimations()
+		.filter(
+			(animation) =>
+				animation instanceof CSSTransition &&
+				animation.transitionProperty === property,
+		);
+
 /**
  * Draws the sequences it is given and two buttons that move all of them
  * through the flow together, from the first step to one past the last.
@@ -861,6 +874,29 @@ export const InteractionTest: Story = {
 				nav.querySelectorAll('a[href], button, input, [tabindex]'),
 			).toHaveLength(0);
 		});
+
+		await step(
+			'the step that becomes current takes its colour over a moment',
+			async () => {
+				const before = items.findIndex((item) => isCurrent(item));
+				await userEvent.click(next);
+				const after = items[before + 1];
+				await expect(isCurrent(after)).toBe(true);
+				await expect(
+					colourFades(
+						circleOf(after.querySelector(ITEM)!),
+						'background-color',
+					),
+				).toHaveLength(1);
+				await userEvent.click(back);
+				// Left at rest, so a snapshot never lands mid-fade.
+				await Promise.all(
+					list
+						.getAnimations({ subtree: true })
+						.map(({ finished }) => finished),
+				);
+			},
+		);
 	},
 };
 
