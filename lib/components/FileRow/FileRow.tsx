@@ -6,7 +6,13 @@ import {
 	WarningCircleIcon,
 } from '@autoguru/icons';
 import { clamp } from '@autoguru/utilities';
-import React, { type FunctionComponent, type ReactNode } from 'react';
+import clsx from 'clsx';
+import React, {
+	type FunctionComponent,
+	type ReactNode,
+	useEffect,
+	useState,
+} from 'react';
 
 import type { TestIdProp } from '../../types';
 import { dataAttrs } from '../../utils/dataAttrs';
@@ -248,6 +254,19 @@ const splitName = (name: string) => {
 	};
 };
 
+/**
+ * How long a completed file's bar keeps showing while it fills to the end:
+ * `ProgressBar`'s own width transition, `0.2s` in `ProgressBar.css.ts`.
+ */
+const FINISH_MS = 200;
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+/** Whether the person has asked for less motion. Never true outside a browser. */
+const prefersReducedMotion = () =>
+	typeof globalThis.matchMedia === 'function' &&
+	globalThis.matchMedia(REDUCED_MOTION).matches;
+
 /** Whether a slot holds something React will draw. */
 const hasContent = (node: ReactNode) =>
 	node !== undefined &&
@@ -295,14 +314,42 @@ export const FileRow: FunctionComponent<FileRowProps> = ({
 	testId,
 }) => {
 	const isInFlight = status === 'uploading' || status === 'processing';
-	const isOutcome = status === 'complete' || status === 'error';
+	const reachedOutcome = status === 'complete' || status === 'error';
 	// The bar is drawn only for a file in flight whose amount is known. In
 	// every other case there is no value, and the hidden bar rests at zero so
 	// it never runs backwards when it is next shown.
-	const value =
+	const flightValue =
 		isInFlight && typeof progress === 'number' && !Number.isNaN(progress)
 			? clamp(progress, 0, 1)
 			: undefined;
+
+	// A file that completes while its bar shows keeps the bar for a moment,
+	// so the bar is seen to reach the end before the outcome takes its place.
+	// An outcome that replaces another status arrives: it fades in, and its
+	// glyph grows in. What the row is first drawn with is simply there.
+	const [previous, setPrevious] = useState({ status, flightValue });
+	const [finishing, setFinishing] = useState(false);
+	const [outcomeArrives, setOutcomeArrives] = useState(false);
+	if (previous.status !== status || previous.flightValue !== flightValue) {
+		if (previous.status !== status) {
+			setOutcomeArrives(reachedOutcome);
+			setFinishing(
+				// Even from a full bar: it may still be filling to it.
+				status === 'complete' &&
+					previous.flightValue !== undefined &&
+					!prefersReducedMotion(),
+			);
+		}
+		setPrevious({ status, flightValue });
+	}
+	useEffect(() => {
+		if (!finishing) return;
+		const timeout = setTimeout(() => setFinishing(false), FINISH_MS);
+		return () => clearTimeout(timeout);
+	}, [finishing]);
+
+	const isOutcome = reachedOutcome && !finishing;
+	const value = finishing ? 1 : flightValue;
 	const showProgress = value !== undefined;
 	const { stem, shared, tail } = splitName(name);
 	const hasMeta = hasContent(meta);
@@ -381,18 +428,26 @@ export const FileRow: FunctionComponent<FileRowProps> = ({
 					})}
 				>
 					{showsWords && !showProgress ? (
-						<span aria-hidden className={styles.separator}>
+						<span
+							aria-hidden
+							className={clsx(
+								styles.separator,
+								outcomeArrives && isOutcome && styles.fadingIn,
+							)}
+						>
 							·
 						</span>
 					) : null}
 					{outcomeIcon ? (
 						<span
 							aria-hidden
-							className={
+							className={clsx(
 								styles.glyph[
 									status as keyof typeof OUTCOME_ICON
-								]
-							}
+								],
+								outcomeArrives && styles.arriving,
+							)}
+							key={status}
 						>
 							<Icon icon={outcomeIcon} size="small" />
 						</span>
@@ -405,14 +460,23 @@ export const FileRow: FunctionComponent<FileRowProps> = ({
 						</span>
 					) : null}
 					<Text color="secondary" size="3">
-						{isOutcome ? null : statusText}
+						{isOutcome || finishing ? null : statusText}
 					</Text>
 					<Text
 						color={status === 'error' ? 'alertText' : 'successText'}
 						role="status"
 						size="3"
 					>
-						{isOutcome ? statusText : null}
+						{isOutcome ? (
+							<span
+								className={
+									outcomeArrives ? styles.fadingIn : undefined
+								}
+								key={status}
+							>
+								{statusText}
+							</span>
+						) : null}
 					</Text>
 				</span>
 			</div>
