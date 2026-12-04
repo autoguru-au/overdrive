@@ -375,8 +375,8 @@ export const Standard: Story = {};
  * `onOpenChange` to control it, which is how "Closed to start" begins closed
  * here. `collapsible={false}` turns the header into a small group label over
  * items that are always shown, drawn like any other item. The current page
- * here is inside a section. It is marked exactly as a top-level page is, and
- * its tint covers its stretch of the section's rule.
+ * here is inside a section. It is marked as a top-level page is, with its tint
+ * and bar inside the section, clear of the section's rule.
  */
 export const Sections: Story = {
 	args: {
@@ -461,6 +461,7 @@ const STATE = {
 	headerFocused: 'Section, focused',
 	nestedHovered: 'Nested, hovered',
 	nestedFocused: 'Nested, focused',
+	nestedCurrent: 'Nested, current page',
 } as const;
 
 /**
@@ -507,6 +508,11 @@ export const ItemStates: Story = {
 					{ label: STATE.nestedHovered, href: '#nested-hover' },
 					{ label: STATE.nestedFocused, href: '#nested-focus' },
 					{
+						label: STATE.nestedCurrent,
+						href: '#nested-current',
+						selected: true,
+					},
+					{
 						label: 'Nested, disabled',
 						href: '#nested-disabled',
 						disabled: true,
@@ -526,7 +532,7 @@ export const ItemStates: Story = {
 			},
 		],
 	},
-	play: async ({ canvasElement }) => {
+	play: async ({ args, canvasElement }) => {
 		// Every rail: a decorator may draw the story once per theme.
 		const canvas = within(canvasElement);
 		// A name that matches nothing would leave its state undrawn, and
@@ -555,6 +561,28 @@ export const ItemStates: Story = {
 		]) {
 			for (const row of await rowsNamed(name)) {
 				row.dataset.focusVisible = '';
+			}
+		}
+
+		// A nested row, and with it its tint, bar and focus ring, starts
+		// clear of the rule its section drops beside its rows. The icon-only
+		// rail draws no rule.
+		if (args.type === 'iconOnly') return;
+		for (const name of [
+			STATE.nestedHovered,
+			STATE.nestedFocused,
+			STATE.nestedCurrent,
+		]) {
+			for (const row of await rowsNamed(name)) {
+				const list = row.closest('ul')!;
+				const rule = getComputedStyle(list, '::before');
+				const ruleEnd =
+					list.getBoundingClientRect().left +
+					Number.parseFloat(rule.left) +
+					Number.parseFloat(rule.width);
+				await expect(row.getBoundingClientRect().left).toBeGreaterThan(
+					ruleEnd,
+				);
 			}
 		}
 	},

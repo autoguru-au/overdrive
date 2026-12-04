@@ -336,13 +336,15 @@ export const row = recipe({
 			},
 		},
 		// A row under its section's label in the expanded rail. The row
-		// itself still runs the width of the rail, over the section's rule,
-		// so its tint and its bar sit exactly where a top-level row's do.
+		// starts just clear of the section's rule, so its tint, its bar and
+		// its focus ring stay inside the section, and its content starts
+		// where it would have with the indent as padding: nothing moves.
 		hanging: {
 			true: {
 				'@layer': {
 					[cssLayerComponent]: {
-						paddingInlineStart: NESTED_INDENT,
+						inlineSize: `calc(100% - ${NESTED_INDENT})`,
+						marginInlineStart: NESTED_INDENT,
 					},
 				},
 			},
@@ -665,8 +667,8 @@ export const panelClip = recipe({
  * In the expanded rail the list of a collapsible section runs beside a rule
  * dropped from the middle of the section's icon, and its labels start where
  * the section's label starts. That is the hierarchy: an item inside a section
- * sits under its label, never to the left of it. The rule lies behind the
- * rows, so a tinted row covers its stretch of it. The icon-only rail has no
+ * sits under its label, never to the left of it. The rows start clear of the
+ * rule, so it always shows. The icon-only rail has no
  * labels to sit under, so its rows stay in the one column.
  */
 export const panel = recipe({
