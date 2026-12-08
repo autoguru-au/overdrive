@@ -210,7 +210,7 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 /**
  * Story-only: the keyframe animation an element runs, read from its computed
  * style, so a short fade that has already ended still counts. Returns its
- * name, duration, and the properties its keyframes set.
+ * duration, the properties its keyframes set, and the opacity it starts from.
  */
 const entranceOf = (element: Element) => {
 	const { animationName, animationDuration } = getComputedStyle(element);
@@ -224,7 +224,12 @@ const entranceOf = (element: Element) => {
 	const properties = Array.from(keyframes?.cssRules ?? []).flatMap((frame) =>
 		Array.from((frame as CSSKeyframeRule).style),
 	);
-	return { duration: animationDuration, properties };
+	const from = keyframes?.cssRules[0] as CSSKeyframeRule | undefined;
+	return {
+		duration: animationDuration,
+		properties,
+		from: from?.style.opacity,
+	};
 };
 
 /**
@@ -253,7 +258,11 @@ export const EntranceInteractionTest: Story = {
 				await expect(entranceOf(surface)).toEqual(
 					reduced
 						? null
-						: { duration: '0.15s', properties: ['opacity'] },
+						: {
+								duration: '0.15s',
+								properties: ['opacity'],
+								from: '0',
+							},
 				);
 				await Promise.all(
 					surface.getAnimations().map(({ finished }) => finished),
