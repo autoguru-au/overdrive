@@ -272,7 +272,9 @@ export const EntranceTest: Story = {
 
 			await step('both come to rest at full strength', async () => {
 				await Promise.all(
-					document.getAnimations().map(({ finished }) => finished),
+					[backdrop, dialog]
+						.flatMap((element) => element.getAnimations())
+						.map(({ finished }) => finished),
 				);
 				// With transitions off there is nothing to wait for, so wait
 				// for the open state itself.
