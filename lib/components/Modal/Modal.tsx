@@ -90,6 +90,12 @@ const reducer: Reducer<State, Action> = (prevState, action) => {
 
 const openEscapeModals: object[] = [];
 
+/**
+ * How long a closing modal stays on screen while it fades out: the value of
+ * `animation.duration.long`, which its fade runs over.
+ */
+const CLOSE_DURATION_MS = 300;
+
 export const Modal: FunctionComponent<ModalProps> = ({
 	isOpen,
 	hideBackdrop = false,
@@ -116,7 +122,7 @@ export const Modal: FunctionComponent<ModalProps> = ({
 		if (state === 'CLOSING') {
 			const timer = setTimeout(() => {
 				dispatch('ANIMATION_COMPLETE');
-			}, 300);
+			}, CLOSE_DURATION_MS);
 			return () => clearTimeout(timer);
 		}
 
@@ -176,13 +182,15 @@ export const Modal: FunctionComponent<ModalProps> = ({
 								? 'none'
 								: undefined
 						}
-						opacity={state === 'OPEN' ? undefined : 0}
 						// eslint-disable-next-line no-restricted-syntax -- RETAINED: intent-derived ref ("neutral" resolves via colours.intent.neutral), reverted by the C-theme-bridge corrective package — never repointed pre-major (docs/ds2026-plan/track-c.md §1.5 + deviation 12).
 						backgroundColour={
 							hideBackdrop ? 'transparent' : 'neutral'
 						}
 						className={[
 							styles.backdrop.root,
+							state === 'OPENING'
+								? styles.backdrop.opening
+								: styles.backdrop.shown,
 							styles.transition,
 							hideBackdrop && styles.backdrop.invisible,
 						]}
