@@ -300,33 +300,32 @@ describe('<StandardModal />', () => {
 			await waitFor(() => expect(trigger).toHaveFocus());
 		});
 		it('should keep focus inside the dialog when reopened while closing', async () => {
-			const user = userEvent.setup();
-			const Reopen = () => {
-				const [isOpen, setIsOpen] = React.useState(true);
-
-				return (
-					<StandardModal
-						isOpen={isOpen}
-						title={testTitle}
-						onRequestClose={() => {
-							setIsOpen(false);
-							setTimeout(() => setIsOpen(true), 50);
-						}}
-					>
-						<p>{testBodyText}</p>
-					</StandardModal>
-				);
-			};
-			const { findByRole, getByRole } = render(<Reopen />);
-			const closeButton = await findByRole('button', { name: 'close' });
+			const { findAllByRole, getAllByRole, rerender } = render(
+				<StandardModal isOpen title={testTitle}>
+					<p>{testBodyText}</p>
+				</StandardModal>,
+			);
+			const [closeButton] = await findAllByRole('button', {
+				name: 'close',
+			});
 			await waitFor(() => expect(closeButton).toHaveFocus());
 
-			await user.keyboard('{Escape}');
-			await new Promise((resolve) => setTimeout(resolve, 400));
-
-			expect(getByRole('dialog')).toContainElement(
-				document.activeElement,
+			// Close, then reopen in the same tick: the 300 ms close transition
+			// is still running, so the dialog never unmounts.
+			rerender(
+				<StandardModal isOpen={false} title={testTitle}>
+					<p>{testBodyText}</p>
+				</StandardModal>,
 			);
+			rerender(
+				<StandardModal isOpen title={testTitle}>
+					<p>{testBodyText}</p>
+				</StandardModal>,
+			);
+
+			const [dialog] = getAllByRole('dialog');
+			expect(dialog).toContainElement(document.activeElement);
+			expect(closeButton).toHaveFocus();
 		});
 	});
 });

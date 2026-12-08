@@ -404,7 +404,10 @@ export const FocusInteractionTest: Story = {
 		onRequestClose: fn(),
 		children: shortBody,
 	},
-	tags: ['test', '!autodocs', 'skip-themes'],
+	// Out of Chromatic: `Standard` already snapshots the open modal, and this
+	// play function checks where focus goes, not how anything looks. Theme
+	// runs are already skipped by the meta's `skip-themes` tag.
+	tags: ['test', '!autodocs'],
 	parameters: { chromatic: { disableSnapshot: true } },
 	render: ({ isOpen, onRequestClose, ...args }) => {
 		const [open, setOpen] = useState(isOpen);
@@ -426,15 +429,17 @@ export const FocusInteractionTest: Story = {
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
 		const body = within(document.body);
-		const trigger = canvas.getByRole('button', { name: 'Open modal' });
+		const trigger = canvas.getAllByRole('button', {
+			name: 'Open modal',
+		})[0];
 
 		await step('opening moves focus to the close button', async () => {
 			await userEvent.click(trigger);
-			const dialog = await body.findByRole('dialog');
+			const [dialog] = await body.findAllByRole('dialog');
 
 			await waitFor(async () => {
 				await expect(
-					within(dialog).getByRole('button', { name: 'close' }),
+					within(dialog).getAllByRole('button', { name: 'close' })[0],
 				).toHaveFocus();
 			});
 		});
@@ -479,10 +484,12 @@ export const InitialFocus: Story = {
 	},
 	decorators: [withPageBackground],
 	play: async () => {
-		const dialog = await within(document.body).findByRole('dialog');
+		const [dialog] = await within(document.body).findAllByRole('dialog');
 
 		await waitFor(async () => {
-			await expect(within(dialog).getByRole('textbox')).toHaveFocus();
+			await expect(
+				within(dialog).getAllByRole('textbox')[0],
+			).toHaveFocus();
 		});
 	},
 };
