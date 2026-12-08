@@ -71,11 +71,34 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 const FIRST = 'Saved the booking';
 const SECOND = 'Sent the invoice';
 
-/** Story-only: the keyframe animations running on an element. */
-const arrivals = (element: HTMLElement) =>
-	element
-		.getAnimations()
-		.filter((animation) => animation instanceof CSSAnimation);
+/**
+ * Story-only: the keyframe animation an element runs, read from its computed
+ * style, so a short entrance that has already ended still counts. Returns its
+ * duration and its first keyframe.
+ */
+const entranceOf = (element: Element) => {
+	const { animationName, animationDuration } = getComputedStyle(element);
+	if (animationName === 'none') return null;
+	const keyframes = Array.from(document.styleSheets)
+		.flatMap((sheet) => Array.from(sheet.cssRules))
+		.find(
+			(rule): rule is CSSKeyframesRule =>
+				rule instanceof CSSKeyframesRule && rule.name === animationName,
+		);
+	const from = keyframes?.cssRules[0] as CSSKeyframeRule | undefined;
+	return {
+		duration: animationDuration,
+		from: {
+			opacity: from?.style.opacity,
+			// Up from above its place: a negative vertical offset.
+			fromAbove: /translateY\(calc\(.+\* -1\)\)/.test(
+				from?.style.transform ?? '',
+			),
+		},
+	};
+};
+
+const DROP_IN = { duration: '0.2s', from: { opacity: '0', fromAbove: true } };
 
 /** Story-only: resolves once every animation on the page has finished. */
 const settle = () =>
@@ -120,7 +143,9 @@ export const EntranceTest = {
 					canvas.getByRole('button', { name: 'First' }),
 				);
 				const first = await toastOf(FIRST);
-				await expect(arrivals(first)).toHaveLength(reduced ? 0 : 1);
+				await expect(entranceOf(first)).toEqual(
+					reduced ? null : DROP_IN,
+				);
 				await settle();
 				await expect(getComputedStyle(first).opacity).toBe('1');
 				await expect(getComputedStyle(first).transform).toBe('none');
@@ -134,7 +159,7 @@ export const EntranceTest = {
 				canvas.getByRole('button', { name: 'Second' }),
 			);
 			const second = await toastOf(SECOND);
-			await expect(arrivals(second)).toHaveLength(reduced ? 0 : 1);
+			await expect(entranceOf(second)).toEqual(reduced ? null : DROP_IN);
 			await expect(first.getBoundingClientRect().toJSON()).toEqual(
 				before,
 			);
