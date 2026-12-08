@@ -12,7 +12,7 @@ const wash = {
 
 export const root = style({
 	borderBottomColor: vars.color.border.default,
-	transition: `background-color 0.2s ${vars.animation.easing.accelerate}`,
+	transition: `background-color ${vars.animation.duration.medium} ${vars.animation.easing.accelerate}`,
 
 	'@layer': {
 		/*

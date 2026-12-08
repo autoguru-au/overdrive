@@ -103,7 +103,7 @@ export const checkbox = style([
 				background: tokens.color.background.default,
 				borderColor: tokens.border.colours.gray,
 				color: 'transparent',
-				transitionDuration: '100ms',
+				transitionDuration: tokens.animation.duration.quick,
 				transitionProperty: 'background',
 				transitionTimingFunction: 'ease-in',
 				selectors: {

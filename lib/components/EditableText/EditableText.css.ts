@@ -10,9 +10,9 @@ export const root = style({
 		[cssLayerComponent]: {
 			boxShadow: `inset 0 -1px 0 0 ${vars.color.foreground.tertiary}`,
 			transitionDelay: '0s',
-			transitionDuration: '0.2s',
+			transitionDuration: vars.animation.duration.medium,
 			transitionProperty: 'box-shadow',
-			transitionTimingFunction: 'cubic-bezier(0, 0, 0.2, 1)',
+			transitionTimingFunction: vars.animation.easing.decelerate,
 		},
 	},
 });

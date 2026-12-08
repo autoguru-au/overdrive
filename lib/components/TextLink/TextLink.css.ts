@@ -2,6 +2,7 @@ import { globalLayer, globalStyle, style } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
+import { MOTION_OK } from '../../styles/motion.css';
 import { selectors } from '../../styles/selectors';
 import { sprinkles } from '../../styles/sprinkles.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
@@ -20,9 +21,9 @@ export const focusRing = style({
 export const root = style({
 	boxShadow: `inset 0 0px 0 0 ${vars.color.link.primary}`,
 	transitionDelay: '0s',
-	transitionDuration: '0.2s',
+	transitionDuration: vars.animation.duration.medium,
 	transitionProperty: 'box-shadow',
-	transitionTimingFunction: 'cubic-bezier(0, 0, 0.2, 1)',
+	transitionTimingFunction: vars.animation.easing.decelerate,
 	selectors: {
 		// Focus draws the same underline hover does. Colour alone identifies
 		// this link in prose, which WCAG technique F73 allows only where a
@@ -38,7 +39,11 @@ export const icon = style({
 	right: 0,
 	top: '50%',
 	transform: 'translateY(-50%)',
-	transition: `transform 0.2s ${vars.animation.easing.decelerate} 0s`,
+	'@media': {
+		[MOTION_OK]: {
+			transition: `transform ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
+		},
+	},
 });
 
 export const body = sprinkles({
@@ -134,7 +139,7 @@ export const linkedText = recipe({
 				borderBottomWidth: vars.border.width['1'],
 				display: 'inline',
 				textDecoration: 'none',
-				transitionDuration: '0.2s',
+				transitionDuration: vars.animation.duration.medium,
 				transitionProperty: 'border-color, color',
 				transitionTimingFunction: vars.animation.easing.decelerate,
 				'@media': {

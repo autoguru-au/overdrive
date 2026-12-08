@@ -7,6 +7,6 @@ export const container = style({
 });
 
 export const bar = style({
-	transition: `width 0.2s ${vars.animation.easing.standard} 0s`,
+	transition: `width ${vars.animation.duration.medium} ${vars.animation.easing.standard} 0s`,
 	willChange: 'width',
 });

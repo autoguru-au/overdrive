@@ -45,7 +45,7 @@ const slideUp = keyframes({
 export const rowEntering = style({});
 
 globalStyle(`${rowEntering} > [role="gridcell"]`, {
-	animation: `${slideUp} 300ms ${vars.animation.easing.decelerate} backwards`,
+	animation: `${slideUp} ${vars.animation.duration.long} ${vars.animation.easing.decelerate} backwards`,
 	animationDelay: `calc(${staggerIndex} * 50ms)`,
 
 	'@media': {

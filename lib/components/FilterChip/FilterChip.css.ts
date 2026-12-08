@@ -7,7 +7,7 @@ import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
 
-const TRANSITION_DURATION = '150ms';
+const TRANSITION_DURATION = vars.animation.duration.short;
 
 const FOCUS_RING_WIDTH = vars.border.width['2'];
 
