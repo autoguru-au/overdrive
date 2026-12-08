@@ -83,27 +83,27 @@ const styleRules = () => {
 	return { found, moving };
 };
 
-/** What a rule moves: a transform transition, or a keyframe animation. */
-const movesIn =
-	(moving: Set<string>) =>
-	({ style }: Found) => {
-		// A shorthand holding a `var()` isn't split into its longhands, so read
-		// the shorthand as written too.
-		const transitions = [
+/** Whether a rule moves a box with a transition. */
+const transitionMoves = ({ style }: Found) =>
+	// A shorthand holding a `var()` isn't split into its longhands, so read
+	// the shorthand as written too.
+	MOVING.test(
+		[
 			style.getPropertyValue('transition-property'),
 			style.getPropertyValue('transition'),
-		].join(', ');
+		].join(', '),
+	);
+
+/** Whether a rule moves a box with a keyframe animation. */
+const animationMoves =
+	(moving: Set<string>) =>
+	({ style }: Found) => {
 		const animation = [
 			style.getPropertyValue('animation-name'),
 			style.getPropertyValue('animation'),
-		]
-			.join(' ')
-			.trim();
-		return (
-			MOVING.test(transitions) ||
-			[...moving].some((name) =>
-				new RegExp(`(^|[\\s,])${name}\\b`).test(animation),
-			)
+		].join(' ');
+		return [...moving].some((name) =>
+			new RegExp(String.raw`(^|[\s,])${name}\b`).test(animation),
 		);
 	};
 
@@ -113,31 +113,39 @@ export const ReducedMotionTest: StoryObj = {
 	render: () => <p>Checks every component style for unguarded movement.</p>,
 	play: async () => {
 		const { found: rules, moving } = styleRules();
-		// A rule for the same selector under `prefers-reduced-motion: reduce`
-		// that sets its transition or animation guards it too, as a component
-		// that turns its motion off there does.
-		const reduceOverrides = new Set(
-			rules
-				.filter(
-					({ media, style }) =>
-						media.some((m) => REDUCE.test(m)) &&
-						/^(transition|animation)/.test(
-							Array.from(style).join(' '),
-						),
-				)
-				.map(({ selector }) => selector),
+		const reduced = rules.filter(({ media }) =>
+			media.some((m) => REDUCE.test(m)),
 		);
+		// A rule for the same selector under `prefers-reduced-motion: reduce`
+		// that sets the same kind of motion guards it too, as a component that
+		// turns its motion off there does.
+		const overridden = (kind: 'transition' | 'animation') =>
+			new Set(
+				reduced
+					.filter(({ style }) =>
+						Array.from(style).some((property) =>
+							property.startsWith(kind),
+						),
+					)
+					.map(({ selector }) => selector),
+			);
+		const transitionOff = overridden('transition');
+		const animationOff = overridden('animation');
 		const unguarded = rules
 			// Storybook's own chrome is not ours to check.
 			.filter(({ selector }) => !selector.startsWith('.sb-'))
 			.filter(
 				({ selector }) => !ESSENTIAL.has(firstClassOf(selector) ?? ''),
 			)
-			.filter(movesIn(moving))
+			.filter(
+				({ media }) => !media.some((m) => m.includes(NO_PREFERENCE)),
+			)
 			.filter(
 				(rule) =>
-					!rule.media.some((m) => m.includes(NO_PREFERENCE)) &&
-					!reduceOverrides.has(rule.selector),
+					(transitionMoves(rule) &&
+						!transitionOff.has(rule.selector)) ||
+					(animationMoves(moving)(rule) &&
+						!animationOff.has(rule.selector)),
 			)
 			.map(({ selector }) => selector);
 		await expect(unguarded).toEqual([]);

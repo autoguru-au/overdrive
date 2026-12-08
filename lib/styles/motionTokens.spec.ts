@@ -17,7 +17,7 @@ const sources = Object.fromEntries(
  * A duration that one of the `animation.duration` tokens holds (100, 150, 200
  * or 300 ms), written as a literal.
  */
-const TOKEN_DURATION = /(?<![\w.$-])(0?\.(1|15|2|3)s|(100|150|200|300)ms)\b/;
+const TOKEN_DURATION = /(?<![\w.$-])(0?\.(1|15|2|3)0*s|(100|150|200|300)ms)\b/;
 
 describe('motion tokens', () => {
 	it('every component reads a token duration from the theme', () => {
