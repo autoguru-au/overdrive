@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 
@@ -189,6 +189,144 @@ describe('<StandardModal />', () => {
 			await user.keyboard('{Escape}');
 
 			expect(onRequestClose).not.toHaveBeenCalled();
+		});
+	});
+	describe('focus', () => {
+		const Harness = ({ children }) => {
+			const [isOpen, setIsOpen] = React.useState(false);
+
+			return (
+				<>
+					<button type="button" onClick={() => setIsOpen(true)}>
+						Open
+					</button>
+					<StandardModal
+						isOpen={isOpen}
+						title={testTitle}
+						onRequestClose={() => setIsOpen(false)}
+					>
+						{children}
+					</StandardModal>
+				</>
+			);
+		};
+
+		it('should move focus to the first focusable element on open', async () => {
+			const user = userEvent.setup();
+			const { getByRole, findByRole } = render(
+				<Harness>
+					<p>{testBodyText}</p>
+				</Harness>,
+			);
+
+			await user.click(getByRole('button', { name: 'Open' }));
+			const closeButton = await findByRole('button', { name: 'close' });
+
+			await waitFor(() => expect(closeButton).toHaveFocus());
+		});
+
+		it('should move focus to an element marked data-autofocus', async () => {
+			const user = userEvent.setup();
+			const { getByRole, findByRole } = render(
+				<Harness>
+					<input aria-label="Name" />
+					<input aria-label="Email" data-autofocus />
+				</Harness>,
+			);
+
+			await user.click(getByRole('button', { name: 'Open' }));
+			const email = await findByRole('textbox', { name: 'Email' });
+
+			await waitFor(() => expect(email).toHaveFocus());
+		});
+
+		it('should keep focus on an element with autoFocus', async () => {
+			const user = userEvent.setup();
+			const { getByRole, findByRole } = render(
+				<Harness>
+					<input aria-label="Name" />
+					<input aria-label="Email" autoFocus />
+				</Harness>,
+			);
+
+			await user.click(getByRole('button', { name: 'Open' }));
+			const email = await findByRole('textbox', { name: 'Email' });
+
+			await waitFor(() => expect(email).toHaveFocus());
+		});
+
+		it('should return focus to the trigger on close', async () => {
+			const user = userEvent.setup();
+			const { getByRole, findByRole, queryByRole } = render(
+				<Harness>
+					<p>{testBodyText}</p>
+				</Harness>,
+			);
+			const trigger = getByRole('button', { name: 'Open' });
+
+			await user.click(trigger);
+			const closeButton = await findByRole('button', { name: 'close' });
+			await waitFor(() => expect(closeButton).toHaveFocus());
+
+			await user.click(closeButton);
+
+			await waitFor(() =>
+				expect(queryByRole('dialog')).not.toBeInTheDocument(),
+			);
+			await waitFor(() => expect(trigger).toHaveFocus());
+		});
+
+		it('should return focus to the trigger when closed with Escape', async () => {
+			const user = userEvent.setup();
+			const { getByRole, findByRole, queryByRole } = render(
+				<Harness>
+					<p>{testBodyText}</p>
+				</Harness>,
+			);
+			const trigger = getByRole('button', { name: 'Open' });
+
+			await user.click(trigger);
+			await waitFor(async () =>
+				expect(
+					await findByRole('button', { name: 'close' }),
+				).toHaveFocus(),
+			);
+
+			await user.keyboard('{Escape}');
+
+			await waitFor(() =>
+				expect(queryByRole('dialog')).not.toBeInTheDocument(),
+			);
+			await waitFor(() => expect(trigger).toHaveFocus());
+		});
+		it('should keep focus inside the dialog when reopened while closing', async () => {
+			const user = userEvent.setup();
+			const Reopen = () => {
+				const [isOpen, setIsOpen] = React.useState(true);
+
+				return (
+					<StandardModal
+						isOpen={isOpen}
+						title={testTitle}
+						onRequestClose={() => {
+							setIsOpen(false);
+							setTimeout(() => setIsOpen(true), 50);
+						}}
+					>
+						<p>{testBodyText}</p>
+					</StandardModal>
+				);
+			};
+			const { findByRole, getByRole } = render(<Reopen />);
+			const closeButton = await findByRole('button', { name: 'close' });
+			await waitFor(() => expect(closeButton).toHaveFocus());
+
+			await user.keyboard('{Escape}');
+			await new Promise((resolve) => setTimeout(resolve, 400));
+
+			expect(getByRole('dialog')).toContainElement(
+				document.activeElement,
+			);
 		});
 	});
 });
