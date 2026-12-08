@@ -10,7 +10,6 @@ import {
 	useCallback,
 	useEffect,
 	useRef,
-	useState,
 } from 'react';
 
 import { isBrowser, setRef } from '../../utils';
@@ -66,11 +65,6 @@ export const Positioner: FunctionComponent<PositionerProps> = ({
 	const placement = convertPlacement(alignment);
 
 	const referenceRef = useRef<HTMLDivElement>(null);
-
-	// Open in the first paint: simply there, with no fade. It fades in each
-	// time it opens after that.
-	const [openOnFirstPaint, setOpenOnFirstPaint] = useState(isOpen);
-	if (openOnFirstPaint && !isOpen) setOpenOnFirstPaint(false);
 
 	const popperInstanceRef = React.useRef<ReturnType<
 		typeof createPopper
@@ -162,10 +156,7 @@ export const Positioner: FunctionComponent<PositionerProps> = ({
 				{...boxProps}
 				ref={handleRef}
 				position="fixed"
-				className={[
-					styles.root,
-					isOpen && !openOnFirstPaint && styles.arriving,
-				]}
+				className={[styles.root, isOpen && styles.arriving]}
 				aria-hidden={!isOpen}
 				odComponent="positioner"
 			>

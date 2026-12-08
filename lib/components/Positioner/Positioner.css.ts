@@ -12,7 +12,7 @@ export const root = style({
 });
 
 /**
- * Each time it opens after the first paint, what it holds fades in on its trigger rather than
+ * Each time it opens, what it holds fades in on its trigger rather than
  * appearing in one frame. Opacity only: its place is Popper's transform, and
  * nothing around it moves. None for a reader who has asked for less motion.
  */

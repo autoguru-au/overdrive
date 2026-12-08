@@ -236,11 +236,25 @@ export const ResizeInteractionTest: Story = {
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
-/** Story-only: the keyframe animations running on an element. */
-const arrivalsOf = (element: Element) =>
-	element
-		.getAnimations()
-		.filter((animation) => animation instanceof CSSAnimation);
+/**
+ * Story-only: the keyframe animation an element runs, read from its computed
+ * style, so a short fade that has already ended still counts. Returns its
+ * name, duration, and the properties its keyframes set.
+ */
+const entranceOf = (element: Element) => {
+	const { animationName, animationDuration } = getComputedStyle(element);
+	if (animationName === 'none') return null;
+	const keyframes = Array.from(document.styleSheets)
+		.flatMap((sheet) => Array.from(sheet.cssRules))
+		.find(
+			(rule): rule is CSSKeyframesRule =>
+				rule instanceof CSSKeyframesRule && rule.name === animationName,
+		);
+	const properties = Array.from(keyframes?.cssRules ?? []).flatMap((frame) =>
+		Array.from((frame as CSSKeyframeRule).style),
+	);
+	return { duration: animationDuration, properties };
+};
 
 /**
  * Each time it opens, what it holds fades in on its trigger; opacity only,
@@ -273,16 +287,6 @@ export const EntranceInteractionTest: Story = {
 						<Text as="p">Positioned</Text>
 					</Box>
 				</Positioner>
-				<Positioner
-					{...args}
-					alignment={EAlignment.TOP}
-					isOpen
-					triggerRef={triggerRef}
-				>
-					<Box padding="2">
-						<Text as="p">Open at first paint</Text>
-					</Box>
-				</Positioner>
 			</div>
 		);
 	},
@@ -299,26 +303,15 @@ export const EntranceInteractionTest: Story = {
 			)!;
 		};
 
-		await step('one open in the first paint is simply there', async () => {
-			const [label] = await within(document.body).findAllByText(
-				'Open at first paint',
-			);
-			const positioned = label.closest<HTMLElement>(
-				'[data-od-component="positioner"]',
-			)!;
-			await expect(arrivalsOf(positioned)).toHaveLength(0);
-		});
-
 		for (const time of ['first', 'next']) {
 			await step(`fades in when it opens: ${time} time`, async () => {
 				const positioned = await opened();
-				const arrivals = arrivalsOf(positioned);
-				await expect(
-					arrivals.map(
-						(animation) =>
-							(animation as CSSAnimation).animationName,
-					),
-				).toHaveLength(reduced ? 0 : 1);
+				// Opacity alone, over `animation.duration.short`.
+				await expect(entranceOf(positioned)).toEqual(
+					reduced
+						? null
+						: { duration: '0.15s', properties: ['opacity'] },
+				);
 				// It is in its place from the first frame of the fade.
 				await waitFor(() =>
 					expect(
@@ -326,7 +319,9 @@ export const EntranceInteractionTest: Story = {
 					).toBeLessThan(1),
 				);
 				const placed = positioned.getBoundingClientRect().toJSON();
-				await Promise.all(arrivals.map(({ finished }) => finished));
+				await Promise.all(
+					positioned.getAnimations().map(({ finished }) => finished),
+				);
 				await expect(
 					positioned.getBoundingClientRect().toJSON(),
 				).toEqual(placed);
@@ -337,6 +332,8 @@ export const EntranceInteractionTest: Story = {
 						within(document.body).queryByText('Positioned'),
 					).toBeNull(),
 				);
+				// Closed, it runs no animation, so the next open starts one.
+				await expect(entranceOf(positioned)).toBeNull();
 			});
 		}
 	},

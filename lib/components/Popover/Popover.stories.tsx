@@ -208,6 +208,26 @@ export const KeyboardTest: Story = {
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 /**
+ * Story-only: the keyframe animation an element runs, read from its computed
+ * style, so a short fade that has already ended still counts. Returns its
+ * name, duration, and the properties its keyframes set.
+ */
+const entranceOf = (element: Element) => {
+	const { animationName, animationDuration } = getComputedStyle(element);
+	if (animationName === 'none') return null;
+	const keyframes = Array.from(document.styleSheets)
+		.flatMap((sheet) => Array.from(sheet.cssRules))
+		.find(
+			(rule): rule is CSSKeyframesRule =>
+				rule instanceof CSSKeyframesRule && rule.name === animationName,
+		);
+	const properties = Array.from(keyframes?.cssRules ?? []).flatMap((frame) =>
+		Array.from((frame as CSSKeyframeRule).style),
+	);
+	return { duration: animationDuration, properties };
+};
+
+/**
  * The popover fades in each time it opens, opacity only. Nothing animates for
  * a reader who has asked for less motion.
  */
@@ -229,11 +249,15 @@ export const EntranceInteractionTest: Story = {
 				await userEvent.click(trigger);
 				const dialog = await screen.findByRole('dialog');
 				const surface = dialog.parentElement!;
-				const arrivals = surface
-					.getAnimations()
-					.filter((animation) => animation instanceof CSSAnimation);
-				await expect(arrivals).toHaveLength(reduced ? 0 : 1);
-				await Promise.all(arrivals.map(({ finished }) => finished));
+				// Opacity alone, over `animation.duration.short`.
+				await expect(entranceOf(surface)).toEqual(
+					reduced
+						? null
+						: { duration: '0.15s', properties: ['opacity'] },
+				);
+				await Promise.all(
+					surface.getAnimations().map(({ finished }) => finished),
+				);
 				await expect(getComputedStyle(surface).opacity).toBe('1');
 				await userEvent.keyboard('{Escape}');
 				await waitFor(() =>
