@@ -100,9 +100,13 @@ const entranceOf = (element: Element) => {
 
 const DROP_IN = { duration: '0.2s', from: { opacity: '0', fromAbove: true } };
 
-/** Story-only: resolves once every animation on the page has finished. */
+/** Story-only: resolves once every toast's animations have finished. */
 const settle = () =>
-	Promise.all(document.getAnimations().map(({ finished }) => finished));
+	Promise.all(
+		Array.from(document.querySelectorAll('[role="alert"]'))
+			.flatMap((toast) => toast.getAnimations({ subtree: true }))
+			.map(({ finished }) => finished),
+	);
 
 /**
  * Each toast drops in as it fades in, and a toast that arrives leaves the ones
