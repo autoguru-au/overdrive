@@ -201,12 +201,31 @@ export const EntranceTest: Story = {
 	play: async ({ canvasElement, userEvent, step }) => {
 		const reduced = globalThis.matchMedia(REDUCED_MOTION).matches;
 		const off = transitionsOff();
-		const started: { property: string; target: EventTarget | null }[] = [];
-		const record = (event: TransitionEvent) =>
+		const started: {
+			property: string;
+			target: EventTarget | null;
+			from?: string;
+		}[] = [];
+		const record = (event: TransitionEvent) => {
+			const target = event.target as Element;
+			// Where it starts from, read while it runs.
+			const transition = target
+				.getAnimations()
+				.find(
+					(animation): animation is CSSTransition =>
+						animation instanceof CSSTransition &&
+						animation.transitionProperty === event.propertyName,
+				);
+			const [first] =
+				(
+					transition?.effect as KeyframeEffect | undefined
+				)?.getKeyframes() ?? [];
 			started.push({
 				property: event.propertyName,
-				target: event.target,
+				target,
+				from: first?.[event.propertyName] as string | undefined,
 			});
+		};
 		document.addEventListener('transitionrun', record);
 
 		try {
@@ -231,6 +250,10 @@ export const EntranceTest: Story = {
 						off ? [] : ['opacity'],
 					),
 				);
+				if (!off)
+					await expect(
+						started.find(({ target }) => target === backdrop)?.from,
+					).toBe('0');
 			});
 
 			await step(
@@ -251,9 +274,13 @@ export const EntranceTest: Story = {
 				await Promise.all(
 					document.getAnimations().map(({ finished }) => finished),
 				);
-				await expect(getComputedStyle(backdrop).opacity).toBe('0.75');
-				await expect(getComputedStyle(dialog).opacity).toBe('1');
-				await expect(getComputedStyle(dialog).transform).toBe('none');
+				// With transitions off there is nothing to wait for, so wait
+				// for the open state itself.
+				await waitFor(() => {
+					expect(getComputedStyle(backdrop).opacity).toBe('0.75');
+					expect(getComputedStyle(dialog).opacity).toBe('1');
+					expect(getComputedStyle(dialog).transform).toBe('none');
+				});
 			});
 		} finally {
 			document.removeEventListener('transitionrun', record);
