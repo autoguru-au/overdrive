@@ -32,6 +32,11 @@ const ESSENTIAL = new Set([
 	`.${slideCountdown.passed}`,
 ]);
 
+/** Properties that move or resize a box when they change. */
+const MOVED = String.raw`transform|translate|scale|rotate|width|height|inline-size|block-size|grid-template-(?:columns|rows)`;
+const MOVING = new RegExp(String.raw`(^|[\s,])(${MOVED}|all)\b`);
+const MOVING_KEYFRAME = new RegExp(String.raw`(^|[\s{;])(${MOVED})\s*:`);
+
 /** The first class in a selector, which names the element styled. */
 const firstClassOf = (selector: string) => /^\.[\w-]+/.exec(selector)?.[0];
 const REDUCE = /prefers-reduced-motion(: reduce)?\)/;
@@ -57,12 +62,7 @@ const styleRules = () => {
 				if (rule.cssRules.length > 0) walk(rule.cssRules, media);
 			} else if (rule instanceof CSSKeyframesRule) {
 				// Keyframes that move something, not only paint it.
-				if (
-					/\b(transform|translate|scale|rotate)\s*:/.test(
-						rule.cssText,
-					)
-				)
-					moving.add(rule.name);
+				if (MOVING_KEYFRAME.test(rule.cssText)) moving.add(rule.name);
 			} else if (rule instanceof CSSMediaRule) {
 				walk(rule.cssRules, [...media, rule.conditionText]);
 			} else if ('cssRules' in rule) {
@@ -71,11 +71,14 @@ const styleRules = () => {
 		}
 	};
 	for (const sheet of Array.from(document.styleSheets)) {
+		let rules: CSSRuleList;
 		try {
-			walk(sheet.cssRules, []);
+			rules = sheet.cssRules;
 		} catch {
 			// A cross-origin sheet can't be read; none of ours is.
+			continue;
 		}
+		walk(rules, []);
 	}
 	return { found, moving };
 };
@@ -97,9 +100,7 @@ const movesIn =
 			.join(' ')
 			.trim();
 		return (
-			/(^|[\s,])(transform|translate|scale|rotate|all)\b/.test(
-				transitions,
-			) ||
+			MOVING.test(transitions) ||
 			[...moving].some((name) =>
 				new RegExp(`(^|[\\s,])${name}\\b`).test(animation),
 			)
@@ -112,12 +113,19 @@ export const ReducedMotionTest: StoryObj = {
 	render: () => <p>Checks every component style for unguarded movement.</p>,
 	play: async () => {
 		const { found: rules, moving } = styleRules();
-		// A rule for the same element under `prefers-reduced-motion: reduce`
-		// guards it too, as a component that turns its motion off there does.
+		// A rule for the same selector under `prefers-reduced-motion: reduce`
+		// that sets its transition or animation guards it too, as a component
+		// that turns its motion off there does.
 		const reduceOverrides = new Set(
 			rules
-				.filter(({ media }) => media.some((m) => REDUCE.test(m)))
-				.map(({ selector }) => firstClassOf(selector)),
+				.filter(
+					({ media, style }) =>
+						media.some((m) => REDUCE.test(m)) &&
+						/^(transition|animation)/.test(
+							Array.from(style).join(' '),
+						),
+				)
+				.map(({ selector }) => selector),
 		);
 		const unguarded = rules
 			// Storybook's own chrome is not ours to check.
@@ -129,7 +137,7 @@ export const ReducedMotionTest: StoryObj = {
 			.filter(
 				(rule) =>
 					!rule.media.some((m) => m.includes(NO_PREFERENCE)) &&
-					!reduceOverrides.has(firstClassOf(rule.selector)),
+					!reduceOverrides.has(rule.selector),
 			)
 			.map(({ selector }) => selector);
 		await expect(unguarded).toEqual([]);

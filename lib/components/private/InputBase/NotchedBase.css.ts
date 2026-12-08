@@ -82,7 +82,14 @@ export const borders = {
 			borderLeftStyle: 'none',
 			borderRightStyle: 'none',
 			borderTopStyle: 'none',
-			transition: `width ${vars.animation.duration.short} ${vars.animation.easing.decelerate}, border-color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
+			transition: `border-color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
+			'@media': {
+				// The notch opens with the label's float, and like it, only
+				// for a reader who has not asked for less motion.
+				[MOTION_OK]: {
+					transition: `width ${vars.animation.duration.short} ${vars.animation.easing.decelerate}, border-color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
+				},
+			},
 		}),
 	],
 	trailing: [
