@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import isChromatic from 'chromatic/isChromatic';
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { expect, waitFor, within } from 'storybook/test';
 
 import { Box } from '../Box/Box';
@@ -231,5 +231,113 @@ export const ResizeInteractionTest: Story = {
 			);
 			await centredOnTrigger();
 		});
+	},
+};
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+/** Story-only: the keyframe animations running on an element. */
+const arrivalsOf = (element: Element) =>
+	element
+		.getAnimations()
+		.filter((animation) => animation instanceof CSSAnimation);
+
+/**
+ * Each time it opens, what it holds fades in on its trigger; opacity only,
+ * so it doesn't move while it does. Nothing animates for a reader who has
+ * asked for less motion.
+ */
+export const EntranceInteractionTest: Story = {
+	name: 'Interaction Test: entrance',
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disableSnapshot: true } },
+	args: {
+		alignment: EAlignment.BOTTOM,
+		triggerOffset: 12,
+	},
+	render: (args) => {
+		const triggerRef = useRef(null);
+		const [isOpen, setIsOpen] = useState(false);
+		return (
+			<div style={ROOMY}>
+				<Button
+					ref={triggerRef}
+					size="small"
+					withDoubleClicks
+					onClick={() => setIsOpen(!isOpen)}
+				>
+					Toggle
+				</Button>
+				<Positioner {...args} isOpen={isOpen} triggerRef={triggerRef}>
+					<Box padding="2">
+						<Text as="p">Positioned</Text>
+					</Box>
+				</Positioner>
+				<Positioner
+					{...args}
+					alignment={EAlignment.TOP}
+					isOpen
+					triggerRef={triggerRef}
+				>
+					<Box padding="2">
+						<Text as="p">Open at first paint</Text>
+					</Box>
+				</Positioner>
+			</div>
+		);
+	},
+	play: async ({ canvasElement, step, userEvent }) => {
+		const reduced = globalThis.matchMedia(REDUCED_MOTION).matches;
+		const toggle = within(canvasElement).getByRole('button', {
+			name: 'Toggle',
+		});
+		const opened = async () => {
+			await userEvent.click(toggle);
+			const label = await within(document.body).findByText('Positioned');
+			return label.closest<HTMLElement>(
+				'[data-od-component="positioner"]',
+			)!;
+		};
+
+		await step('one open in the first paint is simply there', async () => {
+			const [label] = await within(document.body).findAllByText(
+				'Open at first paint',
+			);
+			const positioned = label.closest<HTMLElement>(
+				'[data-od-component="positioner"]',
+			)!;
+			await expect(arrivalsOf(positioned)).toHaveLength(0);
+		});
+
+		for (const time of ['first', 'next']) {
+			await step(`fades in when it opens: ${time} time`, async () => {
+				const positioned = await opened();
+				const arrivals = arrivalsOf(positioned);
+				await expect(
+					arrivals.map(
+						(animation) =>
+							(animation as CSSAnimation).animationName,
+					),
+				).toHaveLength(reduced ? 0 : 1);
+				// It is in its place from the first frame of the fade.
+				await waitFor(() =>
+					expect(
+						Math.abs(centreOf(positioned) - centreOf(toggle)),
+					).toBeLessThan(1),
+				);
+				const placed = positioned.getBoundingClientRect().toJSON();
+				await Promise.all(arrivals.map(({ finished }) => finished));
+				await expect(
+					positioned.getBoundingClientRect().toJSON(),
+				).toEqual(placed);
+				await expect(getComputedStyle(positioned).opacity).toBe('1');
+				await userEvent.click(toggle);
+				await waitFor(() =>
+					expect(
+						within(document.body).queryByText('Positioned'),
+					).toBeNull(),
+				);
+			});
+		}
 	},
 };

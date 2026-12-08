@@ -93,9 +93,9 @@ export const Interaction: Story = {
 			expect(popoverContent).toBeInTheDocument();
 		});
 
-		// Check that the heading is visible
+		// Check that the heading is visible, once the popover has faded in
 		const heading = screen.getByText('Interactive Popover');
-		expect(heading).toBeVisible();
+		await waitFor(() => expect(heading).toBeVisible());
 
 		// Test keyboard interaction - press Escape to close
 		await userEvent.keyboard('{Escape}');
@@ -202,5 +202,44 @@ export const KeyboardTest: Story = {
 			}
 			expect(secondInput).toHaveFocus();
 		});
+	},
+};
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+/**
+ * The popover fades in each time it opens, opacity only. Nothing animates for
+ * a reader who has asked for less motion.
+ */
+export const EntranceInteractionTest: Story = {
+	name: 'Interaction Test: entrance',
+	tags: ['test', '!autodocs', 'skip-themes'],
+	args: {
+		...Standard.args,
+		children: <button className={buttonStyle}>Open</button>,
+	},
+	play: async ({ canvasElement, step }) => {
+		const reduced = globalThis.matchMedia(REDUCED_MOTION).matches;
+		const trigger = within(canvasElement).getByRole('button', {
+			name: 'Open',
+		});
+
+		for (const time of ['first', 'next']) {
+			await step(`fades in when it opens: ${time} time`, async () => {
+				await userEvent.click(trigger);
+				const dialog = await screen.findByRole('dialog');
+				const surface = dialog.parentElement!;
+				const arrivals = surface
+					.getAnimations()
+					.filter((animation) => animation instanceof CSSAnimation);
+				await expect(arrivals).toHaveLength(reduced ? 0 : 1);
+				await Promise.all(arrivals.map(({ finished }) => finished));
+				await expect(getComputedStyle(surface).opacity).toBe('1');
+				await userEvent.keyboard('{Escape}');
+				await waitFor(() =>
+					expect(screen.queryByRole('dialog')).toBeNull(),
+				);
+			});
+		}
 	},
 };
