@@ -32,7 +32,7 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
  * a repaint of the page around the zone.
  */
 const fade = (property: 'opacity' | 'transform') =>
-	`${property} 0.15s ${vars.animation.easing.standard}`;
+	`${property} ${vars.animation.duration.short} ${vars.animation.easing.standard}`;
 
 /**
  * A wash of colour laid over the zone's background, under its content. The

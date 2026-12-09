@@ -7,6 +7,7 @@ import {
 } from '@vanilla-extract/css';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
+import { MOTION_OK } from '../../styles/motion.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 import {
 	checkable,
@@ -45,8 +46,9 @@ const colorDotOnAccent = vars.color.brand.onSolid;
 
 const borderWidth = vars.border.width['1'];
 const easing = vars.animation.easing.decelerate;
-const ringTransition = `background-color 0.2s ${easing} 0s, border-color 0.2s ${easing} 0s`;
-const dotTransition = `background-color 0.2s ${easing} 0s, transform 0.2s ${vars.animation.easing.standard}`;
+const ringTransition = `background-color ${vars.animation.duration.medium} ${easing} 0s, border-color ${vars.animation.duration.medium} ${easing} 0s`;
+const dotColourTransition = `background-color ${vars.animation.duration.medium} ${easing} 0s`;
+const dotTransition = `${dotColourTransition}, transform ${vars.animation.duration.medium} ${vars.animation.easing.standard}`;
 
 /**
  * Figma draws the dot at exactly half the ring at both sizes — 10px inside 20,
@@ -125,8 +127,9 @@ export const dot = style({
 			backgroundColor: 'transparent',
 			borderRadius: vars.border.radius.full,
 			height: dotSize,
-			transition: dotTransition,
+			transition: dotColourTransition,
 			width: dotSize,
+			'@media': { [MOTION_OK]: { transition: dotTransition } },
 			selectors: {
 				[`${ring}[data-active] &`]: {
 					backgroundColor: colorDotOnAccent,

@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 
+import { MOTION_OK } from '../../styles/motion.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 
 const actionWidth = 50;
@@ -28,7 +29,12 @@ export const nextBtn = style({
 export const item = style({
 	opacity: 0.6,
 	transform: 'scale(0.9)',
-	transition: `opacity 0.3s ${vars.animation.easing.standard} 0s, transform 0.3s ${vars.animation.easing.standard} 0s`,
+	transition: `opacity ${vars.animation.duration.long} ${vars.animation.easing.standard} 0s`,
+	'@media': {
+		[MOTION_OK]: {
+			transition: `opacity ${vars.animation.duration.long} ${vars.animation.easing.standard} 0s, transform ${vars.animation.duration.long} ${vars.animation.easing.standard} 0s`,
+		},
+	},
 	userSelect: 'none',
 	willChange: 'transform',
 });

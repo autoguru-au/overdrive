@@ -6,6 +6,7 @@ import {
 } from '@vanilla-extract/css';
 
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
+import { MOTION_OK } from '../../styles/motion.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 import {
 	nativeInput,
@@ -48,8 +49,8 @@ const colorTickOnAccent = vars.color.brand.onSolid;
 const radius = vars.border.radius.xsmall;
 const borderWidth = vars.border.width['1'];
 const easing = vars.animation.easing.decelerate;
-const boxTransition = `border-color 0.2s ${easing} 0s, background-color 0.2s ${easing} 0s`;
-const glyphTransition = `transform 0.2s ${vars.animation.easing.standard}`;
+const boxTransition = `border-color ${vars.animation.duration.medium} ${easing} 0s, background-color ${vars.animation.duration.medium} ${easing} 0s`;
+const glyphTransition = `transform ${vars.animation.duration.medium} ${vars.animation.easing.standard}`;
 
 /**
  * Figma draws the box at 20/16 with the tick inset 2px on every side, so the
@@ -134,7 +135,7 @@ export const checkbox = style({
  * 16/12px. There is no 12px `icon.size` token to pass instead.
  */
 export const icon = style({
-	transition: glyphTransition,
+	'@media': { [MOTION_OK]: { transition: glyphTransition } },
 	selectors: {
 		[`${size.medium} &`]: { height: glyph.medium, width: glyph.medium },
 		[`${size.small} &`]: { height: glyph.small, width: glyph.small },

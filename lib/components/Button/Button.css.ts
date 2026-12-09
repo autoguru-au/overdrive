@@ -3,6 +3,7 @@ import { recipe, RecipeVariants } from '@vanilla-extract/recipes';
 
 import { focusOutlineStyle } from '../../styles/focusOutline.css';
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
+import { MOTION_OK } from '../../styles/motion.css';
 import { sprinkles } from '../../styles/sprinkles.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 
@@ -159,14 +160,24 @@ export const button = recipe({
 					padding: `0 ${vars.space[4]}`,
 					transform: 'translate(0, 0) scale(1)',
 					transitionTimingFunction: vars.animation.easing.standard,
-					transitionDuration: '0.1s',
+					transitionDuration: vars.animation.duration.quick,
 					transitionProperty:
-						'color, background-color, border-color, box-shadow, transform',
+						'color, background-color, border-color, box-shadow',
 					willChange: 'transform',
-					selectors: {
-						'&:active:not(:disabled, [data-loading])': {
-							transform: 'scale(0.97)',
+					'@media': {
+						// A press shrinks the button only for a reader who has
+						// not asked for less motion.
+						[MOTION_OK]: {
+							transitionProperty:
+								'color, background-color, border-color, box-shadow, transform',
+							selectors: {
+								'&:active:not(:disabled, [data-loading])': {
+									transform: 'scale(0.97)',
+								},
+							},
 						},
+					},
+					selectors: {
 						'&[data-loading], &:disabled': {
 							cursor: 'not-allowed',
 						},

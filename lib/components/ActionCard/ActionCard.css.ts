@@ -36,7 +36,7 @@ const colourTransition = (...properties: string[]) => ({
 		transition: properties
 			.map(
 				(property) =>
-					`${property} 0.15s ${vars.animation.easing.standard}`,
+					`${property} ${vars.animation.duration.short} ${vars.animation.easing.standard}`,
 			)
 			.join(', '),
 	},
@@ -333,7 +333,7 @@ export const chevron = style({
 			// The glyph sits a step inside its box. Pulled out by that step,
 			// its tip meets the edge that trailing text ends on.
 			marginInlineEnd: `calc(-1 * ${vars.space['1']})`,
-			transition: `transform 0.15s ${vars.animation.easing.standard}`,
+			transition: `transform ${vars.animation.duration.short} ${vars.animation.easing.standard}`,
 
 			selectors: {
 				'&:dir(rtl)': {

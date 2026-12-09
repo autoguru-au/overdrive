@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
+import { useState } from 'react';
 import { action } from 'storybook/actions';
 import { expect, fn, waitFor, within } from 'storybook/test';
 
 import { useModalOpenState } from '../../stories/helpers';
 import { Box } from '../Box/Box';
+import { Button } from '../Button/Button';
 import { Text } from '../Text/Text';
 
 import { Modal } from './Modal';
@@ -148,5 +150,151 @@ export const KeyboardTest: Story = {
 				'escapeKeyDown',
 			);
 		});
+	},
+};
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+const OPEN_LABEL = 'Open the modal';
+
+/**
+ * Whether the page has switched every transition off, as the visual capture
+ * does: there nothing fades. It asks a probe of its own, so a modal that
+ * drops its transition still fails.
+ */
+const transitionsOff = () => {
+	const probe = document.createElement('div');
+	probe.style.transition = 'opacity 1s';
+	document.body.append(probe);
+	const off = getComputedStyle(probe).transitionProperty === 'none';
+	probe.remove();
+	return off;
+};
+
+const OpenOnClick = (args: React.ComponentProps<typeof Modal>) => {
+	const [isOpen, setIsOpen] = useState(false);
+	return (
+		<>
+			<Button withDoubleClicks onClick={() => setIsOpen(true)}>
+				{OPEN_LABEL}
+			</Button>
+			<Modal
+				{...args}
+				isOpen={isOpen}
+				onRequestClose={() => setIsOpen(false)}
+			/>
+		</>
+	);
+};
+
+/**
+ * The entrance: the backdrop fades in from clear with the dialog, and the
+ * dialog grows from just below its size. A reader who has asked for less
+ * motion gets the fades without the growth.
+ */
+export const EntranceTest: Story = {
+	// Out of Chromatic and the theme matrix: it asserts on transition events
+	// mid-flight and has no stable visual state to capture.
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disable: true } },
+	args: {
+		children: <ModalContent />,
+	},
+	render: (args) => <OpenOnClick {...args} />,
+	play: async ({ canvasElement, userEvent, step }) => {
+		const reduced = globalThis.matchMedia(REDUCED_MOTION).matches;
+		const off = transitionsOff();
+		const started: {
+			property: string;
+			target: EventTarget | null;
+			from?: string;
+		}[] = [];
+		const record = (event: TransitionEvent) => {
+			const target = event.target as Element;
+			// Where it starts from, read while it runs.
+			const transition = target
+				.getAnimations()
+				.find(
+					(animation): animation is CSSTransition =>
+						animation instanceof CSSTransition &&
+						animation.transitionProperty === event.propertyName,
+				);
+			const [first] =
+				(
+					transition?.effect as KeyframeEffect | undefined
+				)?.getKeyframes() ?? [];
+			started.push({
+				property: event.propertyName,
+				target,
+				from: first?.[event.propertyName] as string | undefined,
+			});
+		};
+		document.addEventListener('transitionrun', record);
+
+		try {
+			await userEvent.click(
+				within(canvasElement).getAllByRole('button', {
+					name: OPEN_LABEL,
+				})[0],
+			);
+			const portal = within(document.body);
+			const [dialog] = await portal.findAllByRole('presentation');
+			const backdrop = dialog.previousElementSibling as HTMLElement;
+
+			const propertiesOf = (target: Element) =>
+				started
+					.filter((entry) => entry.target === target)
+					.map(({ property }) => property)
+					.toSorted();
+
+			await step(
+				off
+					? 'the backdrop appears without a transition'
+					: 'the backdrop fades in from clear',
+				async () => {
+					await waitFor(() =>
+						expect(propertiesOf(backdrop)).toEqual(
+							off ? [] : ['opacity'],
+						),
+					);
+					if (!off)
+						await expect(
+							started.find(({ target }) => target === backdrop)
+								?.from,
+						).toBe('0');
+				},
+			);
+
+			let dialogStep = 'the dialog fades in as it grows to size';
+			let expected = ['opacity', 'transform'];
+			if (off) {
+				dialogStep = 'the dialog appears without a transition';
+				expected = [];
+			} else if (reduced) {
+				dialogStep = 'the dialog fades in, without growing';
+				expected = ['opacity'];
+			}
+			await step(dialogStep, async () => {
+				await waitFor(() =>
+					expect(propertiesOf(dialog)).toEqual(expected),
+				);
+			});
+
+			await step('both come to rest at full strength', async () => {
+				await Promise.all(
+					[backdrop, dialog]
+						.flatMap((element) => element.getAnimations())
+						.map(({ finished }) => finished),
+				);
+				// With transitions off there is nothing to wait for, so wait
+				// for the open state itself.
+				await waitFor(() => {
+					expect(getComputedStyle(backdrop).opacity).toBe('0.75');
+					expect(getComputedStyle(dialog).opacity).toBe('1');
+					expect(getComputedStyle(dialog).transform).toBe('none');
+				});
+			});
+		} finally {
+			document.removeEventListener('transitionrun', record);
+		}
 	},
 };

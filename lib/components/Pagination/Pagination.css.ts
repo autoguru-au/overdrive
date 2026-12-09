@@ -16,7 +16,7 @@ export const activeItem = style({
 	cursor: 'pointer',
 	height: paginationBubbleSize,
 	lineHeight: `calc(${paginationBubbleSize} - 3px)`,
-	transition: `background-color 0.2s ${vars.animation.easing.decelerate} 0s, box-shadow 0.2s ${vars.animation.easing.decelerate} 0s`,
+	transition: `background-color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s, box-shadow ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
 	width: paginationBubbleSize,
 
 	selectors: {

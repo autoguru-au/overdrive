@@ -8,6 +8,7 @@ import {
 
 import { focusOutlineStyle } from '../../styles/focusOutline.css';
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
+import { MOTION_OK } from '../../styles/motion.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
@@ -22,8 +23,9 @@ const colorHandleDisabled = vars.color.foreground.placeholder;
 
 const borderWidth = vars.border.width['1'];
 const easing = vars.animation.easing.decelerate;
-const trackTransition = `background-color 0.2s ${easing} 0s, border-color 0.2s ${easing} 0s`;
-const handleTransition = `background-color 0.2s ${easing} 0s, box-shadow 0.2s ${easing} 0s, transform 0.2s ${easing} 0s`;
+const trackTransition = `background-color ${vars.animation.duration.medium} ${easing} 0s, border-color ${vars.animation.duration.medium} ${easing} 0s`;
+const handleColourTransition = `background-color ${vars.animation.duration.medium} ${easing} 0s, box-shadow ${vars.animation.duration.medium} ${easing} 0s`;
+const handleTransition = `${handleColourTransition}, transform ${vars.animation.duration.medium} ${easing} 0s`;
 
 const trackHeight = createVar();
 const trackWidth = `calc(2 * ${trackHeight} - 2px)`;
@@ -108,8 +110,9 @@ export const handle = style({
 			backgroundColor: colorContrast,
 			borderRadius: vars.border.radius.full,
 			height: '100%',
-			transition: handleTransition,
+			transition: handleColourTransition,
 			willChange: 'transform',
+			'@media': { [MOTION_OK]: { transition: handleTransition } },
 			selectors: {
 				[`${toggle}[data-active] &`]: {
 					backgroundColor: vars.color.brand.onSolid,

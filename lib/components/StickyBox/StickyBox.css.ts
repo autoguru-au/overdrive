@@ -1,11 +1,12 @@
 import { style, styleVariants } from '@vanilla-extract/css';
 
+import { MOTION_OK } from '../../styles/motion.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 import { mapTokenToProperty } from '../../utils/mapTokenToProperty';
 
 export const root = style({
 	position: 'sticky',
-	transition: `box-shadow 0.3s ${vars.animation.easing.standard} 0s`,
+	transition: `box-shadow ${vars.animation.duration.long} ${vars.animation.easing.standard} 0s`,
 });
 export const simpleRoot = style({
 	height: 'fit-content',
@@ -14,7 +15,11 @@ export const simpleRoot = style({
 
 export const content = style({
 	height: 'fit-content',
-	transition: `transform 0.3s ${vars.animation.easing.standard} 0s`,
+	'@media': {
+		[MOTION_OK]: {
+			transition: `transform ${vars.animation.duration.long} ${vars.animation.easing.standard} 0s`,
+		},
+	},
 });
 
 export const popped = style({

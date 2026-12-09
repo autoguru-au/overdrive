@@ -146,7 +146,7 @@ export type InputSize = keyof typeof inputItselfSize;
 export const iconRoot = style({
 	top: '50%',
 	transform: 'translate(0, -50%)',
-	transition: `color 0.2s ${vars.animation.easing.decelerate} 0s`,
+	transition: `color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
 	zIndex: 1,
 });
 
