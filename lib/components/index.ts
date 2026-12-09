@@ -1,4 +1,20 @@
 export {
+	Accordion,
+	type AccordionAppearance,
+	AccordionFooter,
+	type AccordionFooterProps,
+	AccordionHeader,
+	type AccordionHeaderProps,
+	type AccordionHeadingLevel,
+	type AccordionIndicatorPosition,
+	type AccordionIndicatorStyle,
+	AccordionItem,
+	type AccordionItemProps,
+	AccordionPanel,
+	type AccordionPanelProps,
+	type AccordionProps,
+} from './Accordion';
+export {
 	ActionCard,
 	type ActionCardAnchorProps,
 	type ActionCardButtonProps,
