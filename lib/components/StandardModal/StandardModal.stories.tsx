@@ -8,6 +8,7 @@ import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
 import { ModalFooter } from '../ModalFooter/ModalFooter';
 import { Text } from '../Text/Text';
+import { TextInput } from '../TextInput/TextInput';
 
 import { StandardModal } from './StandardModal';
 
@@ -387,6 +388,108 @@ export const TranslatedLabelsInteractionTest: StoryObj<LabelSwitchArgs> = {
 					body.queryByRole('dialog'),
 				).not.toBeInTheDocument();
 			});
+		});
+	},
+};
+
+/**
+ * Opening the modal moves focus into it, to the first tabbable element: the
+ * close button in the header. Closing it returns focus to the button that
+ * opened it.
+ */
+export const FocusInteractionTest: Story = {
+	args: {
+		title: 'Find an asset',
+		isOpen: false,
+		onRequestClose: fn(),
+		children: shortBody,
+	},
+	// Out of Chromatic: `Standard` already snapshots the open modal, and this
+	// play function checks where focus goes, not how anything looks. Theme
+	// runs are already skipped by the meta's `skip-themes` tag.
+	tags: ['test', '!autodocs'],
+	parameters: { chromatic: { disableSnapshot: true } },
+	render: ({ isOpen, onRequestClose, ...args }) => {
+		const [open, setOpen] = useState(isOpen);
+
+		return (
+			<>
+				<Button onClick={() => setOpen(true)}>Open modal</Button>
+				<StandardModal
+					{...args}
+					isOpen={open}
+					onRequestClose={(reason) => {
+						onRequestClose?.(reason);
+						setOpen(false);
+					}}
+				/>
+			</>
+		);
+	},
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const body = within(document.body);
+		const trigger = canvas.getAllByRole('button', {
+			name: 'Open modal',
+		})[0];
+
+		await step('opening moves focus to the close button', async () => {
+			await userEvent.click(trigger);
+			const [dialog] = await body.findAllByRole('dialog');
+
+			await waitFor(async () => {
+				await expect(
+					within(dialog).getAllByRole('button', { name: 'close' })[0],
+				).toHaveFocus();
+			});
+		});
+
+		await step(
+			'Escape closes it and focus returns to the trigger',
+			async () => {
+				await userEvent.keyboard('{Escape}');
+
+				await waitFor(async () => {
+					await expect(
+						body.queryByRole('dialog'),
+					).not.toBeInTheDocument();
+				});
+				await waitFor(async () => {
+					await expect(trigger).toHaveFocus();
+				});
+			},
+		);
+	},
+};
+
+/**
+ * A field given `autoFocus`, or any focusable element marked
+ * `data-autofocus`, takes focus when the modal opens instead of the close
+ * button.
+ */
+export const InitialFocus: Story = {
+	args: {
+		title: 'Register an asset',
+		isOpen: true,
+		onRequestClose: action('onRequestClose'),
+		children: (
+			<Box padding="7">
+				<TextInput
+					name="registration"
+					placeholder="Registration"
+					autoFocus
+				/>
+			</Box>
+		),
+	},
+	decorators: [withPageBackground],
+	play: async () => {
+		const [dialog] = await within(document.body).findAllByRole('dialog');
+
+		await waitFor(async () => {
+			await expect(
+				within(dialog).getAllByRole('textbox')[0],
+			).toHaveFocus();
 		});
 	},
 };
