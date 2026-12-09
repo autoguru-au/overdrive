@@ -1,0 +1,1 @@
+import"./iframe-CUFOCTfl.js";var i="_1kpufmi1",p="_1kpufmi3",r={danger:"_1kpufmi4",default:"_1kpufmi5",light:"_1kpufmi6",primary:"_1kpufmi7",secondary:"_1kpufmi8",warning:"_1kpufmi9"},u={small:{circular:"_1kpufmia",path:"_1kpufmib"},medium:{circular:"_1kpufmic",path:"_1kpufmid"},large:{circular:"_1kpufmie",path:"_1kpufmif"}};export{i as a,r as c,p,u as s};

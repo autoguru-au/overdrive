@@ -1,0 +1,1 @@
+@keyframes vlw1ec1{0%{opacity:0;transform:translateY(calc(var(--od-space-2) * -1))}}.vlw1ec0{justify-items:center;left:50vw;top:var(--od-space-3);transform:translate(-50%);z-index:3000}.vlw1ec2{pointer-events:initial}@media(prefers-reduced-motion:no-preference){.vlw1ec2{animation:vlw1ec1 var(--od-animation-duration-medium) var(--od-animation-easing-decelerate)}}

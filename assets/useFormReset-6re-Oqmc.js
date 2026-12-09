@@ -1,0 +1,1 @@
+import{$ as o}from"./useEffectEvent-HnLQ4evK.js";import{r as d}from"./iframe-CUFOCTfl.js";function $(r,a,t){let f=o(e=>{t&&!e.defaultPrevented&&t(a)});d.useEffect(()=>{let e=r?.current?.form;return e?.addEventListener("reset",f),()=>{e?.removeEventListener("reset",f)}},[r])}export{$};
