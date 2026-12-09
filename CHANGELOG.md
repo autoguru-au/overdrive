@@ -1,5 +1,69 @@
 # @autoguru/overdrive
 
+## 8.0.0
+
+### Major Changes
+
+- 1befbe0: StandardModal: opening the modal now moves focus into the dialog, a WCAG 2.4.3
+  fix. Focus lands on a focusable element marked `data-autofocus` (or one with
+  `autoFocus`), else the close button. Closing it still returns focus to the
+  element that had it before.
+  
+  This changes focus on open, which MFEs can see: focus lands inside the dialog
+  instead of staying on the trigger, the close button shows its focus ring when
+  the modal is opened from the keyboard, and screen readers announce the dialog as
+  it opens.
+
+### Minor Changes
+
+- 658d0f7: Accordion: a new component for a stack of sections that expand and collapse. It
+  has four parts: `Accordion`, `AccordionItem`, `AccordionHeader` and
+  `AccordionPanel`, and an optional `AccordionFooter`. It follows the WAI-ARIA
+  accordion pattern. Each header is a heading that holds one button, and the panel
+  comes directly after that heading. More than one item can be open at once by
+  default. Use `allowsMultipleExpanded={false}` to open one item at a time. A
+  collapsed panel stays mounted but is `hidden`, so find-in-page can open it. It
+  has the DS-2026 `card` and `flush` styles, a `description` and a `trailing` slot
+  in the header, a "Show" / "Hide" cue and an optional "Expand all" button.
+  `actions` on `AccordionHeader` puts buttons or links in the header row, before
+  the caret, outside the heading and its button, so they do not toggle the item.
+  Under `prefers-reduced-motion: reduce` it opens and closes at once.
+
+### Patch Changes
+
+- 108d142: A disabled `DropDownOption` is now disabled: it ignores clicks and says so to
+  assistive technology with `aria-disabled`. Before, it only looked disabled.
+- 108d142: DropDown and SplitButton menus keep options grouped in a fragment together, with
+  a divider only between groups, now that `Stack` flattens fragments again.
+- 647f1d6: Modal: the backdrop fades in from clear with the dialog
+  (`animation.duration.long`) instead of appearing at full strength in one frame.
+  The dialog's fade and growth now run on the motion tokens, its growth only under
+  `prefers-reduced-motion: no-preference`. Closing is unchanged.
+- 647f1d6: Motion token sweep and reduced-motion guards. Every transition or animation that
+  ran for 100, 150, 200 or 300 ms now reads `animation.duration.quick`, `short`,
+  `medium` or `long` (same values; no visual change), and two literal
+  `cubic-bezier(0, 0, 0.2, 1)` curves read `animation.easing.decelerate`. Movement
+  that still ran under `prefers-reduced-motion: reduce` now stops there, while
+  colour fades stay: the Button press shrink, the CheckBox tick and Radio dot
+  hover shrink, the Switch handle slide, the TextLink icon, StickyBox's pop,
+  HorizontalAutoScroller's item scale, the Table sort arrow's flip, the input
+  label's float and its notch, and the ProgressBar fill's sweep. Indeterminate
+  progress (ProgressSpinner, LinearProgressIndicator) and SliderProgress's
+  countdown keep moving, as they carry the information.
+- 9b3784b: Floating overlays fade in each time they open (`animation.duration.short`,
+  `decelerate`, opacity only) instead of appearing in one frame: everything placed
+  by `Positioner` (`Flyout`, `DropDown`, `AutoSuggest`, `Tooltip`, `SplitButton`
+  and the rest) and `Popover`, including its full-screen dialog on a phone.
+  Nothing moves, there is no closing animation, and nothing fades under
+  `prefers-reduced-motion: reduce`. A browser test that checks an overlay's
+  content is visible straight after opening it should wait for the fade (about 150
+  ms).
+- 7548d99: Toast: a new toast drops in from just above its place as it fades in
+  (`animation.duration.medium`, `decelerate`), instead of appearing in one frame.
+  Toasts already showing don't move, and nothing moves under
+  `prefers-reduced-motion: reduce`. Removes a `transition` on the toast stack that
+  named no real property.
+
 ## 7.3.1
 
 ### Patch Changes
