@@ -5,9 +5,11 @@ import type {
 	FunctionComponent,
 	MouseEventHandler,
 	ReactNode,
+	RefObject,
 } from 'react';
 import * as React from 'react';
 import { useLayoutEffect, useRef } from 'react';
+import { useFocusInside } from 'react-focus-lock';
 
 import { textStyles } from '../../styles/typography';
 import { isBrowser, useEventCallback, useId } from '../../utils';
@@ -60,6 +62,28 @@ export interface StandardModalProps extends ComponentProps<typeof Modal> {
 	lang?: Partial<StandardModalTextContent>;
 }
 
+/**
+ * Moves focus into the dialog when it opens: to an element marked
+ * `data-autofocus`, else the first tabbable element. Focus already inside,
+ * such as on an element with `autoFocus`, stays put. It mounts with the
+ * dialog, so every open moves focus again; Modal's focus lock returns focus to
+ * the trigger on close.
+ */
+const MoveFocusIntoDialog = ({
+	dialogRef,
+}: {
+	dialogRef: RefObject<HTMLElement | null>;
+}) => {
+	useFocusInside(dialogRef as RefObject<HTMLElement>);
+	return null;
+};
+
+/**
+ * A dialog with a title, a close button and an optional sticky footer. Opening
+ * it moves focus into the dialog: to a focusable element marked
+ * `data-autofocus` (or one with `autoFocus`), else the close button. Closing
+ * it returns focus to the element that had it before.
+ */
 export const StandardModal: FunctionComponent<StandardModalProps> = ({
 	isOpen,
 	size = 'standard',
@@ -76,6 +100,8 @@ export const StandardModal: FunctionComponent<StandardModalProps> = ({
 }) => {
 	const titleId = useId();
 	const locked = useRef<boolean>(true);
+
+	const dialogRef = useRef<HTMLElement>(null);
 
 	const closeButtonHandler = useEventCallback<
 		MouseEventHandler<HTMLButtonElement>
@@ -129,6 +155,7 @@ export const StandardModal: FunctionComponent<StandardModalProps> = ({
 			>
 				<Box
 					as="article"
+					ref={dialogRef}
 					overflow="hidden"
 					role="dialog"
 					aria-modal="true"
@@ -145,6 +172,7 @@ export const StandardModal: FunctionComponent<StandardModalProps> = ({
 						className,
 					])}
 				>
+					<MoveFocusIntoDialog dialogRef={dialogRef} />
 					<Box
 						as="header"
 						flexShrink="0"
