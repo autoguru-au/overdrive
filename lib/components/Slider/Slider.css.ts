@@ -82,7 +82,7 @@ export const thumb = style([
 				position: 'absolute',
 				top: '50%',
 				transform: 'translate(-50%, -50%)',
-				transition: `box-shadow 0.2s ${vars.animation.easing.standard}`,
+				transition: `box-shadow ${vars.animation.duration.medium} ${vars.animation.easing.standard}`,
 				selectors: {
 					[selectors.hover]: {
 						boxShadow: `0 0 0 4px rgba(0, 0, 0, 0.1)`,

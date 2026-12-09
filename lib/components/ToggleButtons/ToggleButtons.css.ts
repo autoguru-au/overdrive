@@ -146,7 +146,7 @@ export const toggleButton = style([
 				height: TOGGLE_BUTTON_HEIGHT,
 				overflow: 'hidden',
 				textOverflow: 'ellipsis',
-				transitionDuration: '0.1s',
+				transitionDuration: vars.animation.duration.quick,
 				transitionProperty:
 					'background-color, border-color, box-shadow, color',
 				transitionTimingFunction: vars.animation.easing.standard,
@@ -175,7 +175,7 @@ export const toggleButton = style([
 						boxShadow:
 							'inset 0 1px 5px 0 rgba(0, 0, 0, 0.03), inset 0 2px 2px 0 rgba(0, 0, 0, 0.03), inset 0 3px 1px -2px rgba(0, 0, 0, 0.05)',
 						transitionDelay: '50ms',
-						transitionDuration: '0.2s',
+						transitionDuration: vars.animation.duration.medium,
 					},
 					[selectors.selected]: {
 						backgroundColor: vars.color.surface.hard,

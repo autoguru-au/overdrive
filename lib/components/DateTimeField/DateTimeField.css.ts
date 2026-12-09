@@ -27,7 +27,7 @@ const baseFieldStyle = style([
 	{
 		'@layer': {
 			[cssLayerComponent]: {
-				transition: `border-color 0.2s ${overdriveTokens.animation.easing.decelerate} 0s`,
+				transition: `border-color ${overdriveTokens.animation.duration.medium} ${overdriveTokens.animation.easing.decelerate} 0s`,
 				selectors: {
 					[selectors.hover]: {
 						cursor: 'pointer',

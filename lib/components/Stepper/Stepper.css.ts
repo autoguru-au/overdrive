@@ -10,7 +10,7 @@ export const root = style({});
 export const handle = styleVariants({
 	default: {
 		height: vars.space[6],
-		transition: `background-color 0.1s ${vars.animation.easing.standard}`,
+		transition: `background-color ${vars.animation.duration.quick} ${vars.animation.easing.standard}`,
 		width: vars.space[6],
 		selectors: {
 			[`${root}:not(${disabled}) &:hover`]: {

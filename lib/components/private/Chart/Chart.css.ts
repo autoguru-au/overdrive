@@ -23,7 +23,7 @@ export const markGapWidth = vars.border.width['2'];
 export const markGapColor = vars.color.background.default;
 
 /** The fade between the normal and the dimmed state. */
-export const dimTransition = `opacity 0.2s ${vars.animation.easing.standard}`;
+export const dimTransition = `opacity ${vars.animation.duration.medium} ${vars.animation.easing.standard}`;
 
 /**
  * The thin rules inside the chart (grid lines, tooltip dividers). Figma uses

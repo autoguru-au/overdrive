@@ -4,7 +4,7 @@ import { overdriveTokens as vars } from '../../themes/theme.css';
 
 export const root = style({
 	cursor: 'pointer',
-	transition: 'background-color 0.2s cubic-bezier(0, 0, 0.2, 1) 0s',
+	transition: `background-color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
 
 	':hover': {
 		backgroundColor: vars.colours.background.light,
@@ -17,7 +17,7 @@ export const disabled = style({
 export const action = style({
 	opacity: 0,
 	pointerEvents: 'none',
-	transition: `opacity 0.3s ${vars.animation.easing.standard} 0.1s`,
+	transition: `opacity ${vars.animation.duration.long} ${vars.animation.easing.standard} ${vars.animation.duration.quick}`,
 	willChange: 'transform',
 	selectors: {
 		[`${root}:hover &`]: {

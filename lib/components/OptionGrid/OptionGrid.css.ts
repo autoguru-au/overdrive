@@ -120,7 +120,7 @@ export type GridVariants = NonNullable<RecipeVariants<typeof gridVariants>>;
 const optionTransition = style({
 	'@layer': {
 		[cssLayerComponent]: {
-			transition: 'background 100ms ease-in, border-color 100ms ease-in',
+			transition: `background ${tokens.animation.duration.quick} ease-in, border-color ${tokens.animation.duration.quick} ease-in`,
 		},
 	},
 });

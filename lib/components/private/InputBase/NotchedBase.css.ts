@@ -1,12 +1,13 @@
 import { style, styleVariants } from '@vanilla-extract/css';
 
+import { MOTION_OK } from '../../../styles/motion.css';
 import { overdriveTokens as vars } from '../../../themes/theme.css';
 
 import type { InputSize } from './withEnhancedInput.css';
 
 const active_scaling_factor = 0.7777;
 export const root = style({
-	transition: `fill 0.2s ${vars.animation.easing.decelerate} 0s`,
+	transition: `fill ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
 });
 
 export const labelStyle = styleVariants({
@@ -31,7 +32,7 @@ const borderRegionDefaults = style({
 	borderStyle: 'solid',
 	borderWidth: defaultBorderWidth,
 	display: 'inline-flex',
-	transition: `border-color 0.2s ${vars.animation.easing.decelerate} 0s`,
+	transition: `border-color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
 });
 
 const borderVisualDefaults = style({
@@ -81,7 +82,14 @@ export const borders = {
 			borderLeftStyle: 'none',
 			borderRightStyle: 'none',
 			borderTopStyle: 'none',
-			transition: `width 0.15s ${vars.animation.easing.decelerate}, border-color 0.2s ${vars.animation.easing.decelerate} 0s`,
+			transition: `border-color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
+			'@media': {
+				// The notch opens with the label's float, and like it, only
+				// for a reader who has not asked for less motion.
+				[MOTION_OK]: {
+					transition: `width ${vars.animation.duration.short} ${vars.animation.easing.decelerate}, border-color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
+				},
+			},
 		}),
 	],
 	trailing: [
@@ -178,7 +186,12 @@ export const placeholder = styleVariants({
 		lineHeight: 1,
 		top: 0,
 		transformOrigin: 'top left',
-		transition: `color 0.2s ${vars.animation.easing.decelerate} 0s, transform 0.2s ${vars.animation.easing.decelerate} 0s`,
+		transition: `color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
+		'@media': {
+			[MOTION_OK]: {
+				transition: `color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s, transform ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
+			},
+		},
 	},
 	disabled: {
 		color: vars.colours.background.neutral,

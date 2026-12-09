@@ -10,7 +10,7 @@ const size = '20px';
 export const styledTab = recipe({
 	base: {
 		flex: 'auto',
-		transition: `color 0.2s ${vars.animation.easing.decelerate} 0s, background-color 0.2s ${vars.animation.easing.decelerate} 0s`,
+		transition: `color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s, background-color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
 		':focus-visible': {
 			...focusOutline,
 		},
@@ -156,7 +156,7 @@ export const indication = recipe({
 			height: size,
 			padding: `0 ${vars.space['1']}`,
 			lineHeight: size,
-			transition: `color 0.2s ${vars.animation.easing.decelerate} 0s, background-color 0.2s ${vars.animation.easing.decelerate} 0s`,
+			transition: `color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s, background-color ${vars.animation.duration.medium} ${vars.animation.easing.decelerate} 0s`,
 		},
 	],
 	variants: {
