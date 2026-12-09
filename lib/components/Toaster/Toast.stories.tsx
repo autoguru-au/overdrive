@@ -114,6 +114,8 @@ const settle = () =>
  * for less motion.
  */
 export const EntranceTest = {
+	// Out of Chromatic and the theme matrix: it asserts on animations
+	// mid-flight and has no stable visual state to capture.
 	tags: ['test', '!autodocs', 'skip-themes'],
 	parameters: { chromatic: { disable: true } },
 	render: () => {
@@ -144,7 +146,7 @@ export const EntranceTest = {
 				: 'a toast drops in as it fades in',
 			async () => {
 				await userEvent.click(
-					canvas.getByRole('button', { name: 'First' }),
+					canvas.getAllByRole('button', { name: 'First' })[0],
 				);
 				const first = await toastOf(FIRST);
 				await expect(entranceOf(first)).toEqual(
@@ -160,7 +162,7 @@ export const EntranceTest = {
 			const first = await toastOf(FIRST);
 			const before = first.getBoundingClientRect().toJSON();
 			await userEvent.click(
-				canvas.getByRole('button', { name: 'Second' }),
+				canvas.getAllByRole('button', { name: 'Second' })[0],
 			);
 			const second = await toastOf(SECOND);
 			await expect(entranceOf(second)).toEqual(reduced ? null : DROP_IN);
