@@ -93,9 +93,9 @@ export const Interaction: Story = {
 			expect(popoverContent).toBeInTheDocument();
 		});
 
-		// Check that the heading is visible
+		// Check that the heading is visible, once the popover has faded in
 		const heading = screen.getByText('Interactive Popover');
-		expect(heading).toBeVisible();
+		await waitFor(() => expect(heading).toBeVisible());
 
 		// Test keyboard interaction - press Escape to close
 		await userEvent.keyboard('{Escape}');
@@ -202,5 +202,77 @@ export const KeyboardTest: Story = {
 			}
 			expect(secondInput).toHaveFocus();
 		});
+	},
+};
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+/**
+ * Story-only: the keyframe animation an element runs, read from its computed
+ * style, so a short fade that has already ended still counts. Returns its
+ * duration, the properties its keyframes set, and the opacity it starts from.
+ */
+const entranceOf = (element: Element) => {
+	const { animationName, animationDuration } = getComputedStyle(element);
+	if (animationName === 'none') return null;
+	const keyframes = Array.from(document.styleSheets)
+		.flatMap((sheet) => Array.from(sheet.cssRules))
+		.find(
+			(rule): rule is CSSKeyframesRule =>
+				rule instanceof CSSKeyframesRule && rule.name === animationName,
+		);
+	const properties = Array.from(keyframes?.cssRules ?? []).flatMap((frame) =>
+		Array.from((frame as CSSKeyframeRule).style),
+	);
+	const from = keyframes?.cssRules[0] as CSSKeyframeRule | undefined;
+	return {
+		duration: animationDuration,
+		properties,
+		from: from?.style.opacity,
+	};
+};
+
+/**
+ * The popover fades in each time it opens, opacity only. Nothing animates for
+ * a reader who has asked for less motion.
+ */
+export const EntranceInteractionTest: Story = {
+	name: 'Interaction Test: entrance',
+	tags: ['test', '!autodocs', 'skip-themes'],
+	args: {
+		...Standard.args,
+		children: <button className={buttonStyle}>Open</button>,
+	},
+	play: async ({ canvasElement, step }) => {
+		const reduced = globalThis.matchMedia(REDUCED_MOTION).matches;
+		const [trigger] = within(canvasElement).getAllByRole('button', {
+			name: 'Open',
+		});
+
+		for (const time of ['first', 'next']) {
+			await step(`fades in when it opens: ${time} time`, async () => {
+				await userEvent.click(trigger);
+				const [dialog] = await screen.findAllByRole('dialog');
+				const surface = dialog.parentElement!;
+				// Opacity alone, over `animation.duration.short`.
+				await expect(entranceOf(surface)).toEqual(
+					reduced
+						? null
+						: {
+								duration: '0.15s',
+								properties: ['opacity'],
+								from: '0',
+							},
+				);
+				await Promise.all(
+					surface.getAnimations().map(({ finished }) => finished),
+				);
+				await expect(getComputedStyle(surface).opacity).toBe('1');
+				await userEvent.keyboard('{Escape}');
+				await waitFor(() =>
+					expect(screen.queryByRole('dialog')).toBeNull(),
+				);
+			});
+		}
 	},
 };
