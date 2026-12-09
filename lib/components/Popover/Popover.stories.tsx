@@ -245,14 +245,14 @@ export const EntranceInteractionTest: Story = {
 	},
 	play: async ({ canvasElement, step }) => {
 		const reduced = globalThis.matchMedia(REDUCED_MOTION).matches;
-		const trigger = within(canvasElement).getByRole('button', {
+		const [trigger] = within(canvasElement).getAllByRole('button', {
 			name: 'Open',
 		});
 
 		for (const time of ['first', 'next']) {
 			await step(`fades in when it opens: ${time} time`, async () => {
 				await userEvent.click(trigger);
-				const dialog = await screen.findByRole('dialog');
+				const [dialog] = await screen.findAllByRole('dialog');
 				const surface = dialog.parentElement!;
 				// Opacity alone, over `animation.duration.short`.
 				await expect(entranceOf(surface)).toEqual(

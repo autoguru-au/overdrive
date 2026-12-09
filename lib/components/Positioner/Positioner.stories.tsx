@@ -269,6 +269,7 @@ const entranceOf = (element: Element) => {
 export const EntranceInteractionTest: Story = {
 	name: 'Interaction Test: entrance',
 	tags: ['test', '!autodocs', 'skip-themes'],
+	// A motion assertion: a snapshot would catch the fade mid-way.
 	parameters: { chromatic: { disableSnapshot: true } },
 	args: {
 		alignment: EAlignment.BOTTOM,
@@ -297,7 +298,7 @@ export const EntranceInteractionTest: Story = {
 	},
 	play: async ({ canvasElement, step, userEvent }) => {
 		const reduced = globalThis.matchMedia(REDUCED_MOTION).matches;
-		const toggle = within(canvasElement).getByRole('button', {
+		const [toggle] = within(canvasElement).getAllByRole('button', {
 			name: 'Toggle',
 		});
 		const opened = async () => {
@@ -328,6 +329,11 @@ export const EntranceInteractionTest: Story = {
 					).toBeLessThan(1),
 				);
 				const placed = positioned.getBoundingClientRect().toJSON();
+				// Measured while the fade still runs, not after it settles.
+				if (!reduced)
+					await expect(
+						positioned.getAnimations().length,
+					).toBeGreaterThan(0);
 				await Promise.all(
 					positioned.getAnimations().map(({ finished }) => finished),
 				);
