@@ -28,6 +28,13 @@ describe('<Stack />', () => {
 				<p>line 4</p>
 			</Stack>,
 		);
+		const stack = container.querySelector('[data-od-component="stack"]');
+		// Each fragment child gets its own wrapper, so spacing and dividers
+		// apply between them
+		expect(stack.children).toHaveLength(5);
+		for (const wrapper of stack.children) {
+			expect(wrapper.children).toHaveLength(1);
+		}
 		expect(container.firstChild).toMatchSnapshot();
 	});
 
