@@ -99,4 +99,30 @@ describe('<DropDown />', () => {
 			expect(onOpenChange).toHaveBeenCalledWith(false);
 		});
 	});
+
+	describe('DropDownOption', () => {
+		it('a disabled option is disabled and ignores a click', () => {
+			const onClick = vi.fn();
+			render(
+				<DropDownOption disabled label="Import" onClick={onClick} />,
+			);
+			const option = screen.getAllByRole('button', { name: 'Import' })[0];
+
+			expect(option).toBeDisabled();
+			expect(option).toHaveAttribute('aria-disabled', 'true');
+			fireEvent.click(option);
+			expect(onClick).not.toHaveBeenCalled();
+		});
+
+		it('an enabled option takes a click', () => {
+			const onClick = vi.fn();
+			render(<DropDownOption label="Export" onClick={onClick} />);
+			const option = screen.getAllByRole('button', { name: 'Export' })[0];
+
+			expect(option).toBeEnabled();
+			expect(option).not.toHaveAttribute('aria-disabled');
+			fireEvent.click(option);
+			expect(onClick).toHaveBeenCalledTimes(1);
+		});
+	});
 });

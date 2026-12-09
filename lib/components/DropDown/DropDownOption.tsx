@@ -38,6 +38,8 @@ export const DropDownOption: FunctionComponent<DropDownOptionProps> = ({
 				[styles.disabled]: disabled,
 			})}
 			{...boxProps}
+			disabled={disabled}
+			aria-disabled={disabled || undefined}
 			width={width}
 			alignItems={alignItems}
 			display={display}
