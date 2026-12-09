@@ -66,14 +66,16 @@ const Caption = ({ children }: { children: ReactNode }) => (
 /**
  * The copy the list loads, and the width of the bar that stands in for each
  * piece: a fixed space token, so a bar is the same size in a narrow row and a
- * wide one.
+ * wide one. The copy stays short enough to keep to one line at 320 px with a
+ * classic scrollbar beside it: a title that wraps makes the loaded list taller
+ * than the loading one.
  */
 const services = [
 	{
-		title: 'Logbook service',
+		title: 'Logbook',
 		vehicle: 'Hilux · 1AB 2CD',
 		price: '$289.00',
-		titleBar: '12',
+		titleBar: '10',
 		vehicleBar: '11',
 	},
 	{
@@ -84,10 +86,10 @@ const services = [
 		vehicleBar: '10',
 	},
 	{
-		title: 'Wheel alignment',
+		title: 'Alignment',
 		vehicle: 'Corolla · 7IJ 8KL',
 		price: '$95.00',
-		titleBar: '12',
+		titleBar: '11',
 		vehicleBar: '10',
 	},
 	{
@@ -221,11 +223,12 @@ export const TextLine: Story = {
 				</div>
 			</Column>
 			<Column width="1/2">
+				{/* Short copy, so it keeps to one line in half of 320 px */}
 				<div data-testid="loaded">
 					<Stack space="2">
 						<Caption>Loaded</Caption>
 						<Heading as="h3">Service</Heading>
-						<Text as="p">Due in 14 days</Text>
+						<Text as="p">Due Friday</Text>
 					</Stack>
 				</div>
 			</Column>
