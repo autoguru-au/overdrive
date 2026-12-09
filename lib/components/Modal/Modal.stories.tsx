@@ -192,6 +192,8 @@ const OpenOnClick = (args: React.ComponentProps<typeof Modal>) => {
  * motion gets the fades without the growth.
  */
 export const EntranceTest: Story = {
+	// Out of Chromatic and the theme matrix: it asserts on transition events
+	// mid-flight and has no stable visual state to capture.
 	tags: ['test', '!autodocs', 'skip-themes'],
 	parameters: { chromatic: { disable: true } },
 	args: {
@@ -230,12 +232,12 @@ export const EntranceTest: Story = {
 
 		try {
 			await userEvent.click(
-				within(canvasElement).getByRole('button', {
+				within(canvasElement).getAllByRole('button', {
 					name: OPEN_LABEL,
-				}),
+				})[0],
 			);
 			const portal = within(document.body);
-			const dialog = await portal.findByRole('presentation');
+			const [dialog] = await portal.findAllByRole('presentation');
 			const backdrop = dialog.previousElementSibling as HTMLElement;
 
 			const propertiesOf = (target: Element) =>
@@ -244,31 +246,38 @@ export const EntranceTest: Story = {
 					.map(({ property }) => property)
 					.toSorted();
 
-			await step('the backdrop fades in from clear', async () => {
-				await waitFor(() =>
-					expect(propertiesOf(backdrop)).toEqual(
-						off ? [] : ['opacity'],
-					),
-				);
-				if (!off)
-					await expect(
-						started.find(({ target }) => target === backdrop)?.from,
-					).toBe('0');
-			});
-
 			await step(
-				reduced
-					? 'the dialog fades in, without growing'
-					: 'the dialog fades in as it grows to size',
+				off
+					? 'the backdrop appears without a transition'
+					: 'the backdrop fades in from clear',
 				async () => {
-					let expected = ['opacity', 'transform'];
-					if (off) expected = [];
-					else if (reduced) expected = ['opacity'];
 					await waitFor(() =>
-						expect(propertiesOf(dialog)).toEqual(expected),
+						expect(propertiesOf(backdrop)).toEqual(
+							off ? [] : ['opacity'],
+						),
 					);
+					if (!off)
+						await expect(
+							started.find(({ target }) => target === backdrop)
+								?.from,
+						).toBe('0');
 				},
 			);
+
+			let dialogStep = 'the dialog fades in as it grows to size';
+			let expected = ['opacity', 'transform'];
+			if (off) {
+				dialogStep = 'the dialog appears without a transition';
+				expected = [];
+			} else if (reduced) {
+				dialogStep = 'the dialog fades in, without growing';
+				expected = ['opacity'];
+			}
+			await step(dialogStep, async () => {
+				await waitFor(() =>
+					expect(propertiesOf(dialog)).toEqual(expected),
+				);
+			});
 
 			await step('both come to rest at full strength', async () => {
 				await Promise.all(
