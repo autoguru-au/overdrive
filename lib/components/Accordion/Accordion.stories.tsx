@@ -1,6 +1,7 @@
 import { InformationIcon, LockIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { type ReactNode } from 'react';
+import { expect, fn, waitFor, within } from 'storybook/test';
 
 import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
@@ -543,4 +544,134 @@ export const HeaderActions: Story = {
 			),
 		}),
 	),
+};
+
+const DISABLED_ITEM = { id: 'billing', label: 'Billing' };
+
+/** The panel a header controls, found through `aria-controls`. */
+const panelOf = (header: HTMLElement) =>
+	header.ownerDocument.querySelector(
+		`#${CSS.escape(header.getAttribute('aria-controls')!)}`,
+	);
+
+/** Waits for a header and its panel to show the given state. */
+const expectExpanded = async (header: HTMLElement, expanded: boolean) =>
+	waitFor(() => {
+		expect(header).toHaveAttribute('aria-expanded', String(expanded));
+		if (expanded) expect(panelOf(header)).not.toHaveAttribute('hidden');
+		else expect(panelOf(header)).toHaveAttribute('hidden');
+	});
+
+/**
+ * Pointer, keyboard, a header action, a disabled header and Expand all, in a
+ * real browser.
+ */
+export const InteractionTest: Story = {
+	tags: ['test', '!autodocs'],
+	args: {
+		showExpandAll: true,
+		defaultExpandedKeys: [],
+		children: (
+			<>
+				{guideItem({
+					actions: (
+						<Button
+							size="small"
+							variant="secondary"
+							aria-label={`Edit ${GETTING_STARTED.label}`}
+							onClick={fn()}
+						>
+							Edit
+						</Button>
+					),
+				})}
+				<AccordionItem id={FAQ.id}>
+					<AccordionHeader>{FAQ.question}</AccordionHeader>
+					<AccordionPanel>
+						<Box px="5" pb="5">
+							<Text as="p" size="p2" color="secondary">
+								{FAQ.answer}
+							</Text>
+						</Box>
+					</AccordionPanel>
+				</AccordionItem>
+				<AccordionItem id={DISABLED_ITEM.id} isDisabled>
+					<AccordionHeader>{DISABLED_ITEM.label}</AccordionHeader>
+					<AccordionPanel>
+						<Box px="5" pb="5">
+							<Text as="p" size="p2" color="secondary">
+								Invoices and payment details.
+							</Text>
+						</Box>
+					</AccordionPanel>
+				</AccordionItem>
+			</>
+		),
+	},
+	play: async ({ canvasElement, step, userEvent }) => {
+		const canvas = within(canvasElement);
+		const guides = canvas.getAllByRole('button', {
+			name: /^Getting started/,
+		})[0];
+		const faq = canvas.getAllByRole('button', { name: FAQ.question })[0];
+		const billing = canvas.getAllByRole('button', {
+			name: DISABLED_ITEM.label,
+		})[0];
+
+		await step('a click on a header expands and collapses it', async () => {
+			await expectExpanded(guides, false);
+			await userEvent.click(guides);
+			await expectExpanded(guides, true);
+			await userEvent.click(guides);
+			await expectExpanded(guides, false);
+		});
+
+		await step('Enter and Space toggle the focused header', async () => {
+			faq.focus();
+			await userEvent.keyboard('{Enter}');
+			await expectExpanded(faq, true);
+			await userEvent.keyboard(' ');
+			await expectExpanded(faq, false);
+		});
+
+		await step('a header action does not toggle its item', async () => {
+			await userEvent.click(
+				canvas.getAllByRole('button', {
+					name: `Edit ${GETTING_STARTED.label}`,
+				})[0],
+			);
+			await expectExpanded(guides, false);
+		});
+
+		await step(
+			'a disabled header stays collapsed and focusable',
+			async () => {
+				await expect(billing).toHaveAttribute('aria-disabled', 'true');
+				await userEvent.click(billing);
+				await expectExpanded(billing, false);
+				faq.focus();
+				await userEvent.tab();
+				await expect(billing).toHaveFocus();
+				await userEvent.keyboard('{Enter}');
+				await expectExpanded(billing, false);
+			},
+		);
+
+		await step(
+			'Expand all opens every enabled item, then collapses them',
+			async () => {
+				await userEvent.click(
+					canvas.getAllByRole('button', { name: 'Expand all' })[0],
+				);
+				await expectExpanded(guides, true);
+				await expectExpanded(faq, true);
+				await expectExpanded(billing, false);
+				await userEvent.click(
+					canvas.getAllByRole('button', { name: 'Collapse all' })[0],
+				);
+				await expectExpanded(guides, false);
+				await expectExpanded(faq, false);
+			},
+		);
+	},
 };
