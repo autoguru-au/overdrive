@@ -8,7 +8,7 @@ import {
 } from '@autoguru/icons';
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState, type ComponentProps } from 'react';
-import { expect, fn, waitFor } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 
 import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
@@ -343,17 +343,20 @@ export const InAList: Story = {
 	play: async ({ canvas, canvasElement, step }) => {
 		await canvasElement.ownerDocument.fonts.ready;
 
+		// The first copy: the visual runs render the story once per theme
+		const list = canvas.getAllByRole('list')[0];
+
 		await step('is a list of one link per row', async () => {
-			await expect(canvas.getAllByRole('listitem')).toHaveLength(
+			await expect(within(list).getAllByRole('listitem')).toHaveLength(
 				SECTIONS.length,
 			);
-			await expect(canvas.getAllByRole('link')).toHaveLength(
+			await expect(within(list).getAllByRole('link')).toHaveLength(
 				SECTIONS.length,
 			);
 		});
 
 		await step('every row shares one height', async () => {
-			const [first, ...rest] = cardsIn(canvasElement).map(
+			const [first, ...rest] = cardsIn(list).map(
 				(card) => boxOf(card).height,
 			);
 
