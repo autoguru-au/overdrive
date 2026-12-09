@@ -22,9 +22,17 @@ exports[`<Stack /> > should correctly handle fragment nodes 1`] = `
       <p>
         Line 1
       </p>
+    </div>
+    <div
+      class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4"
+    >
       <p>
         Line 2
       </p>
+    </div>
+    <div
+      class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4"
+    >
       <p>
         Line 3
       </p>
