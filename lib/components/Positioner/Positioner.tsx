@@ -156,7 +156,7 @@ export const Positioner: FunctionComponent<PositionerProps> = ({
 				{...boxProps}
 				ref={handleRef}
 				position="fixed"
-				className={styles.root}
+				className={[styles.root, isOpen && styles.arriving]}
 				aria-hidden={!isOpen}
 				odComponent="positioner"
 			>

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import isChromatic from 'chromatic/isChromatic';
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { expect, waitFor, within } from 'storybook/test';
 
 import { Box } from '../Box/Box';
@@ -231,5 +231,125 @@ export const ResizeInteractionTest: Story = {
 			);
 			await centredOnTrigger();
 		});
+	},
+};
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+/**
+ * Story-only: the keyframe animation an element runs, read from its computed
+ * style, so a short fade that has already ended still counts. Returns its
+ * duration, the properties its keyframes set, and the opacity it starts from.
+ */
+const entranceOf = (element: Element) => {
+	const { animationName, animationDuration } = getComputedStyle(element);
+	if (animationName === 'none') return null;
+	const keyframes = Array.from(document.styleSheets)
+		.flatMap((sheet) => Array.from(sheet.cssRules))
+		.find(
+			(rule): rule is CSSKeyframesRule =>
+				rule instanceof CSSKeyframesRule && rule.name === animationName,
+		);
+	const properties = Array.from(keyframes?.cssRules ?? []).flatMap((frame) =>
+		Array.from((frame as CSSKeyframeRule).style),
+	);
+	const from = keyframes?.cssRules[0] as CSSKeyframeRule | undefined;
+	return {
+		duration: animationDuration,
+		properties,
+		from: from?.style.opacity,
+	};
+};
+
+/**
+ * Each time it opens, what it holds fades in on its trigger; opacity only,
+ * so it doesn't move while it does. Nothing animates for a reader who has
+ * asked for less motion.
+ */
+export const EntranceInteractionTest: Story = {
+	name: 'Interaction Test: entrance',
+	tags: ['test', '!autodocs', 'skip-themes'],
+	// A motion assertion: a snapshot would catch the fade mid-way.
+	parameters: { chromatic: { disableSnapshot: true } },
+	args: {
+		alignment: EAlignment.BOTTOM,
+		triggerOffset: 12,
+	},
+	render: (args) => {
+		const triggerRef = useRef(null);
+		const [isOpen, setIsOpen] = useState(false);
+		return (
+			<div style={ROOMY}>
+				<Button
+					ref={triggerRef}
+					size="small"
+					withDoubleClicks
+					onClick={() => setIsOpen(!isOpen)}
+				>
+					Toggle
+				</Button>
+				<Positioner {...args} isOpen={isOpen} triggerRef={triggerRef}>
+					<Box padding="2">
+						<Text as="p">Positioned</Text>
+					</Box>
+				</Positioner>
+			</div>
+		);
+	},
+	play: async ({ canvasElement, step, userEvent }) => {
+		const reduced = globalThis.matchMedia(REDUCED_MOTION).matches;
+		const [toggle] = within(canvasElement).getAllByRole('button', {
+			name: 'Toggle',
+		});
+		const opened = async () => {
+			await userEvent.click(toggle);
+			const label = await within(document.body).findByText('Positioned');
+			return label.closest<HTMLElement>(
+				'[data-od-component="positioner"]',
+			)!;
+		};
+
+		for (const time of ['first', 'next']) {
+			await step(`fades in when it opens: ${time} time`, async () => {
+				const positioned = await opened();
+				// Opacity alone, over `animation.duration.short`.
+				await expect(entranceOf(positioned)).toEqual(
+					reduced
+						? null
+						: {
+								duration: '0.15s',
+								properties: ['opacity'],
+								from: '0',
+							},
+				);
+				// It is in its place from the first frame of the fade.
+				await waitFor(() =>
+					expect(
+						Math.abs(centreOf(positioned) - centreOf(toggle)),
+					).toBeLessThan(1),
+				);
+				const placed = positioned.getBoundingClientRect().toJSON();
+				// Measured while the fade still runs, not after it settles.
+				if (!reduced)
+					await expect(
+						positioned.getAnimations().length,
+					).toBeGreaterThan(0);
+				await Promise.all(
+					positioned.getAnimations().map(({ finished }) => finished),
+				);
+				await expect(
+					positioned.getBoundingClientRect().toJSON(),
+				).toEqual(placed);
+				await expect(getComputedStyle(positioned).opacity).toBe('1');
+				await userEvent.click(toggle);
+				await waitFor(() =>
+					expect(
+						within(document.body).queryByText('Positioned'),
+					).toBeNull(),
+				);
+				// Closed, it runs no animation, so the next open starts one.
+				await expect(entranceOf(positioned)).toBeNull();
+			});
+		}
 	},
 };
