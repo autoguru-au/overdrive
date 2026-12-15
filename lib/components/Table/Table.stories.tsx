@@ -235,3 +235,40 @@ export const Standard: Story = {
 		);
 	},
 };
+
+/**
+ * A right-aligned header puts its sort icon before the label by default.
+ * `sortIconPosition="end"` keeps the alignment and moves the icon after the
+ * label, to match the other columns in a table.
+ */
+export const SortIconPosition: Story = {
+	args: {
+		columnTemplate: 'repeat(3, auto)',
+	},
+	render: (args) => (
+		<Table {...args}>
+			<TableRowGroup>
+				<TableRow>
+					<TableHeadCell sort="none">Supplier</TableHeadCell>
+					<TableHeadCell sort="none" align="right">
+						Cost
+					</TableHeadCell>
+					<TableHeadCell
+						sort="none"
+						align="right"
+						sortIconPosition="end"
+					>
+						Cost
+					</TableHeadCell>
+				</TableRow>
+			</TableRowGroup>
+			<TableRowGroup>
+				<TableRow>
+					<TableCell>My Auto Service & Repair</TableCell>
+					<TableCell align="right">$99.00</TableCell>
+					<TableCell align="right">$99.00</TableCell>
+				</TableRow>
+			</TableRowGroup>
+		</Table>
+	),
+};

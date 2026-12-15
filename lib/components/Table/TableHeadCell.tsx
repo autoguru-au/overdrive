@@ -16,6 +16,8 @@ import { useTableContext } from './context';
 
 type Sort = 'asc' | 'desc' | 'none';
 
+type SortIconPosition = 'start' | 'end';
+
 export interface TableHeadCellProps
 	extends Partial<Pick<AriaAttributes, 'aria-label'>>,
 		Pick<BoxProps, 'padding'>,
@@ -31,6 +33,13 @@ export interface TableHeadCellProps
 	 * into a sort control and sets `aria-sort`; omit it for a plain header.
 	 */
 	sort?: Sort;
+
+	/**
+	 * Side of the label the sort icon sits on: `'start'` puts it before the
+	 * label, `'end'` puts it after. Defaults to `'start'` for a right-aligned
+	 * header and `'end'` for a left-aligned or centred one.
+	 */
+	sortIconPosition?: SortIconPosition;
 
 	/** Click handler fired when a sortable header is activated. */
 	onSort?: MouseEventHandler<HTMLTableCellElement>;
@@ -56,6 +65,7 @@ export const TableHeadCell = forwardRef<
 			align = 'left',
 			onSort,
 			sort,
+			sortIconPosition = align === 'right' ? 'start' : 'end',
 			padding: incomingPadding,
 			'aria-label': ariaLabel,
 			testId,
@@ -88,7 +98,7 @@ export const TableHeadCell = forwardRef<
 					justify: 'center',
 				})}
 			>
-				{align === 'right' && shouldSort ? sorter : null}
+				{shouldSort && sortIconPosition === 'start' ? sorter : null}
 				<Text
 					strong
 					size="3"
@@ -98,9 +108,7 @@ export const TableHeadCell = forwardRef<
 				>
 					{children}
 				</Text>
-				{(align === 'left' || align === 'center') && shouldSort
-					? sorter
-					: null}
+				{shouldSort && sortIconPosition === 'end' ? sorter : null}
 			</div>
 		);
 

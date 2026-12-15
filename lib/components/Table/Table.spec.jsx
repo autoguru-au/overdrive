@@ -181,6 +181,74 @@ describe('<Table />', () => {
 
 			expect(spyedCallback).toHaveBeenCalledTimes(1);
 		});
+
+		describe('sort icon position', () => {
+			const renderHeadCell = (props) => {
+				const { getByText } = render(
+					<Table columnTemplate="">
+						<TableRowGroup>
+							<TableRow>
+								<TableHeadCell sort="asc" {...props}>
+									test child
+								</TableHeadCell>
+							</TableRow>
+						</TableRowGroup>
+					</Table>,
+				);
+
+				const label = getByText('test child');
+
+				const isIcon = (element) =>
+					element?.matches('svg') ||
+					Boolean(element?.querySelector('svg'));
+
+				return {
+					iconIsBefore: isIcon(label.previousElementSibling),
+					iconIsAfter: isIcon(label.nextElementSibling),
+				};
+			};
+
+			it.each(['left', 'center'])(
+				'should render the icon after the label when aligned %s',
+				(align) => {
+					const { iconIsBefore, iconIsAfter } = renderHeadCell({
+						align,
+					});
+
+					expect(iconIsBefore).toBe(false);
+					expect(iconIsAfter).toBe(true);
+				},
+			);
+
+			it('should render the icon before the label when aligned right', () => {
+				const { iconIsBefore, iconIsAfter } = renderHeadCell({
+					align: 'right',
+				});
+
+				expect(iconIsBefore).toBe(true);
+				expect(iconIsAfter).toBe(false);
+			});
+
+			it('should render the icon after a right-aligned label when the position is end', () => {
+				const { iconIsBefore, iconIsAfter } = renderHeadCell({
+					align: 'right',
+					sortIconPosition: 'end',
+				});
+
+				expect(iconIsBefore).toBe(false);
+				expect(iconIsAfter).toBe(true);
+			});
+
+			it('should render the icon before a left-aligned label when the position is start', () => {
+				const { iconIsBefore, iconIsAfter } = renderHeadCell({
+					align: 'left',
+					sortIconPosition: 'start',
+				});
+
+				expect(iconIsBefore).toBe(true);
+				expect(iconIsAfter).toBe(false);
+			});
+		});
 	});
 
 	describe('when <TableRow />', () => {
