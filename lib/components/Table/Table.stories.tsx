@@ -27,6 +27,48 @@ type Story = StoryObj<typeof Table>;
 const sortFlow = ['asc', 'desc', 'none'];
 const sortFlowRingLookup = arrayRingLookup(sortFlow);
 
+export const SortIconPosition: Story = {
+	args: {
+		columnTemplate: 'repeat(4, 1fr)',
+	},
+	render: (args) => (
+		<Table {...args}>
+			<TableRowGroup>
+				<TableRow>
+					<TableHeadCell sort="asc">Status</TableHeadCell>
+					<TableHeadCell sort="none" align="right">
+						Cost (default)
+					</TableHeadCell>
+					<TableHeadCell
+						sort="none"
+						align="right"
+						sortIconPosition="end"
+					>
+						Cost (end)
+					</TableHeadCell>
+					<TableHeadCell sort="none" sortIconPosition="start">
+						Age (start)
+					</TableHeadCell>
+				</TableRow>
+			</TableRowGroup>
+			<TableRowGroup>
+				<TableRow>
+					<TableCell>Paid</TableCell>
+					<TableCell align="right">$99.00</TableCell>
+					<TableCell align="right">$99.00</TableCell>
+					<TableCell>2min</TableCell>
+				</TableRow>
+				<TableRow>
+					<TableCell>Unpaid</TableCell>
+					<TableCell align="right">$11,158.46</TableCell>
+					<TableCell align="right">$11,158.46</TableCell>
+					<TableCell>15hr</TableCell>
+				</TableRow>
+			</TableRowGroup>
+		</Table>
+	),
+};
+
 export const Standard: Story = {
 	args: {
 		columnTemplate: 'repeat(7, auto)',
