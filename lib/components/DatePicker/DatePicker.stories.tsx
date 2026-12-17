@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import isChromatic from 'chromatic/isChromatic';
 import MockDate from 'mockdate';
 import React, { useState } from 'react';
 import { expect, fn, userEvent, within, waitFor, screen } from 'storybook/test';
 
+import { isChromatic } from '../../stories/helpers/isChromatic';
 import { argTypesExampleIcons } from '../../stories/shared/argTypes';
 import { displayFormattedDate, isToday } from '../../utils/dateFormat';
 import { FlexInline } from '../Flex';

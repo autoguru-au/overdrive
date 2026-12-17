@@ -1,9 +1,9 @@
 import { WarningIcon, OttoIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import isChromatic from 'chromatic/isChromatic';
 import React, { useEffect, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
+import { isChromatic } from '../../stories/helpers/isChromatic';
 import { Box } from '../Box/Box';
 import { FlexInline } from '../Flex/FlexInline';
 import { FlexStack } from '../Flex/FlexStack';

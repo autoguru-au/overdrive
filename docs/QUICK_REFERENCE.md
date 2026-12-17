@@ -65,7 +65,6 @@ bun run test ComponentName   # Specific component
 
 # Analysis
 bun run analyse             # Bundle analysis
-bun run chromatic           # Visual regression tests
 bun run check-deps          # Update check
 
 # Component Generation
@@ -112,7 +111,7 @@ lib/
 - **Linting**: Pre-commit with husky + lint-staged
 - **Testing**: Unit tests + Storybook browser tests
 - **Coverage**: Codecov integration
-- **Visual**: Chromatic on all PRs (TurboSnap enabled)
+- **Visual**: visual-kit on all PRs (the `visual / gate` check)
 - **Releases**: Changesets-based versioning
 
 ## Accessibility Focus

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import isChromatic from 'chromatic/isChromatic';
 import MockDate from 'mockdate';
 import React from 'react';
 import { expect, fn, userEvent, within, waitFor, screen } from 'storybook/test';
 
+import { isChromatic } from '../../stories/helpers/isChromatic';
 import type { OptionItem } from '../OptionGrid/OptionGrid';
 
 import { DateField } from './DateField/DateField';

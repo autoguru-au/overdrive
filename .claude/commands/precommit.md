@@ -29,23 +29,14 @@ green and detonates at publish, so this is the only gate on it.
 
 ## Visual testing is not part of this gate
 
-**Never run Chromatic or `storybook:build` from this command.** Both were
-considered and deliberately left out:
+**Never run `storybook:build` from this command.** It was considered and
+deliberately left out.
 
-- Chromatic snapshots come out of a finite monthly OSS quota that the project
-  has exhausted in past months. `ci.yml` already runs Chromatic once per review
-  round — on `ready_for_review`, because `pr-auto-draft.yml` re-drafts the PR
-  on every push. A local run spends that quota a second time for the same
-  review and publishes an extra build into the project's history.
-- CI runs with `onlyChanged: true` (TurboSnap) and `autoAcceptChanges: 'main'`.
-  The local `bun run chromatic` script has neither, so a local run behaves
-  differently from the gate that actually decides the PR — a green locally
-  would not mean what a reviewer thinks it means.
+Visual regressions are visual-kit's job: its `visual / gate` check captures the
+stories on the pull request and compares them with the baselines from `main`.
+If you want visual coverage on a change, push and open the PR.
 
-Visual regressions are CI's job, and CI is where the baseline lives. If you
-want visual coverage on a change, push and mark the PR ready for review.
-
-`bun run storybook:build` is out for the same practical reason: it costs minutes
+`bun run storybook:build` is out for a practical reason: it costs minutes
 per run to catch a class of breakage (a story that fails a production build)
 that is rare and that the release workflow catches anyway. Run it by hand when
 you have actually touched stories.
@@ -290,8 +281,9 @@ Then list what broke — file paths and error excerpts, not a summary — and as
    correct here.
 4. Steps 3 and 5 have verification blocks that a zero exit code does not
    satisfy. Parse the output.
-5. Never run Chromatic or `storybook:build` from this command, and never add
-   them back. Visual regression is CI's job and CI owns the baseline.
+5. Never run `storybook:build` from this command, and never add it back.
+   Visual regression is the `visual / gate` check's job and it owns the
+   baseline.
 6. "🚀 Ship it!" requires every step ✅ **and** the parsed counts appended. If
    you could not parse a summary, you do not have a pass.
 7. When a step's output looks impossible — a failure that does not match the

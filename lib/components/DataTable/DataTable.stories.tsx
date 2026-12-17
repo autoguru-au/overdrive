@@ -1,8 +1,8 @@
 import { AlertCircleIcon } from '@autoguru/icons';
 import { Meta, type StoryObj } from '@storybook/react-vite';
-import isChromatic from 'chromatic/isChromatic';
 import React, { useState } from 'react';
 
+import { isChromatic } from '../../stories/helpers/isChromatic';
 import { arrayRingLookup } from '../../utils';
 import { Actions } from '../Actions/Actions';
 import { Badge } from '../Badge/Badge';
@@ -224,35 +224,35 @@ export const LargeDataset: Story = {
 				stickyHead
 				aria-label="Large fleet dataset"
 			>
-					<TableRowGroup>
-						<TableRow>
-							<TableHeadCell>ID</TableHeadCell>
-							<TableHeadCell>Mechanic</TableHeadCell>
-							<TableHeadCell>Location</TableHeadCell>
-							<TableHeadCell>Vehicle</TableHeadCell>
-							<TableHeadCell align="right">Price</TableHeadCell>
-							<TableHeadCell>Status</TableHeadCell>
+				<TableRowGroup>
+					<TableRow>
+						<TableHeadCell>ID</TableHeadCell>
+						<TableHeadCell>Mechanic</TableHeadCell>
+						<TableHeadCell>Location</TableHeadCell>
+						<TableHeadCell>Vehicle</TableHeadCell>
+						<TableHeadCell align="right">Price</TableHeadCell>
+						<TableHeadCell>Status</TableHeadCell>
+					</TableRow>
+				</TableRowGroup>
+				<TableRowGroup>
+					{rows.map((row) => (
+						<TableRow key={row.id}>
+							<TableCell>{row.id}</TableCell>
+							<TableCell>{row.name}</TableCell>
+							<TableCell>{row.location}</TableCell>
+							<TableCell>{row.vehicle}</TableCell>
+							<TableCell align="right">{row.price}</TableCell>
+							<TableCell>
+								<FlexInline>
+									<Badge
+										label={row.status}
+										colour={row.statusColour}
+									/>
+								</FlexInline>
+							</TableCell>
 						</TableRow>
-					</TableRowGroup>
-					<TableRowGroup>
-						{rows.map((row) => (
-							<TableRow key={row.id}>
-								<TableCell>{row.id}</TableCell>
-								<TableCell>{row.name}</TableCell>
-								<TableCell>{row.location}</TableCell>
-								<TableCell>{row.vehicle}</TableCell>
-								<TableCell align="right">{row.price}</TableCell>
-								<TableCell>
-									<FlexInline>
-										<Badge
-											label={row.status}
-											colour={row.statusColour}
-										/>
-									</FlexInline>
-								</TableCell>
-							</TableRow>
-						))}
-					</TableRowGroup>
+					))}
+				</TableRowGroup>
 			</DataTable>
 		);
 	},
@@ -325,9 +325,13 @@ const animatedRows = Array.from({ length: 10 }, (_, i) => ({
 		'Quick Fix Autos',
 		'Top Gear Mechanics',
 	][i % 5],
-	location: ['Gold Coast', 'Brisbane CBD', 'Sydney CBD', 'Melbourne', 'Perth'][
-		i % 5
-	],
+	location: [
+		'Gold Coast',
+		'Brisbane CBD',
+		'Sydney CBD',
+		'Melbourne',
+		'Perth',
+	][i % 5],
 	price: `$${(isChromatic() ? 1500 : Math.random() * 3000 + 80).toFixed(2)}`,
 	status: (['Paid', 'Unpaid', 'Dispute', 'Complete'] as const)[i % 4],
 	statusColour: (['green', 'yellow', 'red', 'green'] as const)[i % 4],
@@ -465,25 +469,66 @@ export const ComplexCells: Story = {
 				<TableRowGroup>
 					<TableRow>
 						<TableHeadCell>Asset</TableHeadCell>
-						<TableHeadCell sort={sort.rego} onSort={sortSetter('rego')}>Rego</TableHeadCell>
-						<TableHeadCell sort={sort.year} onSort={sortSetter('year')}>Year</TableHeadCell>
-						<TableHeadCell sort={sort.bookingId} onSort={sortSetter('bookingId')}>Booking ID</TableHeadCell>
-						<TableHeadCell sort={sort.updated} onSort={sortSetter('updated')}>Updated</TableHeadCell>
-						<TableHeadCell sort={sort.status} onSort={sortSetter('status')}>Status</TableHeadCell>
-						<TableHeadCell sort={sort.alert} onSort={sortSetter('alert')}>Alert</TableHeadCell>
+						<TableHeadCell
+							sort={sort.rego}
+							onSort={sortSetter('rego')}
+						>
+							Rego
+						</TableHeadCell>
+						<TableHeadCell
+							sort={sort.year}
+							onSort={sortSetter('year')}
+						>
+							Year
+						</TableHeadCell>
+						<TableHeadCell
+							sort={sort.bookingId}
+							onSort={sortSetter('bookingId')}
+						>
+							Booking ID
+						</TableHeadCell>
+						<TableHeadCell
+							sort={sort.updated}
+							onSort={sortSetter('updated')}
+						>
+							Updated
+						</TableHeadCell>
+						<TableHeadCell
+							sort={sort.status}
+							onSort={sortSetter('status')}
+						>
+							Status
+						</TableHeadCell>
+						<TableHeadCell
+							sort={sort.alert}
+							onSort={sortSetter('alert')}
+						>
+							Alert
+						</TableHeadCell>
 					</TableRow>
 				</TableRowGroup>
 				<TableRowGroup>
 					{fleetRows.map((row, i) => (
 						<TableRow key={i} staggerIndex={i}>
 							<TableCell>
-								<div className={stack({ gap: '1', align: 'center' })}>
+								<div
+									className={stack({
+										gap: '1',
+										align: 'center',
+									})}
+								>
 									<img
 										src={vehicleImageUrl}
 										alt={row.asset}
-										style={{ width: '100px', height: 'auto', objectFit: 'contain' }}
+										style={{
+											width: '100px',
+											height: 'auto',
+											objectFit: 'contain',
+										}}
 									/>
-									<Text size="2" colour="muted">{row.asset}</Text>
+									<Text size="2" colour="muted">
+										{row.asset}
+									</Text>
 								</div>
 							</TableCell>
 							<TableCell>{row.rego}</TableCell>
@@ -491,15 +536,29 @@ export const ComplexCells: Story = {
 							<TableCell>{row.bookingId}</TableCell>
 							<TableCell>
 								{row.update ? (
-									<div className={inline({ gap: '1', align: 'center' })}>
-										<Icon icon={row.updateIcon!} size="small" aria-hidden />
-										<Text size="3" colour="dark">{row.update}</Text>
+									<div
+										className={inline({
+											gap: '1',
+											align: 'center',
+										})}
+									>
+										<Icon
+											icon={row.updateIcon!}
+											size="small"
+											aria-hidden
+										/>
+										<Text size="3" colour="dark">
+											{row.update}
+										</Text>
 									</div>
 								) : null}
 							</TableCell>
 							<TableCell>
 								<FlexInline>
-									<Badge label={row.status} colour={row.statusColour} />
+									<Badge
+										label={row.status}
+										colour={row.statusColour}
+									/>
 								</FlexInline>
 							</TableCell>
 							<TableCell>{row.alert}</TableCell>

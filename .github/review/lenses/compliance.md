@@ -22,7 +22,7 @@ What to check first:
   `lib/styles/`.
 - Stories: a new component with no stories, a story under a new top-level
   category, a missing interaction-test story, and a test, accessibility or
-  Chromatic opt-out with no reason.
+  visual run opt-out with no reason.
 - Changesets: a change consumers can see with no changeset, or a changeset whose
   bump is lower than the change earns (a removed or renamed export, prop or prop
   value, or a changed default, is major).

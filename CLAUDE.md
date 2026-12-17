@@ -41,7 +41,6 @@ untouched. Check with `bun --version`.
 ### Storybook
 
 - `bun run storybook:build` - Build static Storybook
-- `bun run chromatic` - Run visual regression tests with Chromatic
 
 ### Single Test Execution
 

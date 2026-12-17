@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import isChromatic from 'chromatic/isChromatic';
 import React, { useRef, useState } from 'react';
 import { expect, waitFor, within } from 'storybook/test';
 
+import { isChromatic } from '../../stories/helpers/isChromatic';
 import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
 import { Text } from '../Text/Text';
