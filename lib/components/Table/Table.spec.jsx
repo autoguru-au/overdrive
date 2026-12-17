@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 import * as React from 'react';
 import { useState } from 'react';
 
@@ -180,6 +180,132 @@ describe('<Table />', () => {
 			fireEvent.click(ariaSorter);
 
 			expect(spyedCallback).toHaveBeenCalledTimes(1);
+		});
+
+		describe('sort icon position', () => {
+			const renderHeadCell = (props) => {
+				const { container } = render(
+					<Table columnTemplate="">
+						<TableRowGroup>
+							<TableRow>
+								<TableHeadCell {...props}>Cost</TableHeadCell>
+							</TableRow>
+						</TableRowGroup>
+					</Table>,
+				);
+
+				const { getByRole, getByText } = within(container);
+
+				return {
+					header: getByRole('columnheader'),
+					label: getByText('Cost'),
+					icons: container.querySelectorAll('svg'),
+				};
+			};
+
+			const iconComesAfter = (label, icon) =>
+				Boolean(
+					label.compareDocumentPosition(icon) &
+						Node.DOCUMENT_POSITION_FOLLOWING,
+				);
+
+			it.each([
+				['left', true],
+				['center', true],
+				['right', false],
+			])(
+				'should follow the alignment when unset and align is %s',
+				(align, expectedAfter) => {
+					const { label, icons } = renderHeadCell({
+						align,
+						sort: 'asc',
+					});
+
+					expect(icons).toHaveLength(1);
+					expect(iconComesAfter(label, icons[0])).toBe(expectedAfter);
+				},
+			);
+
+			it.each(['left', 'center', 'right'])(
+				'should render the icon after the label when "end" and align is %s',
+				(align) => {
+					const { label, icons } = renderHeadCell({
+						align,
+						sort: 'asc',
+						sortIconPosition: 'end',
+					});
+
+					expect(icons).toHaveLength(1);
+					expect(iconComesAfter(label, icons[0])).toBe(true);
+				},
+			);
+
+			it.each(['left', 'center', 'right'])(
+				'should render the icon before the label when "start" and align is %s',
+				(align) => {
+					const { label, icons } = renderHeadCell({
+						align,
+						sort: 'asc',
+						sortIconPosition: 'start',
+					});
+
+					expect(icons).toHaveLength(1);
+					expect(iconComesAfter(label, icons[0])).toBe(false);
+				},
+			);
+
+			it('should keep a right-aligned cell right-aligned when "end"', () => {
+				const defaultCell = renderHeadCell({
+					align: 'right',
+					sort: 'asc',
+				});
+				const endCell = renderHeadCell({
+					align: 'right',
+					sort: 'asc',
+					sortIconPosition: 'end',
+				});
+
+				expect(endCell.header.className).toEqual(
+					defaultCell.header.className,
+				);
+				expect(endCell.label.className).toEqual(
+					defaultCell.label.className,
+				);
+				expect(endCell.label.parentElement.className).toEqual(
+					defaultCell.label.parentElement.className,
+				);
+			});
+
+			it.each(['start', 'end'])(
+				'should keep the sort button and aria-sort when "%s"',
+				(sortIconPosition) => {
+					const spyedCallback = vi.fn();
+
+					const { header } = renderHeadCell({
+						align: 'right',
+						sort: 'desc',
+						sortIconPosition,
+						onSort: spyedCallback,
+					});
+					const button = header.querySelector('button');
+
+					expect(header).toHaveAttribute('aria-sort', 'descending');
+					expect(button).toHaveAttribute('type', 'button');
+
+					fireEvent.click(button);
+
+					expect(spyedCallback).toHaveBeenCalledTimes(1);
+				},
+			);
+
+			it('should not render an icon when the header is not sortable', () => {
+				const { icons } = renderHeadCell({
+					align: 'right',
+					sortIconPosition: 'end',
+				});
+
+				expect(icons).toHaveLength(0);
+			});
 		});
 	});
 
