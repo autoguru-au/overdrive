@@ -66,7 +66,7 @@ Bun.
   meet the rule. Report a bare suppression, a file-wide `/* eslint-disable */`
   with no rule named, a reason that is not true of its line, a rule the code
   could meet, and any `@ts-ignore` or `@ts-nocheck`. The same holds for a
-  story's test, accessibility or Chromatic opt-out: it says why on its line or
+  story's test, accessibility or visual run opt-out: it says why on its line or
   the line above.
 - **Changesets.** A change that consumers of the package can see (under `lib/`
   outside stories and tests, or in `package.json`'s `exports`, `files`,
@@ -138,8 +138,10 @@ From AGENTS.md:
   into `step`s, using semantic queries and `getAllByRole(...)[0]` rather than
   `getByRole`.
 - A story taken out of the Storybook test run (tags `skip`, `beta` or `!test`),
-  out of Chromatic (`chromatic: { disable }`, `disableSnapshot`), or rendered
-  differently under `isChromatic()` states why.
+  out of the visual run (`chromatic: { disable }`, `disableSnapshot`), or
+  rendered differently under `isChromatic()` states why. visual-kit reads the
+  `chromatic` parameters and loads each story with `chromatic=true`, so those
+  names stay.
 
 ### `package.json`, `tsconfig.dist.json` and `scripts/buildCompiled.mjs`
 
@@ -210,13 +212,14 @@ here is still yours.
 - The compiled entry builds and `test/bun` passes under `bun test`. Yours:
   whether those tests would catch a regression.
 
-### `Visual changes` (Chromatic)
+### `visual / gate` (visual-kit)
 
-- Chromatic snapshots every story when a pull request is marked ready, and a
-  person accepts or rejects each visual change there. Yours: nothing about
-  pixels. Storybook's own Vitest project, which runs the play functions and the
-  accessibility checks, does not run in CI, and its accessibility mode is
-  `todo`, so the play functions and accessibility stay yours.
+- visual-kit captures every story and compares each shot with its baseline from
+  `main`, and a person approves or rejects each visual change in its report.
+  Yours: nothing about pixels. Storybook's own Vitest project, which runs the
+  play functions and the accessibility checks, does not run in CI, and its
+  accessibility mode is `todo`, so the play functions and accessibility stay
+  yours.
 
 ### `Secret scan (PR range)`
 

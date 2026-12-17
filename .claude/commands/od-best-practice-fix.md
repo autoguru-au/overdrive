@@ -37,7 +37,7 @@ so is each break inside it.
 
 ## Still off the table
 
-Writing tests, creating the changeset, committing, pushing, Chromatic,
+Writing tests, creating the changeset, committing, pushing,
 `bun run format` or `bun run lint` repo-wide. `fix` mode widens what gets edited; it
 does not relax the hard constraints in the skill.
 

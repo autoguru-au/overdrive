@@ -1,8 +1,9 @@
 import { isWeekend, parseDate, type DateValue } from '@internationalized/date';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import isChromatic from 'chromatic/isChromatic';
 import MockDate from 'mockdate';
 import React from 'react';
+
+import { isChromatic } from '../../stories/helpers/isChromatic';
 
 import { Calendar } from './Calendar';
 

@@ -1,7 +1,7 @@
 name: Auto-draft PRs
 
 # Mirrors mfe's pr-auto-draft workflow. Every PR funnels through draft → ready
-# so the expensive Chromatic snapshots (see ci.yml) fire exactly once, on a
+# so the review (see review.yml) fires once per review round, on a
 # known-ready head SHA:
 #   - synchronize: a push to a ready PR re-drafts it.
 #   - opened/reopened: a PR opened or reopened as ready is drafted so the author
@@ -68,10 +68,8 @@ jobs:
                   {
                     echo "$HEADLINE"
                     echo
-                    echo "To conserve CI capacity (Chromatic snapshots, build minutes), PRs are auto-drafted. Chromatic runs when you click **Ready for review** — lint and tests still run on every push."
+                    echo "To conserve CI capacity, PRs are auto-drafted. Click **Ready for review** when the PR is ready — lint and tests still run on every push."
                     echo
-                    echo "> :warning: A green Chromatic check on this commit means the snapshot run was **skipped**, not that it passed — the real build runs once you mark the PR Ready for review."
-                    echo ">"
                     echo "> :warning: If you had enabled auto-merge, re-drafting **cancelled** it. Re-enable \"merge when ready\" after marking the PR Ready for review."
                   } > .auto-draft-notice.md
 
