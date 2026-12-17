@@ -8,8 +8,9 @@ import {
 	StarIcon,
 } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import isChromatic from 'chromatic/isChromatic';
 import { fn } from 'storybook/test';
+
+import { isChromatic } from '../../stories/helpers/isChromatic';
 
 import { DateInput } from './DateInput';
 

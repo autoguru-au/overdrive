@@ -146,12 +146,12 @@ human_review:
         - id: quality-gates
           danger: >-
               Changes a rule or a setting that lint, type checks, tests,
-              Storybook, Chromatic or the secret scan run on, so a failing check
-              could be made to pass without a fix.
+              Storybook, the visual run or the secret scan run on, so a failing
+              check could be made to pass without a fix.
           paths:
               # At the root, every file of these kinds: eslint.config.mjs, the
               # tsconfigs, vite.config.ts, bunfig.toml, package.json,
-              # chromatic.config.json, codecov.yml, renovate.json and the rest.
+              # visual-kit.config.json, codecov.yml, renovate.json and the rest.
               - '*.{cjs,cts,js,json,jsonc,mjs,mts,toml,ts,yaml,yml}'
               # In any folder: a dotfile (.prettierrc, .lintstagedrc.yml,
               # .gitleaksignore, .npmignore and the rest), a package manifest and a
@@ -221,7 +221,7 @@ human_review:
 
         # A suppression calls a person. The list follows the tools this repository
         # runs (ESLint, TypeScript, Vitest, bun test, Storybook's test addon and
-        # a11y addon, Chromatic, gitleaks, SonarQube and Codecov). Add a tool's form
+        # a11y addon, visual-kit, gitleaks, SonarQube and Codecov). Add a tool's form
         # in the pull request that adds the tool. A word that only looks like one,
         # in a string say, raises as well: a needless look costs less than a missed
         # one. A removed line counts as well as an added one.
@@ -240,14 +240,14 @@ human_review:
         # A third: each line is read alone, so a "tags" list written across
         # several lines raises nothing. The lenses judge it.
         #
-        # A Chromatic snapshot opt-out (disableSnapshot, or disable) does not
+        # A visual run opt-out (disableSnapshot, or disable) does not
         # raise. This repository sets one on nearly every new interaction-test
         # and zero-layout-shift story, whose look another story already
         # snapshots, and the kit reads one line at a time, so it cannot tell a
         # new story from an existing one. An opt-out on an existing story is
         # left to the compliance lens, which flags an opt-out with no reason. A
         # loosened comparison (diffThreshold) and a story that renders
-        # differently under Chromatic (isChromatic) still raise.
+        # differently in the visual run (isChromatic) still raise.
         - id: suppressions
           danger: >-
               Quiets a lint rule, a compiler error, the secret scan, a coverage
@@ -274,7 +274,7 @@ human_review:
               # off or todo, or an axe rule switched off.
               - "\\btest\\s*:\\s*['\"](?:off|todo)['\"]"
               - "\\bid\\s*:\\s*['\"][a-z0-9-]+['\"]\\s*,\\s*enabled\\s*:\\s*false"
-              # A Chromatic snapshot loosened, or a story that renders
-              # differently under Chromatic.
+              # A visual snapshot loosened, or a story that renders
+              # differently in the visual run.
               - "\\bdiffThreshold\\b"
               - "\\bisChromatic\\b"

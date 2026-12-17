@@ -19,12 +19,12 @@ What to look for:
   story, a fixture or a log line, in a form the secret scan may miss. Name the
   file and the line, and never copy the value. An entry added to
   `.gitleaksignore` is yours to check against what it hides.
-- Workflows: a permission wider than the job needs, a secret (Chromatic,
-  Codecov, Sonar, `AUTO_COMMIT_TOKEN`, the dispatch App's key) given to a job
-  that runs pull request code, `pull_request_target` or `issue_comment` with a
-  checkout or run of the pull request's code, an untrusted value placed in a
-  `run` script through `${{ }}`, and a stated reason for a trigger or a
-  permission that the workflow does not bear out.
+- Workflows: a permission wider than the job needs, a secret (Codecov, Sonar,
+  `AUTO_COMMIT_TOKEN`, the dispatch App's key) given to a job that runs pull
+  request code, `pull_request_target` or `issue_comment` with a checkout or run
+  of the pull request's code, an untrusted value placed in a `run` script
+  through `${{ }}`, and a stated reason for a trigger or a permission that the
+  workflow does not bear out.
 - The publish: a change that weakens npm trusted publishing or provenance, a
   long-lived npm token, a publish or release job reachable from a pull request,
   and a `files` or `exports` change that would ship source, secrets or local

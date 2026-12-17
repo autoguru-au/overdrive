@@ -151,7 +151,7 @@ Report only, then hand off — do not write tests here.
 
 - **Never** `bun run format` — it rewrites around 30 unrelated files of pre-existing Prettier drift. Format only what you touched: `bun run format:staged <files>`.
 - **Never** `bun run lint` or `bun run lint:eslint` — both bake in `--fix` across all of `lib/**` and would mutate the 116 files carrying the existing 250 warnings. Always `npx eslint <specific files>`.
-- **Never** run Chromatic or `storybook:build` — metered snapshot quota.
+- **Never** run `storybook:build` — it costs minutes, and visual-kit already builds Storybook for the `visual / gate` check.
 - **Never** commit or push. This skill reports and edits the working tree; the human decides.
 - Leave `eslint.config.mjs` and `package.json` untouched. `git diff` on them must be empty when you finish.
 - When your fixes touch shipped component behaviour, say a changeset is needed (`patch`) — don't create one.

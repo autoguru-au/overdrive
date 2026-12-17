@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import isChromatic from 'chromatic';
 import React, { type ChangeEvent, useState } from 'react';
+
+import { isChromatic } from '../../stories/helpers/isChromatic';
 
 import { EditableText } from './EditableText';
 

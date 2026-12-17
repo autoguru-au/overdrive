@@ -1,6 +1,6 @@
 import type { Preview } from '@storybook/react-vite';
-import isChromatic from 'chromatic/isChromatic';
 
+import { isChromatic } from '../lib/stories/helpers/isChromatic';
 import '../lib/styles/global/fonts.css';
 import '../lib/styles/global/reset.css';
 import * as themes from '../lib/themes';
@@ -95,7 +95,7 @@ const preview: Preview = {
 			config: {
 				rules: isChromatic()
 					? [
-							// The Chromatic decorator renders every story once
+							// The visual run's decorator renders every story once
 							// per theme in a single DOM, so any story whose
 							// component exposes a landmark (e.g. a nav) always
 							// carries same-labelled duplicates there. That

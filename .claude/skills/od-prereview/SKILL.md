@@ -11,7 +11,7 @@ The goal is to reduce back-and-forth on review by confirming four things up fron
 
 ## When to run
 
-Run when the author says the PR is ready for review, or explicitly asks for the OD check. Do **not** wire this into a pre-commit hook — it would fire far too early and just annoy the author on every save. Do **not** run `bun run chromatic` or any visual-diff tooling as part of this skill; that is a separate, gated step that happens later, and this repo is on a metered Chromatic snapshot quota.
+Run when the author says the PR is ready for review, or explicitly asks for the OD check. Do **not** wire this into a pre-commit hook — it would fire far too early and just annoy the author on every save. Do **not** run any visual-diff tooling as part of this skill; that is a separate, gated step: visual-kit's `visual / gate` check on the pull request.
 
 ## Repo shape you're working in
 

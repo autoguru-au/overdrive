@@ -1,9 +1,9 @@
 import { NotePencilIcon, CalendarIcon } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import isChromatic from 'chromatic/isChromatic';
 import React, { type ComponentProps } from 'react';
 import { fn } from 'storybook/test';
 
+import { isChromatic } from '../../stories/helpers/isChromatic';
 import { argTypesExampleIcons } from '../../stories/shared/argTypes';
 import { DateInput } from '../DateInput/DateInput';
 

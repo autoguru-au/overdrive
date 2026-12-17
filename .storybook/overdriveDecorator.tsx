@@ -1,10 +1,10 @@
-import isChromatic from 'chromatic/isChromatic';
 import React, { useEffect, useRef } from 'react';
 
 import { Box } from '../lib/components/Box';
 import { Heading } from '../lib/components/Heading';
 import { OverdriveProvider } from '../lib/components/OverdriveProvider';
 import { Stack } from '../lib/components/Stack';
+import { isChromatic } from '../lib/stories/helpers/isChromatic';
 import * as themeConfig from '../lib/themes';
 import { breakpoints } from '../lib/themes/makeTheme';
 
@@ -42,9 +42,7 @@ export const useStorybookDecorator = (Story, context) => {
 		<div
 			ref={portalRef}
 			style={
-				isFoundationPage
-					? { maxWidth: 1000, width: '100%' }
-					: undefined
+				isFoundationPage ? { maxWidth: 1000, width: '100%' } : undefined
 			}
 		>
 			<Story />
@@ -77,7 +75,7 @@ export const useStorybookDecorator = (Story, context) => {
 	);
 };
 
-/** For Chromatic, render all available themes for visual testing */
+/** For the visual run, render all available themes for visual testing */
 export const useChromaticDecorator = (Story, context) => {
 	const portalRef = useRef<HTMLDivElement>(null);
 

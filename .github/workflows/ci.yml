@@ -12,8 +12,8 @@ concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: true
 
-# Every job only reads the repository. Chromatic and Codecov authenticate with
-# their own secrets, not the workflow token.
+# Every job only reads the repository. Codecov authenticates with its own
+# secret, not the workflow token.
 permissions:
     contents: read
 
@@ -120,61 +120,3 @@ jobs:
 
             - name: Test compiled entry
               run: bun run test:compiled
-
-    visual_test:
-        name: Visual changes
-        needs: setup
-        runs-on: ubuntu-latest
-        env:
-            TZ: Australia/Brisbane
-            CI: true
-        steps:
-            - uses: actions/checkout@main
-              with:
-                  fetch-depth: 0
-
-            - name: Setup Node ${{ needs.setup.outputs.node_version }}
-              uses: actions/setup-node@main
-              with:
-                  node-version: ${{ needs.setup.outputs.node_version }}
-
-            - name: Setup Bun
-              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-              with:
-                  bun-version-file: 'package.json'
-
-            - name: Bun install
-              run: bun install --frozen-lockfile
-
-            # For human PRs, Chromatic runs only on ready_for_review — pushes
-            # re-draft the PR (see pr-auto-draft.yml), so snapshots fire once
-            # per review round instead of once per push. Bot PRs (renovate)
-            # never fire ready_for_review, so they run on opened/reopened only;
-            # every bot push touches bun.lock, which chromatic.config.json lists
-            # under externals, and each of those is a full non-TurboSnap build.
-            - name: Chromatic
-              if: >-
-                  github.event_name != 'pull_request' ||
-                  (github.event.pull_request.draft == false &&
-                  (github.event.action == 'ready_for_review' ||
-                  (contains(github.event.sender.login, '[bot]') &&
-                  github.event.action != 'synchronize')))
-              uses: chromaui/action@latest
-              with:
-                  projectToken: ${{ secrets.CHROMATIC_APP_CODE }}
-                  onlyChanged: true # enables TurboSnap behaviour
-                  autoAcceptChanges: 'main'
-                  exitZeroOnChanges: '!(main)'
-                  skip: 'changeset-release/**'
-
-            - name: Skip Chromatic
-              if: >-
-                  github.event_name == 'pull_request' &&
-                  (github.event.pull_request.draft == true ||
-                  (github.event.action != 'ready_for_review' &&
-                  (!contains(github.event.sender.login, '[bot]') ||
-                  github.event.action == 'synchronize')))
-              uses: chromaui/action@latest
-              with:
-                  projectToken: ${{ secrets.CHROMATIC_APP_CODE }}
-                  skip: true
