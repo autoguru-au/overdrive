@@ -25,56 +25,24 @@ export interface HeadingProps
 /**
  * Heading renders an <h1... h6> with default font size and weight
  */
-export const Heading = ({
-	as: Tag = 'h1',
+export const Heading = React.forwardRef<HTMLElement, HeadingProps>(
+	(
+		{
+			as: Tag = 'h1',
 
-	align,
-	breakWord,
-	children,
-	className,
-	color, // semantic tokens
-	colour = 'dark', // legacy intentional tokens
-	noWrap,
-	size,
-	transform,
-	testId,
-	weight,
-	wrap,
+			align,
+			breakWord,
+			children,
+			className,
+			color, // semantic tokens
+			colour = 'dark', // legacy intentional tokens
+			noWrap,
+			size,
+			transform,
+			testId,
+			weight,
+			wrap,
 
-	display,
-	m,
-	mb,
-	ml,
-	mr,
-	mt,
-	mx,
-	my,
-	margin,
-	marginBottom,
-	marginLeft,
-	marginRight,
-	marginTop,
-	marginX,
-	marginY,
-	p,
-	pb,
-	pl,
-	pr,
-	pt,
-	px,
-	py,
-	padding,
-	paddingBottom,
-	paddingLeft,
-	paddingRight,
-	paddingTop,
-	paddingX,
-	paddingY,
-
-	...props
-}: HeadingProps) => {
-	const classes = [
-		sprinkles({
 			display,
 			m,
 			mb,
@@ -104,30 +72,70 @@ export const Heading = ({
 			paddingTop,
 			paddingX,
 			paddingY,
-		}),
-		className,
-	];
-	return (
-		<Tag
-			{...props}
-			className={textStyles({
-				as: Tag,
-				align,
-				breakWord,
-				className: classes,
-				color,
-				colour,
-				noWrap,
-				size,
-				transform,
-				weight,
-				wrap,
-			})}
-			{...dataAttrs({
-				testid: testId,
-			})}
-		>
-			{children}
-		</Tag>
-	);
-};
+
+			...props
+		},
+		ref,
+	) => {
+		const classes = [
+			sprinkles({
+				display,
+				m,
+				mb,
+				ml,
+				mr,
+				mt,
+				mx,
+				my,
+				margin,
+				marginBottom,
+				marginLeft,
+				marginRight,
+				marginTop,
+				marginX,
+				marginY,
+				p,
+				pb,
+				pl,
+				pr,
+				pt,
+				px,
+				py,
+				padding,
+				paddingBottom,
+				paddingLeft,
+				paddingRight,
+				paddingTop,
+				paddingX,
+				paddingY,
+			}),
+			className,
+		];
+		return (
+			<Tag
+				{...props}
+				ref={ref as React.Ref<HTMLHeadingElement>}
+				className={textStyles({
+					as: Tag,
+					align,
+					breakWord,
+					className: classes,
+					color,
+					colour,
+					noWrap,
+					size,
+					transform,
+					weight,
+					wrap,
+				})}
+				{...dataAttrs({
+					testid: testId,
+				})}
+			>
+				{children}
+			</Tag>
+		);
+	},
+);
+
+Heading.displayName = 'Heading';

@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import React from 'react';
+import React, { createRef, useRef } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Heading } from './Heading';
@@ -56,5 +56,33 @@ describe('<Heading />', () => {
 		const element = screen.getByTestId('styled-heading');
 		expect(element).toBeInTheDocument();
 		expect(element).toHaveTextContent('Styled Heading');
+	});
+
+	it('should forward a ref to the rendered heading element', () => {
+		const ref = createRef<HTMLElement>();
+		render(
+			<Heading as="h2" ref={ref}>
+				Ref Heading
+			</Heading>,
+		);
+
+		expect(ref.current).toBe(screen.getByRole('heading', { level: 2 }));
+	});
+
+	it('should let a consumer move focus to the heading through its ref', () => {
+		const FocusOnMount = () => {
+			const headingRef = useRef<HTMLElement>(null);
+			React.useEffect(() => {
+				headingRef.current?.focus();
+			}, []);
+			return (
+				<Heading tabIndex={-1} ref={headingRef}>
+					Status updated
+				</Heading>
+			);
+		};
+		render(<FocusOnMount />);
+
+		expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
 	});
 });
