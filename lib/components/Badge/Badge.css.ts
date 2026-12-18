@@ -1,4 +1,4 @@
-import { globalLayer, type StyleRule } from '@vanilla-extract/css';
+import { globalLayer, style, type StyleRule } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { styledIntentionalElement } from '../../styles/intentColorset.css';
@@ -195,6 +195,97 @@ export const styledOutlinedBadge = recipe({
 				minInlineSize: heightOf(sizes.large.padding),
 				padding: insideOutline(sizes.large.padding),
 			}),
+		},
+	},
+});
+
+export const withIcon = recipe({
+	base: {
+		alignItems: 'center',
+		display: 'inline-flex',
+		gap: tokens.space[1],
+		maxInlineSize: '100%',
+	},
+	variants: {
+		size: {
+			small: {},
+			standard: {},
+			large: { gap: tokens.space[2] },
+		},
+	},
+});
+
+export const icon = style({
+	blockSize: '1em',
+	flexShrink: 0,
+	inlineSize: '1em',
+});
+
+export const iconLabel = style({
+	minInlineSize: 0,
+	overflow: 'hidden',
+	textOverflow: 'ellipsis',
+});
+
+/**
+ * The height of a filled badge at a size. A ghost badge is held to it, so the
+ * looks line up in a row although the ghost label is set in a larger style.
+ */
+const filledHeightOf = (fontSize: string, padding: string) =>
+	`calc(${fontSize} + 2 * ${padding})`;
+
+/**
+ * The ghost look: no surface and no inline padding, so it sits flush with the
+ * text around it. The label is secondary ink in every colour; `colour` tints
+ * the icon only, through `ghostIcon`.
+ */
+export const styledGhostBadge = recipe({
+	base: layered({
+		...base,
+		alignItems: 'center',
+		backgroundColor: 'transparent',
+		color: tokens.color.foreground.secondary,
+		display: 'inline-flex',
+		fontWeight: tokens.typography.fontWeight.semiBold,
+		paddingBlock: base.padding,
+		paddingInline: 0,
+		textTransform: 'none',
+		letterSpacing: 'normal',
+	}),
+	variants: {
+		size: {
+			small: layered({
+				blockSize: filledHeightOf(sizes.small.fontSize, base.padding),
+				fontSize: tokens.typography.size.p3.fontSize,
+			}),
+			standard: layered({
+				blockSize: filledHeightOf(
+					sizes.standard.fontSize,
+					base.padding,
+				),
+				fontSize: sizes.standard.fontSize,
+			}),
+			large: layered({
+				blockSize: filledHeightOf(
+					sizes.large.fontSize,
+					sizes.large.padding,
+				),
+				fontSize: tokens.typography.size.p1.fontSize,
+				paddingBlock: sizes.large.padding,
+			}),
+		},
+	},
+});
+
+/** The colour a ghost badge's icon carries. */
+export const ghostIcon = recipe({
+	variants: {
+		colour: {
+			neutral: layered({ color: tokens.color.foreground.secondary }),
+			red: layered({ color: tokens.color.alert.foreground }),
+			green: layered({ color: tokens.color.success.foreground }),
+			blue: layered({ color: tokens.color.info.foreground }),
+			yellow: layered({ color: tokens.color.warning.foreground }),
 		},
 	},
 });

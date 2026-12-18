@@ -1,3 +1,10 @@
+import {
+	CloseCircleIcon,
+	CheckCircleIcon,
+	InformationIcon,
+	WarningIcon,
+	ClockIcon,
+} from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { type ComponentProps, useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
@@ -430,10 +437,10 @@ export const OutlinedRightToLeft: Story = {
 	],
 };
 
-interface LookSwitcherProps extends BadgeProps {
+type LookSwitcherProps = BadgeProps & {
 	/** Names the control that moves the badge to its next look */
 	nextLookLabel: string;
-}
+};
 
 /** One badge that a button walks through every look. */
 const LookSwitcher = ({ nextLookLabel, ...badgeProps }: LookSwitcherProps) => {
@@ -592,5 +599,204 @@ export const ZeroLayoutShift: LookSwitcherStory = {
 				},
 			);
 		}
+	},
+};
+
+/** Story-only: a status and the icon a ghost badge shows it with. */
+const GHOST_STATUSES = [
+	{ colour: 'yellow', icon: WarningIcon, label: 'Service due' },
+	{ colour: 'neutral', icon: ClockIcon, label: 'Not booked' },
+	{ colour: 'blue', icon: InformationIcon, label: 'Quote sent' },
+	{ colour: 'green', icon: CheckCircleIcon, label: 'Roadworthy' },
+	{ colour: 'red', icon: CloseCircleIcon, label: 'Off road' },
+] as const satisfies ReadonlyArray<{
+	colour: BadgeProps['colour'];
+	icon: BadgeProps['icon'];
+	label: string;
+}>;
+
+/**
+ * The ghost look: no surface and no inline padding, so it sits flush with the
+ * text around it. The label is secondary ink in every colour and the icon
+ * carries the colour, so a ghost badge needs an `icon`, and its label must say
+ * the status on its own.
+ */
+export const Ghost: Story = {
+	args: {
+		colour: 'green',
+		icon: CheckCircleIcon,
+		label: 'Roadworthy',
+		look: 'ghost',
+	},
+};
+
+/**
+ * Every colour at every size, one size to a row, with the icon before the
+ * label and then after it.
+ */
+export const GhostAllColours: Story = {
+	args: {
+		look: 'ghost',
+		icon: CheckCircleIcon,
+		label: 'Roadworthy',
+	},
+	render: (args) => (
+		<Box display="flex" flexDirection="column" gap="5">
+			{(['start', 'end'] as const).map((iconPosition) =>
+				sizes.map((size) => (
+					<Box
+						key={`${iconPosition}-${size}`}
+						display="flex"
+						alignItems="center"
+						flexWrap="wrap"
+						gap="5"
+					>
+						{GHOST_STATUSES.map(({ colour, icon, label }) => (
+							<Badge
+								key={colour}
+								{...args}
+								look="ghost"
+								colour={colour}
+								icon={icon}
+								iconPosition={iconPosition}
+								label={label}
+								size={size}
+							/>
+						))}
+					</Box>
+				)),
+			)}
+		</Box>
+	),
+};
+
+/**
+ * A ghost badge beside a filled and an outlined one, at each size. It is as
+ * tall as the others, so the looks line up in a row.
+ */
+export const GhostBesideTheOtherLooks: Story = {
+	args: {
+		colour: 'yellow',
+		icon: WarningIcon,
+		label: 'Service due',
+	},
+	render: (args) => (
+		<Box display="flex" flexDirection="column" gap="4">
+			{sizes.map((size) => (
+				<Box
+					key={size}
+					alignItems="center"
+					display="flex"
+					flexWrap="wrap"
+					gap="2"
+				>
+					{looks.map((look) => (
+						<Badge key={look} {...args} look={look} size={size} />
+					))}
+					<Badge
+						{...args}
+						look="ghost"
+						icon={args.icon ?? WarningIcon}
+						size={size}
+					/>
+				</Box>
+			))}
+		</Box>
+	),
+};
+
+/** One row of the ghost test: a filled badge, then a ghost one per colour. */
+const GhostRow = ({ size }: Pick<BadgeProps, 'size'>) => (
+	<Box alignItems="center" display="flex" gap="2">
+		<Badge label="Filled" size={size} />
+		{GHOST_STATUSES.map(({ colour, icon, label }) => (
+			<Badge
+				key={colour}
+				colour={colour}
+				icon={icon}
+				label={label}
+				look="ghost"
+				size={size}
+			/>
+		))}
+	</Box>
+);
+
+export const GhostInteractionTest: Story = {
+	tags: ['test', '!autodocs', 'skip-themes'],
+	render: () => (
+		<Box display="flex" flexDirection="column" alignItems="start" gap="3">
+			{sizes.map((size) => (
+				<GhostRow key={size} size={size} />
+			))}
+		</Box>
+	),
+	play: async ({ canvasElement, step }) => {
+		await document.fonts.ready;
+
+		const canvas = within(canvasElement);
+		const badgeOf = (label: string) =>
+			canvas
+				.getAllByText(label)[0]
+				.closest<HTMLElement>('[data-od-component="badge"]')!;
+		const ghosts = GHOST_STATUSES.map(({ label }) => badgeOf(label));
+
+		await step(
+			'the label is the text, and the icon is hidden',
+			async () => {
+				for (const [index, { label }] of GHOST_STATUSES.entries()) {
+					await expect(ghosts[index]).toHaveTextContent(label);
+					await expect(
+						ghosts[index].querySelector('svg'),
+					).toHaveAttribute('aria-hidden', 'true');
+				}
+			},
+		);
+
+		await step('it has no surface and no inline padding', async () => {
+			for (const ghost of ghosts) {
+				const computed = getComputedStyle(ghost);
+
+				await expect(computed.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+				await expect(computed.paddingLeft).toBe('0px');
+				await expect(computed.paddingRight).toBe('0px');
+			}
+		});
+
+		await step(
+			'the label is one colour, and the icon carries the colour',
+			async () => {
+				const labelColours = new Set(
+					ghosts.map((ghost) => getComputedStyle(ghost).color),
+				);
+				const iconColours = new Set(
+					ghosts.map(
+						(ghost) =>
+							getComputedStyle(ghost.querySelector('svg')!).color,
+					),
+				);
+
+				await expect(labelColours.size).toBe(1);
+				await expect(iconColours.size).toBe(GHOST_STATUSES.length);
+			},
+		);
+
+		await step('it is as tall as a filled badge at each size', async () => {
+			const filled = canvas.getAllByText('Filled');
+			const ghostRows = canvas.getAllByText(GHOST_STATUSES[0].label);
+
+			for (const [index] of sizes.entries()) {
+				const ghost = ghostRows[index].closest<HTMLElement>(
+					'[data-od-component="badge"]',
+				)!;
+
+				await expect(
+					Math.abs(
+						ghost.getBoundingClientRect().height -
+							filled[index].getBoundingClientRect().height,
+					),
+				).toBeLessThan(1);
+			}
+		});
 	},
 };
