@@ -1,4 +1,4 @@
-import { globalLayer, type StyleRule } from '@vanilla-extract/css';
+import { globalLayer, style, type StyleRule } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
 import { styledIntentionalElement } from '../../styles/intentColorset.css';
@@ -197,4 +197,32 @@ export const styledOutlinedBadge = recipe({
 			}),
 		},
 	},
+});
+
+export const withIcon = recipe({
+	base: {
+		alignItems: 'center',
+		display: 'inline-flex',
+		gap: tokens.space[1],
+		maxInlineSize: '100%',
+	},
+	variants: {
+		size: {
+			small: {},
+			standard: {},
+			large: { gap: tokens.space[2] },
+		},
+	},
+});
+
+export const icon = style({
+	blockSize: '1em',
+	flexShrink: 0,
+	inlineSize: '1em',
+});
+
+export const iconLabel = style({
+	minInlineSize: 0,
+	overflow: 'hidden',
+	textOverflow: 'ellipsis',
 });

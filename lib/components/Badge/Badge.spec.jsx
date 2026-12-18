@@ -1,4 +1,5 @@
-import { render } from '@testing-library/react';
+import { WarningCircleIcon } from '@autoguru/icons';
+import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 
 import { Badge } from './Badge';
@@ -25,5 +26,63 @@ describe('<Badge />', () => {
 			<Badge className="badge-class" label="Hello World!" />,
 		);
 		expect(container.firstChild.firstChild).toHaveClass('badge-class');
+	});
+
+	describe('with an icon', () => {
+		const parts = (container) =>
+			[
+				...container.querySelector('[data-od-component="badge"]')
+					.children,
+			].map((child) => child.dataset.odComponent ?? child.textContent);
+
+		it('should put the icon before the label by default', () => {
+			const { container } = render(
+				<Badge label="Overdue" icon={WarningCircleIcon} />,
+			);
+			expect(parts(container)).toEqual(['icon', 'Overdue']);
+		});
+
+		it('should put the icon after the label at the end position', () => {
+			const { container } = render(
+				<Badge
+					label="Overdue"
+					icon={WarningCircleIcon}
+					iconPosition="end"
+				/>,
+			);
+			expect(parts(container)).toEqual(['Overdue', 'icon']);
+		});
+
+		it('should hide the icon from assistive technology', () => {
+			const { container } = render(
+				<Badge label="Overdue" icon={WarningCircleIcon} />,
+			);
+			expect(container.querySelector('svg')).toHaveAttribute(
+				'aria-hidden',
+				'true',
+			);
+		});
+
+		it('should keep the label as the accessible text', () => {
+			render(
+				<Badge
+					label="Overdue"
+					icon={WarningCircleIcon}
+					testId="badge"
+				/>,
+			);
+			expect(screen.getByTestId('badge')).toHaveTextContent(/^Overdue$/);
+		});
+
+		it('should pass on className to dom element', () => {
+			const { container } = render(
+				<Badge
+					className="badge-class"
+					label="Overdue"
+					icon={WarningCircleIcon}
+				/>,
+			);
+			expect(container.firstChild.firstChild).toHaveClass('badge-class');
+		});
 	});
 });
