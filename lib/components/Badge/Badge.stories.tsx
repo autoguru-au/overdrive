@@ -27,7 +27,7 @@ export default {
 export const Standard: Story = {
 	decorators: [],
 	args: {
-		label: 'TITANIUM',
+		label: 'Titanium',
 	},
 };
 
@@ -55,7 +55,7 @@ export const StandardAllColours: Story = {
 		),
 	],
 	args: {
-		label: 'TITANIUM',
+		label: 'Titanium',
 	},
 	render: (args) => (
 		<>
@@ -69,7 +69,7 @@ export const StandardAllColours: Story = {
 export const LargeAllColours: Story = {
 	decorators: StandardAllColours.decorators,
 	args: {
-		label: 'TITANIUM',
+		label: 'Titanium',
 		size: 'large',
 	},
 	render: (args) => (
@@ -84,7 +84,7 @@ export const LargeAllColours: Story = {
 export const SmallAllColours: Story = {
 	decorators: StandardAllColours.decorators,
 	args: {
-		label: 'TITANIUM',
+		label: 'Titanium',
 		size: 'small',
 	},
 	render: (args) => (
@@ -99,7 +99,7 @@ export const SmallAllColours: Story = {
 export const Inverted: Story = {
 	decorators: StandardAllColours.decorators,
 	args: {
-		label: 'TITANIUM',
+		label: 'Titanium',
 		look: 'inverted',
 	},
 };
@@ -107,7 +107,7 @@ export const Inverted: Story = {
 export const InvertedAllColours: Story = {
 	decorators: StandardAllColours.decorators,
 	args: {
-		label: 'TITANIUM',
+		label: 'Titanium',
 		look: 'inverted',
 	},
 	render: (args) => (
@@ -129,6 +129,103 @@ const looks = [
 	'outlined',
 ] as const satisfies ReadonlyArray<BadgeProps['look']>;
 
+const filledLooks = ['standard', 'inverted'] as const satisfies ReadonlyArray<
+	BadgeProps['look']
+>;
+
+/** The height each size draws at, from the DS-2026 Figma Badge. */
+const heights = {
+	small: 20,
+	standard: 22,
+	large: 32,
+} as const satisfies Record<(typeof sizes)[number], number>;
+
+/**
+ * Every colour of the standard and inverted looks at every size, one size to
+ * a row. Labels show exactly as passed in: sentence case, with no added
+ * letter-spacing.
+ */
+export const AllCombinations: Story = {
+	tags: ['test'],
+	args: {
+		label: 'Titanium',
+	},
+	render: (args) => (
+		<Box display="flex" flexDirection="column" gap="5">
+			{filledLooks.map((look) => (
+				<Box key={look} display="flex" flexDirection="column" gap="3">
+					{sizes.map((size) => (
+						<Box
+							key={size}
+							alignItems="center"
+							display="flex"
+							flexWrap="wrap"
+							gap="2"
+						>
+							{colours.map((colour) => (
+								<Badge
+									key={colour}
+									{...args}
+									colour={colour}
+									look={look}
+									size={size}
+									testId={`badge-${look}-${size}-${colour}`}
+								/>
+							))}
+						</Box>
+					))}
+				</Box>
+			))}
+		</Box>
+	),
+	play: async ({ args, canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step('the label keeps the case it was given', async () => {
+			const badge = canvas.getAllByTestId(
+				'badge-standard-standard-neutral',
+			)[0];
+			const { letterSpacing, textTransform } = getComputedStyle(badge);
+
+			await expect(badge).toHaveTextContent(args.label);
+			await expect(textTransform).toBe('none');
+			await expect(letterSpacing).toBe('normal');
+		});
+
+		for (const size of sizes) {
+			await step(
+				`a ${size} badge is ${heights[size]}px tall`,
+				async () => {
+					for (const look of filledLooks) {
+						const badge = canvas.getAllByTestId(
+							`badge-${look}-${size}-neutral`,
+						)[0];
+
+						await expect(badge.getBoundingClientRect().height).toBe(
+							heights[size],
+						);
+					}
+				},
+			);
+		}
+
+		await step('each look gives every colour its own fill', async () => {
+			for (const look of filledLooks) {
+				const fills = colours.map(
+					(colour) =>
+						getComputedStyle(
+							canvas.getAllByTestId(
+								`badge-${look}-standard-${colour}`,
+							)[0],
+						).backgroundColor,
+				);
+
+				await expect(new Set(fills).size).toBe(colours.length);
+			}
+		});
+	},
+};
+
 /**
  * The outlined look: a bordered badge on the default surface, with its label
  * in body ink. It is the quiet one of the three looks, for a label that
@@ -149,7 +246,7 @@ export const Outlined: Story = {
  */
 export const OutlinedAllColours: Story = {
 	args: {
-		label: 'TITANIUM',
+		label: 'Titanium',
 		look: 'outlined',
 	},
 	render: (args) => (

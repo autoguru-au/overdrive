@@ -1,39 +1,103 @@
 import { globalLayer, type StyleRule } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
-import { styledIntentionalElement } from '../../styles/intentColorset.css';
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
 import { overdriveTokens as tokens } from '../../themes/theme.css';
 
 // Declared here too, so the order holds wherever a bundler puts this file.
 globalLayer(LAYER_ORDER);
 
+const { color, space, typography } = tokens;
+
+/** The type and padding of each size, from the DS-2026 Figma Badge. */
+const sizes = {
+	small: {
+		fontSize: typography.size.p3.fontSize,
+		paddingBlock: space[1],
+		paddingInline: space[1],
+	},
+	standard: {
+		fontSize: typography.size.p2.fontSize,
+		paddingBlock: space[1],
+		paddingInline: space[2],
+	},
+	large: {
+		fontSize: typography.size.p1.fontSize,
+		paddingBlock: space[2],
+		paddingInline: space[2],
+	},
+} as const satisfies Record<string, StyleRule>;
+
+type BadgeSize = keyof typeof sizes;
+
 /** The box and type every look shares. */
 const base = {
 	display: 'inline-block',
 	overflow: 'hidden',
-	fontWeight: tokens.typography.fontWeight.medium,
+	fontWeight: typography.fontWeight.bold,
 	textOverflow: 'ellipsis',
-	textTransform: 'uppercase',
-	letterSpacing: '0.5px',
 	lineHeight: '1',
 	whiteSpace: 'nowrap',
-	padding: tokens.space[1],
+	...sizes.standard,
 } as const satisfies StyleRule;
 
-const sizes = {
-	small: {
-		fontSize: tokens.typography.size[1].fontSize,
-		fontWeight: tokens.typography.fontWeight.bold,
+/** The fill and label of each colour, standard look then inverted. */
+const fills = {
+	neutral: {
+		standard: {
+			backgroundColor: color.foreground.secondary,
+			color: color.foreground.reverse,
+		},
+		inverted: {
+			backgroundColor: color.background.emphasisInactive,
+			color: color.foreground.secondary,
+		},
 	},
-	standard: {
-		fontSize: tokens.typography.size[2].fontSize,
+	blue: {
+		standard: {
+			backgroundColor: color.info.foreground,
+			color: color.foreground.reverse,
+		},
+		inverted: {
+			backgroundColor: color.info.backgroundSubtle,
+			color: color.info.text,
+		},
 	},
-	large: {
-		fontSize: tokens.typography.size[4].fontSize,
-		padding: tokens.space[4],
+	green: {
+		standard: {
+			backgroundColor: color.success.backgroundStrong,
+			color: color.foreground.reverse,
+		},
+		inverted: {
+			backgroundColor: color.success.backgroundSubtle,
+			color: color.success.text,
+		},
 	},
-} as const satisfies Record<string, StyleRule>;
+	red: {
+		standard: {
+			backgroundColor: color.alert.foreground,
+			color: color.foreground.reverse,
+		},
+		inverted: {
+			backgroundColor: color.alert.backgroundSubtle,
+			color: color.alert.text,
+		},
+	},
+	yellow: {
+		standard: {
+			backgroundColor: color.warning.backgroundStrong,
+			color: color.warning.text,
+		},
+		inverted: {
+			backgroundColor: color.warning.backgroundSubtle,
+			color: color.warning.text,
+		},
+	},
+} as const satisfies Record<string, Record<'standard' | 'inverted', StyleRule>>;
+
+type BadgeColour = keyof typeof fills;
+
+const colourKeys = Object.keys(fills) as BadgeColour[];
 
 export const styledBadge = recipe({
 	base: [base],
@@ -51,78 +115,16 @@ export const styledBadge = recipe({
 		},
 		size: sizes,
 	},
-	compoundVariants: [
+	compoundVariants: colourKeys.flatMap((colour) => [
 		{
-			variants: { colour: 'neutral', inverted: false },
-			style: styledIntentionalElement({
-				intention: 'neutral',
-				inverted: false,
-			}),
+			variants: { colour, inverted: false },
+			style: fills[colour].standard,
 		},
 		{
-			variants: { colour: 'neutral', inverted: true },
-			style: styledIntentionalElement({
-				intention: 'neutral',
-				inverted: true,
-			}),
+			variants: { colour, inverted: true },
+			style: fills[colour].inverted,
 		},
-		{
-			variants: { colour: 'red', inverted: false },
-			style: styledIntentionalElement({
-				intention: 'danger',
-				inverted: false,
-			}),
-		},
-		{
-			variants: { colour: 'red', inverted: true },
-			style: styledIntentionalElement({
-				intention: 'danger',
-				inverted: true,
-			}),
-		},
-		{
-			variants: { colour: 'green', inverted: false },
-			style: styledIntentionalElement({
-				intention: 'success',
-				inverted: false,
-			}),
-		},
-		{
-			variants: { colour: 'green', inverted: true },
-			style: styledIntentionalElement({
-				intention: 'success',
-				inverted: true,
-			}),
-		},
-		{
-			variants: { colour: 'blue', inverted: false },
-			style: styledIntentionalElement({
-				intention: 'information',
-				inverted: false,
-			}),
-		},
-		{
-			variants: { colour: 'blue', inverted: true },
-			style: styledIntentionalElement({
-				intention: 'information',
-				inverted: true,
-			}),
-		},
-		{
-			variants: { colour: 'yellow', inverted: false },
-			style: styledIntentionalElement({
-				intention: 'warning',
-				inverted: false,
-			}),
-		},
-		{
-			variants: { colour: 'yellow', inverted: true },
-			style: styledIntentionalElement({
-				intention: 'warning',
-				inverted: true,
-			}),
-		},
-	],
+	]),
 });
 
 export type StyledBadgeProps = NonNullable<RecipeVariants<typeof styledBadge>>;
@@ -131,20 +133,24 @@ export type StyledBadgeProps = NonNullable<RecipeVariants<typeof styledBadge>>;
 const OUTLINE_WIDTH = tokens.border.width['1'];
 
 /**
- * The padding of an outlined badge. On the block axis the border comes out of
- * the padding, so the badge is as tall as a filled one and the two line up in
- * a row. On the inline axis the padding keeps its full measure inside the
- * border: a fill can end close to its label, a drawn line cannot.
+ * The type and padding of an outlined badge. On the block axis the border
+ * comes out of the padding, so the badge is as tall as a filled one and the
+ * two line up in a row. On the inline axis the padding keeps its full measure
+ * inside the border: a fill can end close to its label, a drawn line cannot.
+ *
+ * As a least inline size, one line of type and the block padding make a
+ * one-character badge a square, never a box taller than it is wide.
  */
-const insideOutline = (padding: string) =>
-	`calc(${padding} - ${OUTLINE_WIDTH}) ${padding}`;
+const insideOutline = (size: BadgeSize) => {
+	const { fontSize, paddingBlock, paddingInline } = sizes[size];
 
-/**
- * The height of a badge: one line of its type and the block padding. As a
- * least inline size it makes a one-character badge a square, never a box
- * taller than it is wide.
- */
-const heightOf = (padding: string) => `calc(1em + 2 * ${padding})`;
+	return {
+		fontSize,
+		minInlineSize: `calc(1em + 2 * ${paddingBlock})`,
+		paddingBlock: `calc(${paddingBlock} - ${OUTLINE_WIDTH})`,
+		paddingInline,
+	} as const satisfies StyleRule;
+};
 
 const layered = (rule: StyleRule) => ({
 	'@layer': {
@@ -154,8 +160,7 @@ const layered = (rule: StyleRule) => ({
 
 /**
  * The outlined look, on semantic tokens. It stands beside `styledBadge` rather
- * than inside it, so the filled looks keep their class names and the legacy
- * intent colours never reach an outlined badge.
+ * than inside it, so the filled looks keep their class names.
  *
  * `colour` tints the border only. The label stays in body ink on the default
  * surface, which holds its contrast in every theme: `color.warning.text` is
@@ -169,32 +174,25 @@ const layered = (rule: StyleRule) => ({
 export const styledOutlinedBadge = recipe({
 	base: layered({
 		...base,
-		backgroundColor: tokens.color.background.default,
+		...insideOutline('standard'),
+		backgroundColor: color.background.default,
 		borderStyle: 'solid',
 		borderWidth: OUTLINE_WIDTH,
-		color: tokens.color.foreground.primary,
-		minInlineSize: heightOf(base.padding),
-		padding: insideOutline(base.padding),
+		color: color.foreground.primary,
 		textAlign: 'center',
 	}),
 	variants: {
 		colour: {
-			neutral: layered({ borderColor: tokens.color.border.strong }),
-			red: layered({ borderColor: tokens.color.alert.foreground }),
-			green: layered({
-				borderColor: tokens.color.success.backgroundStrong,
-			}),
-			blue: layered({ borderColor: tokens.color.info.foreground }),
-			yellow: layered({ borderColor: tokens.color.warning.foreground }),
+			neutral: layered({ borderColor: color.border.strong }),
+			red: layered({ borderColor: color.alert.foreground }),
+			green: layered({ borderColor: color.success.backgroundStrong }),
+			blue: layered({ borderColor: color.info.foreground }),
+			yellow: layered({ borderColor: color.warning.foreground }),
 		},
 		size: {
-			small: layered(sizes.small),
-			standard: layered(sizes.standard),
-			large: layered({
-				...sizes.large,
-				minInlineSize: heightOf(sizes.large.padding),
-				padding: insideOutline(sizes.large.padding),
-			}),
+			small: layered(insideOutline('small')),
+			standard: layered(insideOutline('standard')),
+			large: layered(insideOutline('large')),
 		},
 	},
 });
