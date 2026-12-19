@@ -1,7 +1,6 @@
 import { globalLayer, style, type StyleRule } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
-import { styledIntentionalElement } from '../../styles/intentColorset.css';
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
 import { overdriveTokens as tokens } from '../../themes/theme.css';
 
@@ -35,6 +34,65 @@ const sizes = {
 	},
 } as const satisfies Record<string, StyleRule>;
 
+const filledColours = {
+	neutral: {
+		standard: {
+			backgroundColor: tokens.color.foreground.secondary,
+			color: tokens.color.background.emphasisInactive,
+		},
+		inverted: {
+			backgroundColor: tokens.color.background.emphasisInactive,
+			color: tokens.color.foreground.secondary,
+		},
+	},
+	red: {
+		standard: {
+			backgroundColor: tokens.color.alert.backgroundStrong,
+			color: tokens.color.foreground.reverse,
+		},
+		inverted: {
+			backgroundColor: tokens.color.alert.backgroundSubtle,
+			color: tokens.color.alert.text,
+		},
+	},
+	green: {
+		standard: {
+			backgroundColor: tokens.color.success.backgroundStrong,
+			color: tokens.color.foreground.reverse,
+		},
+		inverted: {
+			backgroundColor: tokens.color.success.backgroundSubtle,
+			color: tokens.color.success.text,
+		},
+	},
+	blue: {
+		standard: {
+			backgroundColor: tokens.color.info.backgroundStrong,
+			color: tokens.color.background.emphasisInactive,
+		},
+		inverted: {
+			backgroundColor: tokens.color.info.backgroundSubtle,
+			color: tokens.color.info.text,
+		},
+	},
+	yellow: {
+		standard: {
+			backgroundColor: tokens.color.warning.backgroundStrong,
+			color: tokens.color.warning.text,
+		},
+		inverted: {
+			backgroundColor: tokens.color.warning.backgroundSubtle,
+			color: tokens.color.warning.text,
+		},
+	},
+} as const satisfies Record<string, Record<'standard' | 'inverted', StyleRule>>;
+
+type BadgeColour = keyof typeof filledColours;
+
+/**
+ * The filled looks, on semantic tokens. Every label holds at least 4.5:1
+ * against its fill.
+ */
 export const styledBadge = recipe({
 	base: [base],
 	variants: {
@@ -51,78 +109,18 @@ export const styledBadge = recipe({
 		},
 		size: sizes,
 	},
-	compoundVariants: [
-		{
-			variants: { colour: 'neutral', inverted: false },
-			style: styledIntentionalElement({
-				intention: 'neutral',
-				inverted: false,
-			}),
-		},
-		{
-			variants: { colour: 'neutral', inverted: true },
-			style: styledIntentionalElement({
-				intention: 'neutral',
-				inverted: true,
-			}),
-		},
-		{
-			variants: { colour: 'red', inverted: false },
-			style: styledIntentionalElement({
-				intention: 'danger',
-				inverted: false,
-			}),
-		},
-		{
-			variants: { colour: 'red', inverted: true },
-			style: styledIntentionalElement({
-				intention: 'danger',
-				inverted: true,
-			}),
-		},
-		{
-			variants: { colour: 'green', inverted: false },
-			style: styledIntentionalElement({
-				intention: 'success',
-				inverted: false,
-			}),
-		},
-		{
-			variants: { colour: 'green', inverted: true },
-			style: styledIntentionalElement({
-				intention: 'success',
-				inverted: true,
-			}),
-		},
-		{
-			variants: { colour: 'blue', inverted: false },
-			style: styledIntentionalElement({
-				intention: 'information',
-				inverted: false,
-			}),
-		},
-		{
-			variants: { colour: 'blue', inverted: true },
-			style: styledIntentionalElement({
-				intention: 'information',
-				inverted: true,
-			}),
-		},
-		{
-			variants: { colour: 'yellow', inverted: false },
-			style: styledIntentionalElement({
-				intention: 'warning',
-				inverted: false,
-			}),
-		},
-		{
-			variants: { colour: 'yellow', inverted: true },
-			style: styledIntentionalElement({
-				intention: 'warning',
-				inverted: true,
-			}),
-		},
-	],
+	compoundVariants: (Object.keys(filledColours) as BadgeColour[]).flatMap(
+		(colour) => [
+			{
+				variants: { colour, inverted: false },
+				style: filledColours[colour].standard,
+			},
+			{
+				variants: { colour, inverted: true },
+				style: filledColours[colour].inverted,
+			},
+		],
+	),
 });
 
 export type StyledBadgeProps = NonNullable<RecipeVariants<typeof styledBadge>>;
