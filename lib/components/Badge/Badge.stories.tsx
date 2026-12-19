@@ -1,3 +1,9 @@
+import {
+	AlertCircleIcon,
+	CheckCircleIcon,
+	InfoIcon,
+	WarningCircleIcon,
+} from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { type ComponentProps, useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
@@ -19,9 +25,27 @@ const colours: ReadonlyArray<ComponentProps<typeof Badge>['colour']> = [
 	'neutral',
 ] as const;
 
+const icons = {
+	WarningCircleIcon,
+	InfoIcon,
+	CheckCircleIcon,
+	AlertCircleIcon,
+};
+
 export default {
 	title: 'Content/Badge',
 	component: Badge,
+	argTypes: {
+		icon: {
+			control: 'select',
+			options: Object.keys(icons),
+			mapping: icons,
+		},
+		iconPosition: {
+			control: 'inline-radio',
+			options: ['start', 'end'],
+		},
+	},
 } satisfies Meta<typeof Badge>;
 
 export const Standard: Story = {
@@ -127,11 +151,12 @@ const looks = [
 	'standard',
 	'inverted',
 	'outlined',
+	'ghost',
 ] as const satisfies ReadonlyArray<BadgeProps['look']>;
 
 /**
  * The outlined look: a bordered badge on the default surface, with its label
- * in body ink. It is the quiet one of the three looks, for a label that
+ * in body ink. It is the quiet one of the bordered looks, for a label that
  * identifies a thing rather than reports on it, such as a registration plate.
  */
 export const Outlined: Story = {
@@ -593,4 +618,187 @@ export const ZeroLayoutShift: LookSwitcherStory = {
 			);
 		}
 	},
+};
+
+/**
+ * The ghost look: no fill and no border. The label stays in secondary ink and
+ * `colour` tints the icon only, so the icon carries the status and the label
+ * names it. It is as tall as the other looks, and its label lines up with the
+ * text around it.
+ */
+export const Ghost: Story = {
+	args: {
+		label: 'Overdue',
+		look: 'ghost',
+		colour: 'yellow',
+		icon: WarningCircleIcon,
+	},
+};
+
+/** Every colour at every size, with the icon at the start and at the end. */
+export const GhostAllColours: Story = {
+	args: {
+		label: 'Badge',
+		look: 'ghost',
+	},
+	render: (args) => (
+		<Box display="flex" flexDirection="column" gap="5">
+			{sizes.flatMap((size) =>
+				(['start', 'end'] as const).map((iconPosition) => (
+					<Box
+						key={`${size}-${iconPosition}`}
+						display="flex"
+						alignItems="center"
+						flexWrap="wrap"
+						gap="4"
+					>
+						{colours.map((colour = 'neutral') => (
+							<Badge
+								key={colour}
+								{...args}
+								colour={colour}
+								icon={glyphs[colour]}
+								iconPosition={iconPosition}
+								size={size}
+							/>
+						))}
+					</Box>
+				)),
+			)}
+		</Box>
+	),
+};
+
+/** An icon before the label. Pick another glyph or side in the controls. */
+export const WithIcon: Story = {
+	args: {
+		label: 'Overdue',
+		colour: 'yellow',
+		icon: WarningCircleIcon,
+	},
+};
+
+const iconPositions = [
+	undefined,
+	'start',
+	'end',
+] as const satisfies ReadonlyArray<BadgeProps['iconPosition']>;
+
+/** Story-only: a status glyph for each colour, as the design pairs them. */
+const glyphs = {
+	neutral: InfoIcon,
+	blue: InfoIcon,
+	green: CheckCircleIcon,
+	yellow: WarningCircleIcon,
+	red: AlertCircleIcon,
+} as const;
+
+/** Every colour with no icon, an icon at the start and an icon at the end. */
+const IconRow = (args: BadgeProps) => (
+	<Box alignItems="center" display="flex" flexWrap="wrap" gap="2">
+		{iconPositions.flatMap((iconPosition) =>
+			colours.map((colour = 'neutral') => (
+				<Badge
+					key={`${iconPosition}-${colour}`}
+					{...args}
+					colour={colour}
+					icon={iconPosition ? glyphs[colour] : undefined}
+					iconPosition={iconPosition}
+				/>
+			)),
+		)}
+	</Box>
+);
+
+/**
+ * No icon, an icon at the start and an icon at the end, in every look and
+ * size. The icon is as tall as one line of the label, so a badge with an icon
+ * is as tall as one without, and it takes the label's colour.
+ */
+export const IconInEveryLookAndSize: Story = {
+	args: {
+		label: 'TITANIUM',
+	},
+	render: (args) => (
+		<Box display="flex" flexDirection="column" gap="5">
+			{looks.flatMap((look) =>
+				sizes.map((size) => (
+					<IconRow
+						key={`${look}-${size}`}
+						{...args}
+						look={look}
+						size={size}
+					/>
+				)),
+			)}
+		</Box>
+	),
+};
+
+const glyphOf = (label: HTMLElement) =>
+	label
+		.closest('[data-od-component="badge"]')!
+		.querySelector<HTMLElement>('[data-od-component="icon"]')!;
+
+const iconStaysWhole: Story['play'] = async ({ args, canvasElement, step }) => {
+	// A font arriving mid-test would change the widths compared below.
+	await document.fonts.ready;
+
+	const [free, narrow] = within(canvasElement).getAllByText(args.label);
+
+	await step('a narrow column truncates the label', async () => {
+		await expect(narrow.scrollWidth).toBeGreaterThan(narrow.clientWidth);
+		await expect(getComputedStyle(narrow).textOverflow).toBe('ellipsis');
+	});
+
+	await step('the icon keeps its full size inside the badge', async () => {
+		const badge = narrow
+			.closest('[data-od-component="badge"]')!
+			.getBoundingClientRect();
+		const glyph = glyphOf(narrow).getBoundingClientRect();
+
+		await expect(glyph.width).toBe(
+			glyphOf(free).getBoundingClientRect().width,
+		);
+		await expect(glyph.left).toBeGreaterThanOrEqual(badge.left);
+		await expect(glyph.right).toBeLessThanOrEqual(badge.right);
+	});
+};
+
+/**
+ * A long label with an icon, free and then held to a narrow column. The label
+ * gives up its width to the ellipsis and the icon stays whole.
+ */
+export const IconWithLongCopy: Story = {
+	tags: ['test'],
+	args: {
+		label: 'Hauptuntersuchung überfällig',
+		colour: 'red',
+		icon: AlertCircleIcon,
+	},
+	render: (args) => <FreeAndNarrow {...args} />,
+	play: iconStaysWhole,
+};
+
+/** The same, with the icon at the end. */
+export const IconAtTheEndWithLongCopy: Story = {
+	...IconWithLongCopy,
+	args: {
+		...IconWithLongCopy.args,
+		iconPosition: 'end',
+	},
+};
+
+/**
+ * Persian, set right to left. `start` and `end` follow the reading direction,
+ * so the icon at the start sits to the right of the label.
+ */
+export const IconRightToLeft: Story = {
+	...IconWithLongCopy,
+	args: {
+		label: 'اعتبار ثبت خودرو منقضی شده',
+		colour: 'yellow',
+		icon: WarningCircleIcon,
+	},
+	decorators: OutlinedRightToLeft.decorators,
 };
