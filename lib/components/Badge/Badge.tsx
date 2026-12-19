@@ -1,7 +1,7 @@
 import type { IconType } from '@autoguru/icons';
 import { invariant } from '@autoguru/utilities';
 import clsx from 'clsx';
-import React from 'react';
+import React, { cloneElement } from 'react';
 
 import type { TestIdProp } from '../../types';
 import { Box } from '../Box/Box';
@@ -15,7 +15,11 @@ type Colours = Exclude<StyledBadgeProps['colour'], undefined>;
 export interface BadgeProps extends TestIdProp {
 	/** The text content */
 	label: string;
-	/** The color of the badge */
+	/**
+	 * The colour of the badge. It sets the fill in the `standard` and
+	 * `inverted` looks, the border in `outlined` and the icon in `ghost`
+	 * @default 'neutral'
+	 */
 	colour?: Colours;
 	/** Override class name with additional styles */
 	className?: string;
@@ -24,9 +28,13 @@ export interface BadgeProps extends TestIdProp {
 	 * default surface, where `colour` sets the border. It is as tall as the
 	 * other looks and wider by its border. `ghost` has no fill and no border:
 	 * the label stays in secondary ink and `colour` tints the icon only
+	 * @default 'standard'
 	 */
 	look?: 'standard' | 'inverted' | 'outlined' | 'ghost';
-	/** Select the badge size */
+	/**
+	 * Select the badge size
+	 * @default 'standard'
+	 */
 	size?: StyledBadgeProps['size'];
 	/**
 	 * An icon shown beside the label. It is decorative: the label stays the
@@ -43,9 +51,8 @@ export interface BadgeProps extends TestIdProp {
 }
 
 /**
- * The Badge component displays a label using intentional colour themes. The colours and sizes are configuable.
- *
- * To apply badge styling to an element directly the `styledBadge` recipe can be used.
+ * The Badge component shows a short status or identifier label, in a choice of
+ * colours, looks and sizes, with an optional icon.
  */
 export const Badge = ({
 	label,
@@ -84,7 +91,7 @@ export const Badge = ({
 
 	const glyph = (
 		<Icon
-			icon={icon}
+			icon={cloneElement(icon, { 'aria-label': undefined }) as IconType}
 			size="100%"
 			className={clsx(
 				styles.icon,

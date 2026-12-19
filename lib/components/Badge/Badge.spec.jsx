@@ -63,6 +63,20 @@ describe('<Badge />', () => {
 			);
 		});
 
+		it('should hide an icon that carries its own accessible name', () => {
+			const { container } = render(
+				<Badge
+					label="Overdue"
+					icon={React.cloneElement(WarningCircleIcon, {
+						'aria-label': 'Warning',
+					})}
+				/>,
+			);
+			const svg = container.querySelector('svg');
+			expect(svg).toHaveAttribute('aria-hidden', 'true');
+			expect(svg).not.toHaveAttribute('aria-label');
+		});
+
 		it('should keep the label as the accessible text', () => {
 			render(
 				<Badge
