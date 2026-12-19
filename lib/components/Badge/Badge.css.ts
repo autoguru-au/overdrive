@@ -197,6 +197,42 @@ export const styledOutlinedBadge = recipe({
 	},
 });
 
+/**
+ * The ghost look: no fill and no border, only the label and its icon. The
+ * label stays in secondary ink in every colour, and `colour` tints the icon
+ * alone. It keeps the block padding of the other looks, so it is as tall as
+ * they are, and drops the inline padding, so its label lines up with the text
+ * around it.
+ */
+export const styledGhostBadge = recipe({
+	base: layered({
+		...base,
+		backgroundColor: 'transparent',
+		color: tokens.color.foreground.secondary,
+		paddingInline: 0,
+	}),
+	variants: {
+		size: {
+			small: layered(sizes.small),
+			standard: layered(sizes.standard),
+			large: layered({ ...sizes.large, paddingInline: 0 }),
+		},
+	},
+});
+
+/** The colour of a ghost badge's icon. */
+export const ghostIcon = recipe({
+	variants: {
+		colour: {
+			neutral: layered({ color: tokens.color.foreground.secondary }),
+			red: layered({ color: tokens.color.alert.foreground }),
+			green: layered({ color: tokens.color.success.foreground }),
+			blue: layered({ color: tokens.color.info.foreground }),
+			yellow: layered({ color: tokens.color.warning.foreground }),
+		},
+	},
+});
+
 export const withIcon = recipe({
 	base: {
 		alignItems: 'center',

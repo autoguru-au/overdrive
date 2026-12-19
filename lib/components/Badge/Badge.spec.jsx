@@ -85,4 +85,44 @@ describe('<Badge />', () => {
 			expect(container.firstChild.firstChild).toHaveClass('badge-class');
 		});
 	});
+
+	describe('in the ghost look', () => {
+		it('should keep the label as the accessible text', () => {
+			render(
+				<Badge
+					label="Overdue"
+					look="ghost"
+					colour="yellow"
+					icon={WarningCircleIcon}
+					testId="badge"
+				/>,
+			);
+			expect(screen.getByTestId('badge')).toHaveTextContent(/^Overdue$/);
+		});
+
+		it('should give the icon a class of its own colour', () => {
+			const { container } = render(
+				<Badge
+					label="Overdue"
+					look="ghost"
+					colour="yellow"
+					icon={WarningCircleIcon}
+				/>,
+			);
+			const icon = container.querySelector('[data-od-component="icon"]');
+			expect(icon.className).toMatch(/ghostIcon_colour_yellow/);
+		});
+
+		it('should leave the icon in the label colour in the other looks', () => {
+			const { container } = render(
+				<Badge
+					label="Overdue"
+					colour="yellow"
+					icon={WarningCircleIcon}
+				/>,
+			);
+			const icon = container.querySelector('[data-od-component="icon"]');
+			expect(icon.className).not.toMatch(/ghostIcon/);
+		});
+	});
 });

@@ -22,14 +22,16 @@ export interface BadgeProps extends TestIdProp {
 	/**
 	 * The visual style of the badge. `outlined` draws a bordered badge on the
 	 * default surface, where `colour` sets the border. It is as tall as the
-	 * other looks and wider by its border
+	 * other looks and wider by its border. `ghost` has no fill and no border:
+	 * the label stays in secondary ink and `colour` tints the icon only
 	 */
-	look?: 'standard' | 'inverted' | 'outlined';
+	look?: 'standard' | 'inverted' | 'outlined' | 'ghost';
 	/** Select the badge size */
 	size?: StyledBadgeProps['size'];
 	/**
 	 * An icon shown beside the label. It is decorative: the label stays the
-	 * accessible text, and the icon takes the label's colour
+	 * accessible text. The icon takes the label's colour, except in the
+	 * `ghost` look, where it takes `colour`
 	 */
 	icon?: IconType;
 	/**
@@ -60,14 +62,12 @@ export const Badge = ({
 		'Badge `label` can only contain strings or numbers',
 	);
 
-	const badgeStyle =
-		look === 'outlined'
-			? styles.styledOutlinedBadge({ colour, size })
-			: styles.styledBadge({
-					colour,
-					inverted: look === 'inverted',
-					size,
-				});
+	const badgeStyle = {
+		outlined: () => styles.styledOutlinedBadge({ colour, size }),
+		ghost: () => styles.styledGhostBadge({ size }),
+		standard: () => styles.styledBadge({ colour, inverted: false, size }),
+		inverted: () => styles.styledBadge({ colour, inverted: true, size }),
+	}[look]();
 
 	if (!icon) {
 		return (
@@ -82,7 +82,16 @@ export const Badge = ({
 		);
 	}
 
-	const glyph = <Icon icon={icon} size="100%" className={styles.icon} />;
+	const glyph = (
+		<Icon
+			icon={icon}
+			size="100%"
+			className={clsx(
+				styles.icon,
+				look === 'ghost' && styles.ghostIcon({ colour }),
+			)}
+		/>
+	);
 
 	return (
 		<Box

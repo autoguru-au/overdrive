@@ -151,11 +151,12 @@ const looks = [
 	'standard',
 	'inverted',
 	'outlined',
+	'ghost',
 ] as const satisfies ReadonlyArray<BadgeProps['look']>;
 
 /**
  * The outlined look: a bordered badge on the default surface, with its label
- * in body ink. It is the quiet one of the three looks, for a label that
+ * in body ink. It is the quiet one of the bordered looks, for a label that
  * identifies a thing rather than reports on it, such as a registration plate.
  */
 export const Outlined: Story = {
@@ -617,6 +618,55 @@ export const ZeroLayoutShift: LookSwitcherStory = {
 			);
 		}
 	},
+};
+
+/**
+ * The ghost look: no fill and no border. The label stays in secondary ink and
+ * `colour` tints the icon only, so the icon carries the status and the label
+ * names it. It is as tall as the other looks, and its label lines up with the
+ * text around it.
+ */
+export const Ghost: Story = {
+	args: {
+		label: 'Overdue',
+		look: 'ghost',
+		colour: 'yellow',
+		icon: WarningCircleIcon,
+	},
+};
+
+/** Every colour at every size, with the icon at the start and at the end. */
+export const GhostAllColours: Story = {
+	args: {
+		label: 'Badge',
+		look: 'ghost',
+	},
+	render: (args) => (
+		<Box display="flex" flexDirection="column" gap="5">
+			{sizes.flatMap((size) =>
+				(['start', 'end'] as const).map((iconPosition) => (
+					<Box
+						key={`${size}-${iconPosition}`}
+						display="flex"
+						alignItems="center"
+						flexWrap="wrap"
+						gap="4"
+					>
+						{colours.map((colour = 'neutral') => (
+							<Badge
+								key={colour}
+								{...args}
+								colour={colour}
+								icon={glyphs[colour]}
+								iconPosition={iconPosition}
+								size={size}
+							/>
+						))}
+					</Box>
+				)),
+			)}
+		</Box>
+	),
 };
 
 /** An icon before the label. Pick another glyph or side in the controls. */
