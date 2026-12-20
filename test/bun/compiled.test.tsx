@@ -128,7 +128,7 @@ describe('@autoguru/overdrive/compiled', () => {
 		);
 		// Compound variant (colour green, not inverted) sets the success colours
 		expect(declarationsOf('badge')).toContain(
-			'--od-colours-intent-success-background-standard',
+			'--od-color-success-background-strong',
 		);
 		// Recipe with compound variants (primary Button, matched by its tag)
 		expect(declarationsOf('button')).toContain('--od-');
