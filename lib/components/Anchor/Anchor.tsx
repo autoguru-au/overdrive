@@ -60,10 +60,12 @@ export const Anchor: FunctionComponent<Props> = ({
 	};
 
 	const content = (
+		// No colour of its own: the label inherits the host's. A plain Anchor's
+		// host is link-coloured; a Button (or any component) rendered as an
+		// Anchor keeps its own foreground.
 		<Box
 			as="span"
 			alignItems="center"
-			colour="link"
 			display="inline-flex"
 			fontSize="4"
 			fontWeight="bold"
