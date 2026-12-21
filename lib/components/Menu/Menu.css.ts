@@ -41,9 +41,24 @@ export const item = style({
 				},
 				'&[aria-disabled="true"]': {
 					cursor: 'not-allowed',
-					opacity: '0.3',
 				},
 			},
 		},
 	},
 });
+
+const dimWhenDisabled = {
+	'@layer': {
+		[cssLayerComponent]: {
+			selectors: {
+				[`${item}[aria-disabled="true"] &`]: {
+					opacity: '0.3',
+				},
+			},
+		},
+	},
+};
+
+export const icon = style([sprinkles({ display: 'flex' }), dimWhenDisabled]);
+
+export const label = style(dimWhenDisabled);

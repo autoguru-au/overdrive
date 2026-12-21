@@ -217,18 +217,45 @@ describe('<Menu />', () => {
 		warn.mockRestore();
 	});
 
-	it('follows the isOpen prop when controlled', () => {
+	it('follows the isOpen prop when controlled', async () => {
 		const { rerender } = render(
 			<Menu label="Actions" isOpen>
 				<MenuItem label="View" />
 			</Menu>,
 		);
-		expect(screen.getByRole('menu')).toBeInTheDocument();
+		expect(await screen.findByRole('menu')).toBeInTheDocument();
+		await waitFor(() =>
+			expect(
+				screen.getByRole('menuitem', { name: 'View' }),
+			).toHaveFocus(),
+		);
 		rerender(
 			<Menu label="Actions" isOpen={false}>
 				<MenuItem label="View" />
 			</Menu>,
 		);
 		expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+	});
+
+	it('keeps a labelled icon out of the item name and typeahead', async () => {
+		const user = userEvent.setup();
+		const LabelledIcon = (
+			<svg aria-label="Trash">
+				<title>Trash</title>
+			</svg>
+		);
+		render(
+			<Menu label="Actions">
+				<MenuItem label="View" />
+				<MenuItem icon={LabelledIcon} label="Delete" />
+			</Menu>,
+		);
+		screen.getByRole('button', { name: 'Actions' }).focus();
+		await user.keyboard('{Enter}');
+		await screen.findByRole('menu');
+
+		const remove = screen.getByRole('menuitem', { name: 'Delete' });
+		await user.keyboard('d');
+		expect(remove).toHaveFocus();
 	});
 });

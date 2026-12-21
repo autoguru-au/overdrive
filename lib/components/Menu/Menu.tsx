@@ -4,8 +4,8 @@ import React, {
 	createContext,
 	type KeyboardEvent,
 	type ReactNode,
+	useCallback,
 	useContext,
-	useEffect,
 	useId,
 	useRef,
 	useState,
@@ -145,11 +145,12 @@ export const Menu = ({
 		setOpen(true);
 	};
 
-	useEffect(() => {
-		if (!isOpen) return;
-		focusItem(menuRef.current, focusOnOpenRef.current);
+	const attachMenu = useCallback((node: HTMLDivElement | null) => {
+		menuRef.current = node;
+		if (!node) return;
+		focusItem(node, focusOnOpenRef.current);
 		focusOnOpenRef.current = 'first';
-	}, [isOpen]);
+	}, []);
 
 	const [outsideClickRefs] = useState(() => [menuRef, triggerRef]);
 	useOutsideClick(outsideClickRefs, close);
@@ -213,7 +214,7 @@ export const Menu = ({
 					...items.slice(index + 1),
 					...items.slice(0, index + 1),
 				].find((item) =>
-					item.textContent
+					item.dataset.label
 						?.trim()
 						.toLocaleLowerCase()
 						.startsWith(character),
@@ -259,7 +260,7 @@ export const Menu = ({
 			>
 				<MenuContext.Provider value={{ close: closeAndFocusTrigger }}>
 					<div
-						ref={menuRef}
+						ref={attachMenu}
 						id={menuId}
 						role="menu"
 						tabIndex={-1}

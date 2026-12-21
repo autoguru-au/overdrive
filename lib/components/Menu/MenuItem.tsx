@@ -58,6 +58,7 @@ export const MenuItem = ({
 			aria-disabled={disabled || undefined}
 			data-testid={testId}
 			data-od-component="menu-item"
+			data-label={label}
 			className={clsx(
 				elementStyles({
 					as: 'button',
@@ -76,8 +77,12 @@ export const MenuItem = ({
 				if (closeOnSelect) menu?.close();
 			}}
 		>
-			{icon ? <Icon icon={icon} size="medium" /> : null}
-			<Text as="span" size="3">
+			{icon ? (
+				<span aria-hidden="true" className={styles.icon}>
+					<Icon icon={icon} size="medium" />
+				</span>
+			) : null}
+			<Text as="span" size="3" className={styles.label}>
 				{label}
 			</Text>
 		</button>
