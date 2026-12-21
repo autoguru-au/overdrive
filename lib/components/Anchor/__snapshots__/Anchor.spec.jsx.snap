@@ -10,7 +10,7 @@ exports[`<Anchor /> > should match snapshot with label, icon and to props 1`] = 
     href="https://www.autoguru.com.au"
   >
     <span
-      class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  sprinkles_display_inline-flex_mobile__onxwjug2 sprinkles_colour_link__onxwjua8 sprinkles_fontSize_4_mobile__onxwjujy sprinkles_fontWeight_bold__onxwjueb sprinkles_alignItems_center_mobile__onxwju106 sprinkles_gap_2_mobile__onxwjuue"
+      class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  sprinkles_display_inline-flex_mobile__onxwjug2 sprinkles_fontSize_4_mobile__onxwjujy sprinkles_fontWeight_bold__onxwjueb sprinkles_alignItems_center_mobile__onxwju106 sprinkles_gap_2_mobile__onxwjuue"
     >
       <span
         class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  sprinkles_display_block_mobile__onxwjuf6 Icon_makeResponsiveStyle_key_bp__1gy3ire0"
@@ -44,7 +44,7 @@ exports[`<Anchor /> > should match snapshot without label 1`] = `
     class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_a__18vhvli17 elementReset__18vhvli3 focusOutline_focusOutlineStyle__tq83zq0 sprinkles_colour_link__onxwjua8 sprinkles_display_inline-flex_mobile__onxwjug2 focusOutline_focusOutlineStyle__tq83zq0"
   >
     <span
-      class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  sprinkles_display_inline-flex_mobile__onxwjug2 sprinkles_colour_link__onxwjua8 sprinkles_fontSize_4_mobile__onxwjujy sprinkles_fontWeight_bold__onxwjueb sprinkles_alignItems_center_mobile__onxwju106 sprinkles_gap_2_mobile__onxwjuue"
+      class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  sprinkles_display_inline-flex_mobile__onxwjug2 sprinkles_fontSize_4_mobile__onxwjujy sprinkles_fontWeight_bold__onxwjueb sprinkles_alignItems_center_mobile__onxwju106 sprinkles_gap_2_mobile__onxwjuue"
     >
       <span />
     </span>
@@ -62,7 +62,7 @@ exports[`<Anchor /> > when custom component > should match snapshot with label, 
     type="button"
   >
     <span
-      class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  sprinkles_display_inline-flex_mobile__onxwjug2 sprinkles_colour_link__onxwjua8 sprinkles_fontSize_4_mobile__onxwjujy sprinkles_fontWeight_bold__onxwjueb sprinkles_alignItems_center_mobile__onxwju106 sprinkles_gap_2_mobile__onxwjuue"
+      class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  sprinkles_display_inline-flex_mobile__onxwjug2 sprinkles_fontSize_4_mobile__onxwjujy sprinkles_fontWeight_bold__onxwjueb sprinkles_alignItems_center_mobile__onxwju106 sprinkles_gap_2_mobile__onxwjuue"
     >
       <span
         class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_span__18vhvlim  sprinkles_display_block_mobile__onxwjuf6 Icon_makeResponsiveStyle_key_bp__1gy3ire0"
