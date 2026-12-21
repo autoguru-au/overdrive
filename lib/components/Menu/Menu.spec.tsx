@@ -1,0 +1,176 @@
+import { CalendarIcon, CarIcon, TrashIcon } from '@autoguru/icons';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import * as React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { Menu } from './Menu';
+import { MenuItem } from './MenuItem';
+
+const renderMenu = (
+	props: Partial<React.ComponentProps<typeof Menu>> = {},
+	{ onView = vi.fn(), keepOpen = false } = {},
+) =>
+	render(
+		<>
+			<Menu label="Actions for HYSTER Forklift" {...props}>
+				<MenuItem
+					icon={CarIcon}
+					label="View asset details"
+					closeOnSelect={!keepOpen}
+					onClick={onView}
+				/>
+				<MenuItem icon={CalendarIcon} label="New booking" />
+				<MenuItem icon={TrashIcon} label="Archive asset" disabled />
+			</Menu>
+			<button type="button">Next control</button>
+		</>,
+	);
+
+const getTrigger = () =>
+	screen.getByRole('button', { name: 'Actions for HYSTER Forklift' });
+const getItem = (name: string) => screen.getByRole('menuitem', { name });
+
+const openWithKeyboard = async (
+	user: ReturnType<typeof userEvent.setup>,
+	key = '{Enter}',
+) => {
+	getTrigger().focus();
+	await user.keyboard(key);
+	await screen.findByRole('menu');
+};
+
+describe('<Menu />', () => {
+	it('gives an icon-only trigger menu button semantics', () => {
+		renderMenu();
+		const trigger = getTrigger();
+		expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+		expect(trigger).toHaveAttribute('aria-expanded', 'false');
+		expect(trigger).not.toHaveTextContent('Actions for HYSTER Forklift');
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+	});
+
+	it('renders a visible text trigger when hideLabel is false', () => {
+		renderMenu({ label: 'More actions', hideLabel: false });
+		const trigger = screen.getByRole('button', { name: 'More actions' });
+		expect(trigger).not.toHaveAttribute('aria-label');
+		expect(trigger).toHaveTextContent('More actions');
+	});
+
+	it('opens a labelled menu of menuitems and focuses the first item', async () => {
+		const user = userEvent.setup();
+		renderMenu();
+		await user.click(getTrigger());
+
+		const menu = screen.getByRole('menu', {
+			name: 'Actions for HYSTER Forklift',
+		});
+		expect(getTrigger()).toHaveAttribute('aria-expanded', 'true');
+		expect(getTrigger()).toHaveAttribute('aria-controls', menu.id);
+		expect(screen.getAllByRole('menuitem')).toHaveLength(3);
+		await waitFor(() =>
+			expect(getItem('View asset details')).toHaveFocus(),
+		);
+	});
+
+	it('moves with the arrow keys, wrapping and skipping disabled items', async () => {
+		const user = userEvent.setup();
+		renderMenu();
+		await openWithKeyboard(user);
+		await waitFor(() =>
+			expect(getItem('View asset details')).toHaveFocus(),
+		);
+
+		await user.keyboard('{ArrowDown}');
+		expect(getItem('New booking')).toHaveFocus();
+		await user.keyboard('{ArrowDown}');
+		expect(getItem('View asset details')).toHaveFocus();
+		await user.keyboard('{ArrowUp}');
+		expect(getItem('New booking')).toHaveFocus();
+	});
+
+	it('jumps to the ends with Home and End', async () => {
+		const user = userEvent.setup();
+		renderMenu();
+		await openWithKeyboard(user);
+
+		await user.keyboard('{End}');
+		expect(getItem('New booking')).toHaveFocus();
+		await user.keyboard('{Home}');
+		expect(getItem('View asset details')).toHaveFocus();
+	});
+
+	it('opens on ArrowUp with the last item focused', async () => {
+		const user = userEvent.setup();
+		renderMenu();
+		await openWithKeyboard(user, '{ArrowUp}');
+		await waitFor(() => expect(getItem('New booking')).toHaveFocus());
+	});
+
+	it('closes on Escape and returns focus to the trigger', async () => {
+		const user = userEvent.setup();
+		const onOpenChange = vi.fn();
+		renderMenu({ onOpenChange });
+		await openWithKeyboard(user);
+
+		await user.keyboard('{Escape}');
+		expect(getTrigger()).toHaveAttribute('aria-expanded', 'false');
+		expect(getTrigger()).toHaveFocus();
+		expect(onOpenChange).toHaveBeenLastCalledWith(false);
+	});
+
+	it('closes on Tab without dropping focus to the body', async () => {
+		const user = userEvent.setup();
+		renderMenu();
+		await openWithKeyboard(user);
+
+		await user.tab();
+		expect(getTrigger()).toHaveAttribute('aria-expanded', 'false');
+		expect(document.activeElement).not.toBe(document.body);
+	});
+
+	it('runs the action, closes and refocuses the trigger on select', async () => {
+		const user = userEvent.setup();
+		const onView = vi.fn();
+		renderMenu({}, { onView });
+		await openWithKeyboard(user);
+
+		await user.keyboard('{Enter}');
+		expect(onView).toHaveBeenCalledTimes(1);
+		expect(getTrigger()).toHaveAttribute('aria-expanded', 'false');
+		expect(getTrigger()).toHaveFocus();
+	});
+
+	it('stays open when an item sets closeOnSelect to false', async () => {
+		const user = userEvent.setup();
+		renderMenu({}, { keepOpen: true });
+		await user.click(getTrigger());
+
+		await user.click(getItem('View asset details'));
+		expect(getTrigger()).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('closes on an outside click', async () => {
+		const user = userEvent.setup();
+		renderMenu();
+		await user.click(getTrigger());
+
+		await user.click(screen.getByRole('button', { name: 'Next control' }));
+		expect(getTrigger()).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	it('follows the isOpen prop when controlled', () => {
+		const { rerender } = render(
+			<Menu label="Actions" isOpen>
+				<MenuItem label="View" />
+			</Menu>,
+		);
+		expect(screen.getByRole('menu')).toBeInTheDocument();
+		rerender(
+			<Menu label="Actions" isOpen={false}>
+				<MenuItem label="View" />
+			</Menu>,
+		);
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+	});
+});

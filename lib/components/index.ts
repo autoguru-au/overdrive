@@ -140,6 +140,7 @@ export {
 	type MarkdownRendererDensity,
 	type MarkdownRendererProps,
 } from './MarkdownRenderer';
+export { Menu, MenuItem, type MenuItemProps, type MenuProps } from './Menu';
 export { Meta } from './Meta';
 export { MinimalModal } from './MinimalModal';
 export { withModal, Modal } from './Modal';
