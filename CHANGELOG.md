@@ -1,5 +1,57 @@
 # @autoguru/overdrive
 
+## 8.1.0
+
+### Minor Changes
+
+- 7ab659a: OverdriveProvider: a new opt-in `accessibleFocusRing` prop gives the shared
+  focus ring a colour that reaches 3:1 (WCAG 1.4.11) on every light and dark
+  ground. The ring reads two new tokens, `color.focus.ringOnLight` and
+  `color.focus.ringOnDark`, and switches between them on painted surfaces the same
+  way links do. A `linkColor` brand override still colours the ring. Where the
+  brand cannot reach the contrast, the ring keeps the theme's own compliant
+  colour. `OverdriveLiteProvider` takes the same prop, and portals carry it.
+  
+  When the prop is not set, the ring keeps the theme's link colour, so existing
+  apps do not change. The base theme's ring is 2.22:1 on white today, so MFEs
+  should opt in.
+- fcbff21: TableHeadCell: a new opt-in `sortIconPosition` prop chooses which side of the
+  label the sort icon sits on. Use `'start'` to put it before the label and
+  `'end'` to put it after. A right-aligned column can now pass
+  `sortIconPosition="end"` to match the other columns in the table and stay
+  right-aligned. When the prop is not set, the icon side still follows `align`, so
+  existing tables do not change.
+- 000c03c: Badge: the filled looks (`standard` and `inverted`) now take their colours from
+  the semantic tokens of Design System 2026, so every label reaches at least 4.5:1
+  against its fill. Yellow and green had failed: a white label on yellow was 2.2:1
+  and on green 2.8:1. Yellow badges now carry a dark red label, and inverted
+  badges use the matching `text` token on a `backgroundSubtle` fill. Every filled
+  badge changes colour; the props do not change. The outlined look does not
+  change.
+- 000c03c: Badge: a new `ghost` look shows the label and its icon with no fill and no
+  border. The label is set in sentence case and secondary ink in every colour, and
+  `colour` tints the icon only, so a ghost badge needs an `icon`: the type
+  requires one, and Badge warns in development without it. A ghost badge is as
+  tall as the other looks, and it drops the inline padding so its label lines up
+  with the text around it. Badges in the other looks do not change.
+- 000c03c: Badge: a new opt-in `icon` prop shows an icon beside the label, and
+  `iconPosition` chooses its side: `'start'` (the default) puts it before the
+  label and `'end'` after it, in the reading direction. The icon is as tall as one
+  line of the label, takes the label's colour and is hidden from assistive
+  technology. A long label still ends in an ellipsis and the icon is never
+  clipped. Badges without an icon do not change.
+- 3674404: Heading: now accepts a `ref`, as Text does. The ref points to the rendered
+  `h1`–`h6` element, so an app can move focus to a heading without casting the
+  component. This works in React 18 and React 19.
+
+### Patch Changes
+
+- 94c646c: Anchor: the label now takes its colour from the element it renders, instead of
+  setting the link colour on itself. A plain Anchor looks the same. A Button
+  rendered as an Anchor (`<Button as={<Anchor />}>`), or an Anchor rendered as a
+  Button, now shows the button's own label colour rather than the link colour. In
+  a dark theme the link colour on a primary fill could fall well under 4.5:1.
+
 ## 8.0.0
 
 ### Major Changes

@@ -1,15 +1,23 @@
 import {
+	CalendarIcon,
+	CarIcon,
+	DotsThreeIcon,
 	DownloadIcon,
 	GearIcon,
 	NotePencilIcon,
 	TrashIcon,
 } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import React, { type ComponentProps, useState } from 'react';
+import React, { type ComponentProps, type ReactNode, useState } from 'react';
 import { action } from 'storybook/actions';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Box } from '../Box/Box';
 import { Button } from '../Button/Button';
+import { Menu } from '../Menu/Menu';
+import { MenuItem } from '../Menu/MenuItem';
+import { Stack } from '../Stack/Stack';
+import { Text } from '../Text/Text';
 
 import { DropDown } from './DropDown';
 import { DropDownOption } from './DropDownOption';
@@ -270,4 +278,147 @@ export const Controlled: Story = {
 		label: 'Controlled Menu',
 		variant: 'primary',
 	},
+};
+
+const KebabRow = ({ children }: { children: ReactNode }) => (
+	<Box paddingBottom="12" marginBottom="12">
+		<Box
+			display="flex"
+			alignItems="center"
+			justifyContent="space-between"
+			gap="4"
+			padding="3"
+			borderWidth="1"
+			borderColor="default"
+			borderRadius="1"
+		>
+			<Stack space="1">
+				<Text weight="bold">HYSTER Forklift</Text>
+				<Text size="2" colour="muted">
+					H2.5FT · 2019 · 4,210 hrs
+				</Text>
+			</Stack>
+			{children}
+		</Box>
+	</Box>
+);
+
+const kebabItems = (
+	<>
+		<MenuItem icon={CarIcon} label="View asset details" />
+		<MenuItem icon={CalendarIcon} label="New booking" />
+		<MenuItem icon={TrashIcon} label="Archive asset" disabled />
+	</>
+);
+
+const getMenu = (trigger: HTMLElement) =>
+	trigger.ownerDocument.querySelector<HTMLElement>(
+		`#${CSS.escape(trigger.getAttribute('aria-controls') ?? '')}`,
+	);
+
+/**
+ * For a kebab or overflow menu of actions, use `Menu` and `MenuItem` rather
+ * than `DropDown`. They bring menu semantics, full keyboard support and a
+ * focus ring on each item. The trigger is icon-only, so `label` names the
+ * actions for screen reader users.
+ */
+export const KebabMenu: Story = {
+	render: () => (
+		<KebabRow>
+			<Menu label="Actions for HYSTER Forklift">{kebabItems}</Menu>
+		</KebabRow>
+	),
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const trigger = canvas.getAllByRole('button', {
+			name: /actions for hyster forklift/i,
+		})[0];
+		const doc = canvasElement.ownerDocument;
+
+		await step('Trigger announces a menu', async () => {
+			await expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+			await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+		});
+
+		await step('Opening focuses the first item', async () => {
+			trigger.focus();
+			await userEvent.keyboard('{Enter}');
+			await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+			const menu = getMenu(trigger);
+			await expect(menu).toHaveAttribute('role', 'menu');
+			const view = within(menu as HTMLElement).getAllByRole('menuitem', {
+				name: /view asset details/i,
+			})[0];
+			await waitFor(() => expect(doc.activeElement).toBe(view));
+		});
+
+		await step('Focused items show the focus ring', async () => {
+			const focused = doc.activeElement as HTMLElement;
+			await expect(focused.matches(':focus-visible')).toBe(true);
+			await expect(getComputedStyle(focused).outlineStyle).toBe('solid');
+		});
+
+		await step('Arrows wrap in both directions', async () => {
+			await userEvent.keyboard('{ArrowDown}');
+			await expect(doc.activeElement).toHaveTextContent('New booking');
+			await userEvent.keyboard('{ArrowDown}');
+			await expect(doc.activeElement).toHaveTextContent('Archive asset');
+			await userEvent.keyboard('{ArrowDown}');
+			await expect(doc.activeElement).toHaveTextContent(
+				'View asset details',
+			);
+			await userEvent.keyboard('{ArrowUp}');
+			await expect(doc.activeElement).toHaveTextContent('Archive asset');
+		});
+
+		await step('A disabled item is reachable but inert', async () => {
+			await expect(doc.activeElement).toHaveAttribute(
+				'aria-disabled',
+				'true',
+			);
+			await userEvent.keyboard('{Enter}');
+			await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+		});
+
+		await step('Home and End jump to the ends', async () => {
+			await userEvent.keyboard('{Home}');
+			await expect(doc.activeElement).toHaveTextContent(
+				'View asset details',
+			);
+			await userEvent.keyboard('{End}');
+			await expect(doc.activeElement).toHaveTextContent('Archive asset');
+		});
+
+		await step(
+			'Typing a character moves to the matching item',
+			async () => {
+				await userEvent.keyboard('n');
+				await expect(doc.activeElement).toHaveTextContent(
+					'New booking',
+				);
+			},
+		);
+
+		await step(
+			'Escape closes and returns focus to the trigger',
+			async () => {
+				await userEvent.keyboard('{Escape}');
+				await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+				await expect(doc.activeElement).toBe(trigger);
+			},
+		);
+	},
+};
+
+/**
+ * The same `Menu` with a horizontal kebab: pass `icon={DotsThreeIcon}`.
+ */
+export const KebabMenuHorizontal: Story = {
+	render: () => (
+		<KebabRow>
+			<Menu label="Actions for HYSTER Forklift" icon={DotsThreeIcon}>
+				{kebabItems}
+			</Menu>
+		</KebabRow>
+	),
 };
