@@ -68,7 +68,6 @@ export const MinimalModal: FunctionComponent<MinimalModalProps> = ({
 				onClick={backdropHandler}
 			>
 				<Box
-					as="article"
 					role="dialog"
 					aria-modal="true"
 					aria-labelledby={titleId!}
@@ -76,7 +75,6 @@ export const MinimalModal: FunctionComponent<MinimalModalProps> = ({
 					flexDirection="column"
 				>
 					<Box
-						as="main"
 						display="flex"
 						flexDirection="column"
 						flexGrow={0}

@@ -26,6 +26,26 @@ describe('<StandardModal />', () => {
 		).toMatchSnapshot();
 	});
 
+	// A dialog is not a page: a header, main or footer inside it adds a second
+	// banner, main or contentinfo landmark to the page behind, and an article
+	// may not take the dialog role.
+	it('should render the dialog as a div with no page landmarks inside', () => {
+		const { getByRole } = render(
+			<StandardModal
+				isOpen
+				title={testTitle}
+				footer={<button>Save</button>}
+			>
+				<p>{testBodyText}</p>
+			</StandardModal>,
+		);
+		const dialog = getByRole('dialog', { name: testTitle });
+
+		expect(dialog.tagName).toBe('DIV');
+		expect(dialog).toHaveAttribute('aria-modal', 'true');
+		expect(dialog.querySelector('header, main, footer, [role]')).toBeNull();
+	});
+
 	it('should call the onRequestClose callback when modals close button is clicked', () => {
 		const mockCloseReq = vi.fn();
 
@@ -86,17 +106,19 @@ describe('<StandardModal />', () => {
 
 	describe('footer slot', () => {
 		it('does not render a footer when the prop is omitted', () => {
-			const { queryByRole } = render(
+			const { getByText } = render(
 				<StandardModal isOpen title={testTitle}>
 					<p>body</p>
 				</StandardModal>,
 			);
 
-			expect(queryByRole('contentinfo')).not.toBeInTheDocument();
+			expect(
+				getByText('body').parentElement.nextElementSibling,
+			).toBeNull();
 		});
 
-		it('renders the footer node in a <footer role="contentinfo"> element when provided', () => {
-			const { getByRole, getByText } = render(
+		it('renders the footer node below the body when provided', () => {
+			const { getByText } = render(
 				<StandardModal
 					isOpen
 					title={testTitle}
@@ -106,12 +128,9 @@ describe('<StandardModal />', () => {
 				</StandardModal>,
 			);
 
-			// role="contentinfo" is set explicitly — a <footer> inside <article>
-			// does NOT have an implicit contentinfo role per the HTML AAM.
-			const footer = getByRole('contentinfo');
-			expect(footer).toBeInTheDocument();
-			expect(footer.tagName).toBe('FOOTER');
-			expect(getByText('Save')).toBeInTheDocument();
+			expect(
+				getByText('body').parentElement.nextElementSibling,
+			).toContainElement(getByText('Save'));
 		});
 
 		it('does not fire onRequestClose("backdrop") when a footer button is clicked, even after the backdrop has been unlocked', () => {
@@ -135,7 +154,7 @@ describe('<StandardModal />', () => {
 			// guard rather than passing for the wrong reason.
 			//
 			// Modal renders via a Portal, so we query from `baseElement` (document
-			// body) rather than the render `container`. The dialog article's
+			// body) rather than the render `container`. The dialog's
 			// parent is the backdrop container with the mousedown handler.
 			const dialog = baseElement.querySelector('[role="dialog"]');
 			expect(dialog).not.toBeNull();

@@ -24,6 +24,18 @@ describe('<MinimalModal />', () => {
 			).baseElement,
 		).toMatchSnapshot();
 	});
+	it('should render the dialog as a div with no page landmarks inside', () => {
+		const { getByRole } = render(
+			<MinimalModal isOpen>
+				<p>{testBodyText}</p>
+			</MinimalModal>,
+		);
+		const dialog = getByRole('dialog');
+
+		expect(dialog.tagName).toBe('DIV');
+		expect(dialog).toHaveAttribute('aria-modal', 'true');
+		expect(dialog.querySelector('header, main, footer, [role]')).toBeNull();
+	});
 	// Guards the `...modalProps` spread: the base Modal suite stays green even
 	// if this wrapper stops forwarding the prop.
 	describe('closeOnEscapeKeyDown', () => {
