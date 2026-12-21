@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import React, { forwardRef, useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { sprinkles } from '../../styles/sprinkles.css';
 import { isBrowser, isHtmlElement, setRef } from '../../utils';
 import { useTheme } from '../OverdriveProvider/OverdriveContext';
 
@@ -23,8 +24,13 @@ function Portal(
 	{ children, container, noThemedWrapper }: PortalProps,
 	ref: React.Ref<typeof container>,
 ) {
-	const { focusRingClass, themeClass, overrideStyles, portalMountPoint } =
-		useTheme();
+	const {
+		accessibleFocusRing,
+		focusRingClass,
+		themeClass,
+		overrideStyles,
+		portalMountPoint,
+	} = useTheme();
 	const [mountPoint, setMountPoint] = useState<HTMLElement | null>(null);
 	const [mountNode, setMountNode] = useState<RefValue<typeof ref> | null>(
 		null,
@@ -63,21 +69,36 @@ function Portal(
 
 	if (!mountNode) return null;
 
+	if (noThemedWrapper)
+		return createPortal(
+			accessibleFocusRing ? (
+				<div
+					className={clsx(
+						sprinkles({ display: 'contents' }),
+						focusRingClass,
+					)}
+				>
+					{children}
+				</div>
+			) : (
+				children
+			),
+			mountNode,
+		);
+
 	// The wrapper carries the provider's colour overrides as well as its theme
 	// class: custom properties inherit down the DOM, and the portal mounts
 	// outside the provider div, so without them a branded tenant's drawers,
 	// modals, toasts and popovers fall back to base-theme tokens.
-	return noThemedWrapper
-		? createPortal(children, mountNode)
-		: createPortal(
-				<div
-					className={clsx(themeClass, focusRingClass)}
-					style={overrideStyles}
-				>
-					{children}
-				</div>,
-				mountNode,
-			);
+	return createPortal(
+		<div
+			className={clsx(themeClass, focusRingClass)}
+			style={overrideStyles}
+		>
+			{children}
+		</div>,
+		mountNode,
+	);
 }
 
 const _Portal = forwardRef(Portal);

@@ -1,6 +1,6 @@
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 
-import { focusRingColourOr } from '../../styles/focusRing';
+import { focusRingColourOr } from '../../styles/focusRingColourOr';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 
 export const scrollContainer = style({

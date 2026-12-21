@@ -1,10 +1,4 @@
-import { fallbackVar } from '@vanilla-extract/css';
-
-import {
-	accessibleFocusRing,
-	focusRingVar,
-	legacyFocusRing,
-} from './focusRing.css';
+import { accessibleFocusRing, legacyFocusRing } from './focusRing.css';
 
 export const resolveFocusRingClass = (
 	accessible: boolean | undefined,
@@ -13,6 +7,3 @@ export const resolveFocusRingClass = (
 	if (accessible) return accessibleFocusRing;
 	return inheritedClass ? legacyFocusRing : undefined;
 };
-
-export const focusRingColourOr = (legacyColour: string) =>
-	fallbackVar(focusRingVar, legacyColour);

@@ -50,9 +50,8 @@ export interface ProviderProps {
 	 * ring of the nearest classified ancestor. It reads
 	 * `color.focus.ringOnLight` and `color.focus.ringOnDark`, and a `linkColor`
 	 * brand override still colours it. Applies to the provider's children, its
-	 * portals and popovers, and `document.body` unless `noBodyLevelTheming` is
-	 * set. A nested provider sets its own ring, so leaving the prop off there
-	 * keeps the legacy ring inside it.
+	 * portals and popovers. A nested provider sets its own ring, so leaving the
+	 * prop off there keeps the legacy ring inside it.
 	 *
 	 * @default false
 	 */
@@ -117,7 +116,7 @@ export const Provider = ({
 		],
 	);
 
-	useBodyLevelTheming(theme, noBodyLevelTheming, accessibleFocusRing);
+	useBodyLevelTheming(theme, noBodyLevelTheming);
 	usePortalMountPointCheck(portalMountPoint);
 
 	const resolvedLocale = resolveLocale(locale);

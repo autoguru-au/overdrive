@@ -258,44 +258,48 @@ describe('<OverdriveProvider />', () => {
 			);
 		});
 
-		it('puts the accessible ring on the body for unwrapped portals', () => {
-			const { unmount } = render(
-				<OverdriveProvider accessibleFocusRing>
-					<button type="button">Body</button>
-				</OverdriveProvider>,
-			);
-
-			expect(document.body).toHaveClass(accessibleFocusRing);
-			unmount();
-			expect(document.body).not.toHaveClass(accessibleFocusRing);
-		});
-
-		it('keeps the body ring while any opted-in provider is mounted', () => {
-			const { rerender } = render(
-				<OverdriveProvider accessibleFocusRing>
-					<OverdriveProvider accessibleFocusRing>
-						<button type="button">Inner</button>
-					</OverdriveProvider>
-				</OverdriveProvider>,
-			);
-
-			rerender(
-				<OverdriveProvider accessibleFocusRing>
-					<button type="button">Outer only</button>
-				</OverdriveProvider>,
-			);
-
-			expect(document.body).toHaveClass(accessibleFocusRing);
-		});
-
-		it('leaves the body alone with noBodyLevelTheming', () => {
+		it('leaves the body alone so another app on the page keeps its ring', () => {
 			render(
-				<OverdriveProvider accessibleFocusRing noBodyLevelTheming>
-					<button type="button">No body</button>
-				</OverdriveProvider>,
+				<>
+					<OverdriveProvider accessibleFocusRing>
+						<button type="button">Opted in</button>
+					</OverdriveProvider>
+					<OverdriveProvider>
+						<button type="button">Sibling</button>
+					</OverdriveProvider>
+				</>,
 			);
 
 			expect(document.body).not.toHaveClass(accessibleFocusRing);
+			expect(providerOf('Sibling')).not.toHaveClass(accessibleFocusRing);
+		});
+
+		it('scopes a portal without a themed wrapper to the accessible ring', () => {
+			render(
+				<OverdriveProvider accessibleFocusRing>
+					<Portal noThemedWrapper>
+						<button type="button">Unwrapped</button>
+					</Portal>
+				</OverdriveProvider>,
+			);
+
+			expect(
+				screen.getByRole('button', { name: 'Unwrapped' }).parentElement,
+			).toHaveClass(accessibleFocusRing);
+		});
+
+		it('adds nothing around a portal without a themed wrapper by default', () => {
+			render(
+				<OverdriveProvider>
+					<Portal noThemedWrapper>
+						<button type="button">Bare</button>
+					</Portal>
+				</OverdriveProvider>,
+			);
+
+			expect(
+				screen.getByRole('button', { name: 'Bare' }).parentElement,
+			).toBe(document.body);
 		});
 	});
 });

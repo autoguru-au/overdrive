@@ -1,7 +1,7 @@
 import { createVar, globalLayer, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
-import { focusRingColourOr } from '../../styles/focusRing';
+import { focusRingColourOr } from '../../styles/focusRingColourOr';
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 import {

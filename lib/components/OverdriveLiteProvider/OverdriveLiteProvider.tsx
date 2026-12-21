@@ -104,7 +104,7 @@ const LiteProvider = ({
 		],
 	);
 
-	useBodyLevelTheming(theme, noBodyLevelTheming, accessibleFocusRing);
+	useBodyLevelTheming(theme, noBodyLevelTheming);
 	usePortalMountPointCheck(portalMountPoint);
 
 	const resolvedLocale = resolveLocale(locale);
