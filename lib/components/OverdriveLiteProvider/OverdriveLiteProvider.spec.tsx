@@ -232,6 +232,22 @@ describe('<OverdriveLiteProvider />', () => {
 				),
 			);
 		});
+
+		it('with the accessible focus ring', () => {
+			expect(
+				markup(
+					<OverdriveLiteProvider accessibleFocusRing>
+						<Fixture />
+					</OverdriveLiteProvider>,
+				),
+			).toBe(
+				markup(
+					<OverdriveProvider accessibleFocusRing>
+						<Fixture />
+					</OverdriveProvider>,
+				),
+			);
+		});
 	});
 
 	it('supplies the same theme context', () => {

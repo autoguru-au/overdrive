@@ -1,6 +1,8 @@
+import clsx from 'clsx';
 import React, { forwardRef, useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { accessibleFocusRing as accessibleFocusRingClass } from '../../styles/focusRing.css';
 import { isBrowser, isHtmlElement, setRef } from '../../utils';
 import { useTheme } from '../OverdriveProvider/OverdriveContext';
 
@@ -22,7 +24,12 @@ function Portal(
 	{ children, container, noThemedWrapper }: PortalProps,
 	ref: React.Ref<typeof container>,
 ) {
-	const { themeClass, overrideStyles, portalMountPoint } = useTheme();
+	const {
+		accessibleFocusRing,
+		themeClass,
+		overrideStyles,
+		portalMountPoint,
+	} = useTheme();
 	const [mountPoint, setMountPoint] = useState<HTMLElement | null>(null);
 	const [mountNode, setMountNode] = useState<RefValue<typeof ref> | null>(
 		null,
@@ -68,7 +75,13 @@ function Portal(
 	return noThemedWrapper
 		? createPortal(children, mountNode)
 		: createPortal(
-				<div className={themeClass} style={overrideStyles}>
+				<div
+					className={clsx(
+						themeClass,
+						accessibleFocusRing && accessibleFocusRingClass,
+					)}
+					style={overrideStyles}
+				>
 					{children}
 				</div>,
 				mountNode,

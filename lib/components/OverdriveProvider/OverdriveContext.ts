@@ -27,6 +27,8 @@ export interface ProviderContext {
 	portalMountPoint?: PortalMountPoint;
 	/** The theme's class name, applied to the provider and portal wrappers */
 	themeClass: string;
+	/** Whether the provider opted into the accessible focus ring */
+	accessibleFocusRing?: boolean;
 	/** The theme's name */
 	themeName: string;
 	/** Inline custom properties that carry the colour overrides */

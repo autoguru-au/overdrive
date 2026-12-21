@@ -177,6 +177,8 @@ export const tokens = {
 		},
 		focus: {
 			ring: colourMap.green['600'], // #01c68c
+			ringOnLight: colourMap.green['800'], // #18856f — 3.19:1 on gray300, 4.54:1 on white
+			ringOnDark: colourMap.green['600'], // #01c68c — 3.82:1 on gray700, 6.94:1 on gray900
 		},
 		info: {
 			text: colourMap.blue['900'], // #0d47a1

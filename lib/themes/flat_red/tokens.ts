@@ -77,6 +77,8 @@ export const tokens = deepmerge(baseTokens, {
 	color: {
 		focus: {
 			ring: colours.green['600'],
+			ringOnLight: colours.gray['900'], // #263238 — 6.90:1 on gray300
+			ringOnDark: colours.green['600'], // #00c400 — 3.07:1 on gray700, 5.57:1 on gray900
 		},
 		interactive: {
 			linkOnLight: colours.green['600'],

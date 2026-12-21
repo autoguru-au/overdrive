@@ -180,6 +180,8 @@ const THEME_CONTRACT = {
 		},
 		focus: {
 			ring: 'color-focus-ring',
+			ringOnLight: 'color-focus-ring-on-light',
+			ringOnDark: 'color-focus-ring-on-dark',
 		},
 		info: {
 			text: 'color-info-text',

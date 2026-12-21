@@ -661,6 +661,12 @@ const resolveColorOverrideStyles = (
 				//@ts-expect-error no undefined
 				link: linkOnLight ?? undefined,
 			},
+			focus: {
+				//@ts-expect-error no undefined
+				ringOnLight: linkOnLight ?? undefined,
+				//@ts-expect-error no undefined
+				ringOnDark: linkOnDark ?? undefined,
+			},
 			// The linked-text ramp. Only the three brand-derived
 			// leaves are branded: `secondary` is neutral ink and
 			// `critical`/`criticalHover`/`criticalPressed` are the semantic

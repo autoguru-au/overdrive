@@ -3,6 +3,9 @@ import React from 'react';
 import { useLocale } from 'react-aria';
 import { describe, expect, it } from 'vitest';
 
+import { accessibleFocusRing } from '../../styles/focusRing.css';
+import { Portal } from '../Portal/Portal';
+
 import { OverdriveProvider, useTheme } from './OverdriveProvider';
 
 // Test component to verify provider context
@@ -10,6 +13,11 @@ const TestComponent = () => {
 	const theme = useTheme();
 	return <div data-testid="themed-component">Theme: {theme.themeName}</div>;
 };
+
+const providerOf = (name: string) =>
+	screen
+		.getByRole('button', { name })
+		.closest('[data-od-component="provider"]');
 
 describe('<OverdriveProvider />', () => {
 	it('should provide theme context to children', () => {
@@ -161,6 +169,43 @@ describe('<OverdriveProvider />', () => {
 			expect(providerStyle({ linkColor: '#6d39a8' })).toContain(
 				'--od-colours-foreground-link: #6d39a8',
 			);
+		});
+	});
+
+	describe('accessibleFocusRing', () => {
+		it('leaves the legacy ring in place unless opted in', () => {
+			render(
+				<OverdriveProvider>
+					<button type="button">Default</button>
+				</OverdriveProvider>,
+			);
+
+			expect(providerOf('Default')).not.toHaveClass(accessibleFocusRing);
+		});
+
+		it('applies the accessible ring to the provider when opted in', () => {
+			render(
+				<OverdriveProvider accessibleFocusRing>
+					<button type="button">Opted in</button>
+				</OverdriveProvider>,
+			);
+
+			expect(providerOf('Opted in')).toHaveClass(accessibleFocusRing);
+		});
+
+		it('carries the accessible ring into portals', () => {
+			render(
+				<OverdriveProvider accessibleFocusRing>
+					<Portal>
+						<button type="button">In a portal</button>
+					</Portal>
+				</OverdriveProvider>,
+			);
+
+			expect(
+				screen.getByRole('button', { name: 'In a portal' })
+					.parentElement,
+			).toHaveClass(accessibleFocusRing);
 		});
 	});
 });

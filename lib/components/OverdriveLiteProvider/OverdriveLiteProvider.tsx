@@ -1,7 +1,9 @@
+import clsx from 'clsx';
 import { isEqual } from 'es-toolkit';
 import React, { useMemo } from 'react';
 import { I18nProvider as ReactAriaI18nProvider } from 'react-aria';
 
+import { accessibleFocusRing as accessibleFocusRingClass } from '../../styles/focusRing.css';
 import type baseTheme from '../../themes/base';
 import { baseThemeClassName } from '../../themes/base/theme.css';
 import { makeRuntimeTokens } from '../../themes/makeTheme';
@@ -34,6 +36,7 @@ const noOverrideStyles: ProviderContext['overrideStyles'] = {};
 export interface OverdriveLiteProviderProps
 	extends Pick<
 		ProviderProps,
+		| 'accessibleFocusRing'
 		| 'breakpoints'
 		| 'children'
 		| 'locale'
@@ -62,6 +65,7 @@ export interface OverdriveLiteProviderProps
 }
 
 const LiteProvider = ({
+	accessibleFocusRing = false,
 	breakpoints,
 	children,
 	colorOverrideStyles = noOverrideStyles,
@@ -78,13 +82,14 @@ const LiteProvider = ({
 		() => ({
 			themeClass: theme.themeRef,
 			themeName: theme.name,
+			accessibleFocusRing,
 			// Only resolved styles reach this provider, never the raw overrides.
 			colorOverrides: undefined,
 			overrideStyles: colorOverrideStyles,
 			portalMountPoint,
 			vars: theme.vars,
 		}),
-		[colorOverrideStyles, portalMountPoint, theme],
+		[accessibleFocusRing, colorOverrideStyles, portalMountPoint, theme],
 	);
 
 	useBodyLevelTheming(theme, noBodyLevelTheming);
@@ -97,7 +102,10 @@ const LiteProvider = ({
 			<RuntimeTokensContext.Provider value={runtimeTokens}>
 				<ReactAriaI18nProvider locale={resolvedLocale}>
 					<div
-						className={theme.themeRef}
+						className={clsx(
+							theme.themeRef,
+							accessibleFocusRing && accessibleFocusRingClass,
+						)}
 						style={colorOverrideStyles}
 						data-od-component="provider"
 					>

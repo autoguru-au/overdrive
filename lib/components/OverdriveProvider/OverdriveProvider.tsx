@@ -1,7 +1,9 @@
+import clsx from 'clsx';
 import { isEqual } from 'es-toolkit';
 import React, { useMemo } from 'react';
 import { I18nProvider as ReactAriaI18nProvider } from 'react-aria';
 
+import { accessibleFocusRing as accessibleFocusRingClass } from '../../styles/focusRing.css';
 import type { BreakPoints } from '../../themes';
 import baseTheme from '../../themes/base';
 import { makeRuntimeTokens } from '../../themes/makeTheme';
@@ -40,6 +42,15 @@ export interface ProviderProps {
 	 * on the page background. Pass it explicitly to brand links.
 	 */
 	colorOverrides?: Partial<ColorOverrides>;
+	/**
+	 * Opts into a focus ring that reaches 3:1 (WCAG 1.4.11) on every light and
+	 * dark surface. It reads `color.focus.ringOnLight` and
+	 * `color.focus.ringOnDark`, and a `linkColor` brand override still colours
+	 * it. Applies to the provider's children and its portals.
+	 *
+	 * @default false
+	 */
+	accessibleFocusRing?: boolean;
 	/** Reference to an HTML element where portals should be mounted */
 	portalMountPoint?: PortalMountPoint;
 	/**
@@ -55,6 +66,7 @@ export interface ProviderProps {
 }
 
 export const Provider = ({
+	accessibleFocusRing = false,
 	breakpoints,
 	children,
 	colorOverrides,
@@ -77,12 +89,13 @@ export const Provider = ({
 		() => ({
 			themeClass: theme.themeRef,
 			themeName: theme.name,
+			accessibleFocusRing,
 			colorOverrides,
 			overrideStyles: styles,
 			portalMountPoint,
 			vars: theme.vars,
 		}),
-		[colorOverrides, portalMountPoint, styles, theme],
+		[accessibleFocusRing, colorOverrides, portalMountPoint, styles, theme],
 	);
 
 	useBodyLevelTheming(theme, noBodyLevelTheming);
@@ -95,7 +108,10 @@ export const Provider = ({
 			<RuntimeTokensContext.Provider value={runtimeTokens}>
 				<ReactAriaI18nProvider locale={resolvedLocale}>
 					<div
-						className={theme.themeRef}
+						className={clsx(
+							theme.themeRef,
+							accessibleFocusRing && accessibleFocusRingClass,
+						)}
 						style={styles}
 						data-od-component="provider"
 					>

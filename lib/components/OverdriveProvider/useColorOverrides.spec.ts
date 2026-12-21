@@ -557,6 +557,39 @@ describe('useColorOverrides', () => {
 				);
 			});
 		});
+
+		describe('the accessible focus ring', () => {
+			const RING_ON_LIGHT = '--od-color-focus-ring-on-light';
+			const RING_ON_DARK = '--od-color-focus-ring-on-dark';
+
+			it('leaves the ring pair to the theme when linkColor is not passed', () => {
+				const result = vars({ primaryBackground: BRAND });
+
+				expect(result[RING_ON_LIGHT]).toBeUndefined();
+				expect(result[RING_ON_DARK]).toBeUndefined();
+			});
+
+			it('brands the ring pair with the derived link pair', () => {
+				const result = vars({ linkColor: LIGHT_BRAND });
+
+				expect(result[RING_ON_LIGHT]).toBe(
+					result['--od-color-interactive-link-on-light'],
+				);
+				expect(result[RING_ON_DARK]).toBe(
+					result['--od-color-interactive-link-on-dark'],
+				);
+			});
+
+			it('keeps the theme ring on the side a brand cannot reach', () => {
+				vi.spyOn(console, 'warn').mockImplementation(() => {});
+				const PASTEL = '#affff5';
+
+				const result = vars({ linkColor: PASTEL });
+
+				expect(result[RING_ON_LIGHT]).toBeUndefined();
+				expect(result[RING_ON_DARK]).toBe(PASTEL);
+			});
+		});
 	});
 
 	describe('invalid values', () => {
