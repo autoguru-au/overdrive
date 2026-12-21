@@ -2,6 +2,11 @@ import { mapValues } from 'es-toolkit';
 
 import { overdriveTokens as tokens } from '../themes/theme.css';
 
+import {
+	darkSurfaceFocusRingVars,
+	lightSurfaceFocusRingVars,
+} from './focusRing.css';
+
 /**
  * A tenant brand reaches the app as one inline CSS var on the provider, so a
  * single link colour has to serve both a white page and a gray-900 header —
@@ -49,23 +54,29 @@ const linkVarsPointingAt = (
 	[tokens.color.link.pressed]: linkedTextPressed,
 });
 
-export const darkSurfaceLinkVars = linkVarsPointingAt(
-	tokens.color.interactive.linkOnDark,
-	tokens.color.foreground.primary,
-	tokens.color.link.primaryOnDark,
-	tokens.color.link.secondaryOnDark,
-	tokens.color.link.hoverOnDark,
-	tokens.color.link.pressedOnDark,
-);
+export const darkSurfaceLinkVars = {
+	...linkVarsPointingAt(
+		tokens.color.interactive.linkOnDark,
+		tokens.color.foreground.primary,
+		tokens.color.link.primaryOnDark,
+		tokens.color.link.secondaryOnDark,
+		tokens.color.link.hoverOnDark,
+		tokens.color.link.pressedOnDark,
+	),
+	...darkSurfaceFocusRingVars,
+};
 
-export const lightSurfaceLinkVars = linkVarsPointingAt(
-	tokens.color.interactive.linkOnLight,
-	tokens.color.foreground.reverse,
-	tokens.color.link.primaryOnLight,
-	tokens.color.link.secondaryOnLight,
-	tokens.color.link.hoverOnLight,
-	tokens.color.link.pressedOnLight,
-);
+export const lightSurfaceLinkVars = {
+	...linkVarsPointingAt(
+		tokens.color.interactive.linkOnLight,
+		tokens.color.foreground.reverse,
+		tokens.color.link.primaryOnLight,
+		tokens.color.link.secondaryOnLight,
+		tokens.color.link.hoverOnLight,
+		tokens.color.link.pressedOnLight,
+	),
+	...lightSurfaceFocusRingVars,
+};
 
 /**
  * The surfaces each derived link colour is guaranteed on.

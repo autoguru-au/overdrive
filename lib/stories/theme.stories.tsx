@@ -259,6 +259,22 @@ const themeColours: TokenGroup[] = [
 							'Focus ring / outline for focused interactive elements.',
 						),
 					),
+					named(
+						'ringOnLight',
+						tok(
+							color.focus.ringOnLight,
+							vars.focus.ringOnLight,
+							'Focus ring on white and the pale grays, under `accessibleFocusRing`. Reaches 3:1.',
+						),
+					),
+					named(
+						'ringOnDark',
+						tok(
+							color.focus.ringOnDark,
+							vars.focus.ringOnDark,
+							'Focus ring on gray700 and darker, under `accessibleFocusRing`. Reaches 3:1.',
+						),
+					),
 				],
 			},
 		],

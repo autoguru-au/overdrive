@@ -12,6 +12,10 @@ import { tokens as neutralTokens } from '../themes/neutral/tokens';
 import { overdriveTokens } from '../themes/theme.css';
 
 import {
+	darkSurfaceFocusRingVars,
+	lightSurfaceFocusRingVars,
+} from './focusRing.css';
+import {
 	darkSurfaceLinkVars,
 	darkSurfaceValues,
 	lightSurfaceLinkVars,
@@ -76,7 +80,8 @@ const linkVarsOf = (map: Record<string, string>) =>
 				name !== overdriveTokens.color.link.primary &&
 				name !== overdriveTokens.color.link.secondary &&
 				name !== overdriveTokens.color.link.hover &&
-				name !== overdriveTokens.color.link.pressed,
+				name !== overdriveTokens.color.link.pressed &&
+				!(name in lightSurfaceFocusRingVars),
 		)
 		.map(([, value]) => value);
 
@@ -109,6 +114,7 @@ describe('surface-aware link vars', () => {
 			overdriveTokens.color.link.secondary,
 			overdriveTokens.color.link.hover,
 			overdriveTokens.color.link.pressed,
+			...Object.keys(darkSurfaceFocusRingVars),
 		]);
 	});
 
