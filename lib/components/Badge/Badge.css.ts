@@ -198,24 +198,52 @@ export const styledOutlinedBadge = recipe({
 });
 
 /**
+ * The height of a filled badge at a size. A ghost badge is held to it, so the
+ * looks line up in a row although the ghost label is set in a larger style.
+ */
+const filledHeightOf = (fontSize: string, padding: string) =>
+	`calc(${fontSize} + 2 * ${padding})`;
+
+/**
  * The ghost look: no fill and no border, only the label and its icon. The
- * label stays in secondary ink in every colour, and `colour` tints the icon
- * alone. It keeps the block padding of the other looks, so it is as tall as
- * they are, and drops the inline padding, so its label lines up with the text
- * around it.
+ * label is set in sentence case and secondary ink in every colour, and
+ * `colour` tints the icon alone. It is as tall as a filled badge, and drops the
+ * inline padding, so its label lines up with the text around it.
  */
 export const styledGhostBadge = recipe({
 	base: layered({
 		...base,
+		alignItems: 'center',
 		backgroundColor: 'transparent',
 		color: tokens.color.foreground.secondary,
+		display: 'inline-flex',
+		fontWeight: tokens.typography.fontWeight.semiBold,
+		letterSpacing: 'normal',
+		paddingBlock: base.padding,
 		paddingInline: 0,
+		textTransform: 'none',
 	}),
 	variants: {
 		size: {
-			small: layered(sizes.small),
-			standard: layered(sizes.standard),
-			large: layered({ ...sizes.large, paddingInline: 0 }),
+			small: layered({
+				blockSize: filledHeightOf(sizes.small.fontSize, base.padding),
+				fontSize: tokens.typography.size.p3.fontSize,
+			}),
+			standard: layered({
+				blockSize: filledHeightOf(
+					sizes.standard.fontSize,
+					base.padding,
+				),
+				fontSize: sizes.standard.fontSize,
+			}),
+			large: layered({
+				blockSize: filledHeightOf(
+					sizes.large.fontSize,
+					sizes.large.padding,
+				),
+				fontSize: tokens.typography.size.p1.fontSize,
+				paddingBlock: sizes.large.padding,
+			}),
 		},
 	},
 });

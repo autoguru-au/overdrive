@@ -1,8 +1,17 @@
-import { WarningCircleIcon } from '@autoguru/icons';
+import { type IconType, WarningCircleIcon } from '@autoguru/icons';
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 
 import { Badge } from './Badge';
+
+/** The badge's children, an icon by name and the label by its text. */
+const parts = (container: HTMLElement) =>
+	Array.from(
+		container.querySelector('[data-od-component="badge"]')!.children,
+	).map(
+		(child) =>
+			(child as HTMLElement).dataset.odComponent ?? child.textContent,
+	);
 
 describe('<Badge />', () => {
 	it('should not throw', () =>
@@ -25,16 +34,10 @@ describe('<Badge />', () => {
 		const { container } = render(
 			<Badge className="badge-class" label="Hello World!" />,
 		);
-		expect(container.firstChild.firstChild).toHaveClass('badge-class');
+		expect(container.firstChild!.firstChild).toHaveClass('badge-class');
 	});
 
 	describe('with an icon', () => {
-		const parts = (container) =>
-			[
-				...container.querySelector('[data-od-component="badge"]')
-					.children,
-			].map((child) => child.dataset.odComponent ?? child.textContent);
-
 		it('should put the icon before the label by default', () => {
 			const { container } = render(
 				<Badge label="Overdue" icon={WarningCircleIcon} />,
@@ -67,9 +70,11 @@ describe('<Badge />', () => {
 			const { container } = render(
 				<Badge
 					label="Overdue"
-					icon={React.cloneElement(WarningCircleIcon, {
-						'aria-label': 'Warning',
-					})}
+					icon={
+						React.cloneElement(WarningCircleIcon, {
+							'aria-label': 'Warning',
+						}) as IconType
+					}
 				/>,
 			);
 			const svg = container.querySelector('svg');
@@ -96,7 +101,7 @@ describe('<Badge />', () => {
 					icon={WarningCircleIcon}
 				/>,
 			);
-			expect(container.firstChild.firstChild).toHaveClass('badge-class');
+			expect(container.firstChild!.firstChild).toHaveClass('badge-class');
 		});
 	});
 
@@ -123,7 +128,7 @@ describe('<Badge />', () => {
 					icon={WarningCircleIcon}
 				/>,
 			);
-			const icon = container.querySelector('[data-od-component="icon"]');
+			const icon = container.querySelector('[data-od-component="icon"]')!;
 			expect(icon.className).toMatch(/ghostIcon_colour_yellow/);
 		});
 
@@ -135,8 +140,36 @@ describe('<Badge />', () => {
 					icon={WarningCircleIcon}
 				/>,
 			);
-			const icon = container.querySelector('[data-od-component="icon"]');
+			const icon = container.querySelector('[data-od-component="icon"]')!;
 			expect(icon.className).not.toMatch(/ghostIcon/);
+		});
+
+		it('should not warn when it has an icon', () => {
+			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+			render(
+				<Badge
+					label="Overdue"
+					look="ghost"
+					colour="yellow"
+					icon={WarningCircleIcon}
+				/>,
+			);
+
+			expect(warn).not.toHaveBeenCalled();
+			warn.mockRestore();
+		});
+
+		it('should warn when it has no icon', () => {
+			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+			// @ts-expect-error - the union requires `icon` on a `ghost` badge.
+			render(<Badge label="Overdue" look="ghost" />);
+
+			expect(warn).toHaveBeenCalledWith(
+				expect.stringContaining('`look="ghost"` needs an `icon`'),
+			);
+			warn.mockRestore();
 		});
 	});
 });
