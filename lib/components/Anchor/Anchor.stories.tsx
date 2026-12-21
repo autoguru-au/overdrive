@@ -63,6 +63,7 @@ const DARK = {
 	link: '#f6f5f1',
 	primaryFill: '#ffc001',
 	primaryInk: '#1a1a1a',
+	page: '#121212',
 } as const;
 const DARK_LINK_RGB = 'rgb(246, 245, 241)';
 const DARK_INK_RGB = 'rgb(26, 26, 26)';
@@ -89,7 +90,15 @@ const AnchorRow = ({ mode }: { mode: string }) => (
 );
 
 const DarkScope = ({ children }: { children: ReactNode }) => (
-	<div style={darkThemeVars}>{children}</div>
+	<div
+		style={{
+			...darkThemeVars,
+			backgroundColor: DARK.page,
+			padding: overdriveTokens.space['4'],
+		}}
+	>
+		{children}
+	</div>
 );
 
 /**
