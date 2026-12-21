@@ -147,12 +147,14 @@ const sizes = ['small', 'standard', 'large'] as const satisfies ReadonlyArray<
 	BadgeProps['size']
 >;
 
-const looks = [
+/** The looks with a surface: every look but ghost, which needs an icon. */
+const surfaceLooks = [
 	'standard',
 	'inverted',
 	'outlined',
-	'ghost',
 ] as const satisfies ReadonlyArray<BadgeProps['look']>;
+
+const looks = [...surfaceLooks, 'ghost'] as const;
 
 /**
  * The outlined look: a bordered badge on the default surface, with its label
@@ -258,7 +260,7 @@ export const OutlinedBesideTheOtherLooks: Story = {
 					flexWrap="wrap"
 					gap="2"
 				>
-					{looks.map((look) => (
+					{surfaceLooks.map((look) => (
 						<Badge key={look} {...args} look={look} size={size} />
 					))}
 				</Box>
@@ -455,23 +457,23 @@ export const OutlinedRightToLeft: Story = {
 	],
 };
 
-interface LookSwitcherProps extends BadgeProps {
+type LookSwitcherProps = BadgeProps & {
 	/** Names the control that moves the badge to its next look */
 	nextLookLabel: string;
-}
+};
 
-/** One badge that a button walks through every look. */
+/** One badge that a button walks through every look with a surface. */
 const LookSwitcher = ({ nextLookLabel, ...badgeProps }: LookSwitcherProps) => {
 	const [index, setIndex] = useState(0);
 
 	return (
 		<Box display="flex" alignItems="center" gap="3">
-			<Badge {...badgeProps} look={looks[index]} />
+			<Badge {...badgeProps} look={surfaceLooks[index]} />
 			<Button
 				size="small"
 				withDoubleClicks
 				onClick={() =>
-					setIndex((current) => (current + 1) % looks.length)
+					setIndex((current) => (current + 1) % surfaceLooks.length)
 				}
 			>
 				{nextLookLabel}
@@ -601,7 +603,7 @@ export const ZeroLayoutShift: LookSwitcherStory = {
 				async () => {
 					const before = boxOf(badges[index]);
 
-					for (let look = 0; look < looks.length; look++) {
+					for (let look = 0; look < surfaceLooks.length; look++) {
 						await userEvent.click(nextLooks[index]);
 
 						const after = boxOf(badges[index]);
@@ -693,20 +695,41 @@ const glyphs = {
 	red: AlertCircleIcon,
 } as const;
 
-/** Every colour with no icon, an icon at the start and an icon at the end. */
-const IconRow = (args: BadgeProps) => (
+interface IconRowProps extends Pick<BadgeProps, 'label' | 'size'> {
+	look: (typeof looks)[number];
+}
+
+/**
+ * Every colour with no icon, an icon at the start and an icon at the end. A
+ * ghost badge needs an icon, so its row leaves out the badges with none.
+ */
+const IconRow = ({ look, ...args }: IconRowProps) => (
 	<Box alignItems="center" display="flex" flexWrap="wrap" gap="2">
-		{iconPositions.flatMap((iconPosition) =>
-			colours.map((colour = 'neutral') => (
-				<Badge
-					key={`${iconPosition}-${colour}`}
-					{...args}
-					colour={colour}
-					icon={iconPosition ? glyphs[colour] : undefined}
-					iconPosition={iconPosition}
-				/>
-			)),
-		)}
+		{iconPositions
+			.filter((iconPosition) => look !== 'ghost' || iconPosition)
+			.flatMap((iconPosition) =>
+				colours.map((colour = 'neutral') =>
+					look === 'ghost' ? (
+						<Badge
+							key={`${iconPosition}-${colour}`}
+							{...args}
+							colour={colour}
+							icon={glyphs[colour]}
+							iconPosition={iconPosition}
+							look={look}
+						/>
+					) : (
+						<Badge
+							key={`${iconPosition}-${colour}`}
+							{...args}
+							colour={colour}
+							icon={iconPosition ? glyphs[colour] : undefined}
+							iconPosition={iconPosition}
+							look={look}
+						/>
+					),
+				),
+			)}
 	</Box>
 );
 
@@ -735,9 +758,11 @@ export const IconInEveryLookAndSize: Story = {
 	),
 };
 
+const BADGE_SELECTOR = '[data-od-component="badge"]';
+
 const glyphOf = (label: HTMLElement) =>
 	label
-		.closest('[data-od-component="badge"]')!
+		.closest(BADGE_SELECTOR)!
 		.querySelector<HTMLElement>('[data-od-component="icon"]')!;
 
 const iconStaysWhole: Story['play'] = async ({ args, canvasElement, step }) => {
@@ -752,9 +777,7 @@ const iconStaysWhole: Story['play'] = async ({ args, canvasElement, step }) => {
 	});
 
 	await step('the icon keeps its full size inside the badge', async () => {
-		const badge = narrow
-			.closest('[data-od-component="badge"]')!
-			.getBoundingClientRect();
+		const badge = narrow.closest(BADGE_SELECTOR)!.getBoundingClientRect();
 		const glyph = glyphOf(narrow).getBoundingClientRect();
 
 		await expect(glyph.width).toBe(
@@ -801,4 +824,110 @@ export const IconRightToLeft: Story = {
 		icon: WarningCircleIcon,
 	},
 	decorators: OutlinedRightToLeft.decorators,
+};
+
+/** Story-only: a status for each colour, with the glyph the design pairs it with. */
+const GHOST_STATUSES = [
+	{ colour: 'yellow', icon: WarningCircleIcon, label: 'Service due' },
+	{ colour: 'neutral', icon: InfoIcon, label: 'Not booked' },
+	{ colour: 'blue', icon: InfoIcon, label: 'Quote sent' },
+	{ colour: 'green', icon: CheckCircleIcon, label: 'Roadworthy' },
+	{ colour: 'red', icon: AlertCircleIcon, label: 'Off road' },
+] as const satisfies ReadonlyArray<{
+	colour: BadgeProps['colour'];
+	icon: BadgeProps['icon'];
+	label: string;
+}>;
+
+/** One row of the ghost test: a filled badge, then a ghost one per colour. */
+const GhostRow = ({ size }: Pick<BadgeProps, 'size'>) => (
+	<Box alignItems="center" display="flex" gap="2">
+		<Badge label="Filled" size={size} />
+		{GHOST_STATUSES.map(({ colour, icon, label }) => (
+			<Badge
+				key={colour}
+				colour={colour}
+				icon={icon}
+				label={label}
+				look="ghost"
+				size={size}
+			/>
+		))}
+	</Box>
+);
+
+export const GhostInteractionTest: Story = {
+	tags: ['test', '!autodocs', 'skip-themes'],
+	render: () => (
+		<Box display="flex" flexDirection="column" alignItems="start" gap="3">
+			{sizes.map((size) => (
+				<GhostRow key={size} size={size} />
+			))}
+		</Box>
+	),
+	play: async ({ canvasElement, step }) => {
+		await document.fonts.ready;
+
+		const canvas = within(canvasElement);
+		const badgeOf = (label: string) =>
+			canvas.getAllByText(label)[0].closest<HTMLElement>(BADGE_SELECTOR)!;
+		const ghosts = GHOST_STATUSES.map(({ label }) => badgeOf(label));
+
+		await step(
+			'the label is the text, and the icon is hidden',
+			async () => {
+				for (const [index, { label }] of GHOST_STATUSES.entries()) {
+					await expect(ghosts[index]).toHaveTextContent(label);
+					await expect(
+						ghosts[index].querySelector('svg'),
+					).toHaveAttribute('aria-hidden', 'true');
+				}
+			},
+		);
+
+		await step('it has no surface and no inline padding', async () => {
+			for (const ghost of ghosts) {
+				const computed = getComputedStyle(ghost);
+
+				await expect(computed.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+				await expect(computed.paddingLeft).toBe('0px');
+				await expect(computed.paddingRight).toBe('0px');
+			}
+		});
+
+		await step(
+			'the label is one colour, and the icon carries the colour',
+			async () => {
+				const labelColours = new Set(
+					ghosts.map((ghost) => getComputedStyle(ghost).color),
+				);
+				const iconColours = new Set(
+					ghosts.map(
+						(ghost) =>
+							getComputedStyle(ghost.querySelector('svg')!).color,
+					),
+				);
+
+				await expect(labelColours.size).toBe(1);
+				await expect(iconColours.size).toBe(GHOST_STATUSES.length);
+			},
+		);
+
+		await step('it is as tall as a filled badge at each size', async () => {
+			const filled = canvas.getAllByText('Filled');
+			const ghostRows = canvas.getAllByText(GHOST_STATUSES[0].label);
+
+			for (const [index] of sizes.entries()) {
+				const ghost =
+					ghostRows[index].closest<HTMLElement>(BADGE_SELECTOR)!;
+
+				await expect(
+					Math.abs(
+						ghost.getBoundingClientRect().height -
+							filled[index].getBoundingClientRect().height,
+					),
+				).toBeLessThan(1);
+			}
+		});
+	},
 };
