@@ -11,9 +11,9 @@ import { darkSurfaceLinkVars } from './surfaceLinkVars';
  * dark fill comes from somewhere sprinkles cannot see — a raw `background`
  * declaration, a gradient, or a photographic image.
  *
- * Focus rings follow without any change to `focusOutline`, which reads
- * `colours.foreground.link` and so resolves against whatever the nearest scope
- * declares.
+ * Focus rings follow: the accessible ring takes the dark-surface colour, and
+ * without it the ring falls back to `colours.foreground.link`, which this
+ * repoints.
  *
  * @example
  * <Box as="header" className={darkSurface} style={{ background: 'url(hero.jpg)' }}>

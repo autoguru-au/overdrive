@@ -1,5 +1,6 @@
 import { XIcon } from '@autoguru/icons';
-import React, { useRef, useEffect } from 'react';
+import clsx from 'clsx';
+import React, { useContext, useRef, useEffect } from 'react';
 import {
 	usePopover,
 	useDialog,
@@ -14,6 +15,7 @@ import { useMedia } from '../../hooks/useMedia/useMedia';
 import { sprinkles } from '../../styles/sprinkles.css';
 import { Button } from '../Button/Button';
 import { Icon } from '../Icon/Icon';
+import { OverdriveContext } from '../OverdriveProvider/OverdriveContext';
 
 import { fullScreenStyle, overlayStyle } from './Popover.css';
 
@@ -51,6 +53,27 @@ export interface PopoverProps extends Omit<AriaPopoverProps, 'popoverRef'> {
 interface DialogProps extends AriaDialogProps {
 	children: React.ReactNode;
 }
+
+const ThemedOverlay = ({ children }: { children: React.ReactNode }) => {
+	const theme = useContext(OverdriveContext);
+
+	return (
+		<Overlay>
+			{theme?.focusRingClass ? (
+				<div
+					className={clsx(theme.themeClass, theme.focusRingClass)}
+					style={theme.overrideStyles}
+				>
+					{children}
+				</div>
+			) : (
+				children
+			)}
+		</Overlay>
+	);
+};
+
+ThemedOverlay.displayName = 'ThemedOverlay';
 
 const Dialog = ({ children, ...props }: DialogProps) => {
 	const ref = useRef<HTMLDivElement>(null);
@@ -106,7 +129,7 @@ export const Popover = ({
 	// Fullscreen mode: render Dialog directly without popover positioning
 	if (isFullScreen) {
 		return (
-			<Overlay>
+			<ThemedOverlay>
 				<Dialog>
 					<div className={fullScreenStyle}>
 						<div
@@ -132,19 +155,19 @@ export const Popover = ({
 						</div>
 					</div>
 				</Dialog>
-			</Overlay>
+			</ThemedOverlay>
 		);
 	}
 
 	// Standard popover mode: use popover positioning
 	return (
-		<Overlay>
+		<ThemedOverlay>
 			<div {...underlayProps} />
 			<div {...popoverProps} ref={popoverRef} className={overlayStyle}>
 				<Dialog>{children}</Dialog>
 				<DismissButton onDismiss={state.close} />
 			</div>
-		</Overlay>
+		</ThemedOverlay>
 	);
 };
 

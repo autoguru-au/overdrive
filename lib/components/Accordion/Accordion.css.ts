@@ -1,6 +1,7 @@
 import { globalLayer, style } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
+import { focusRingColourOr } from '../../styles/focusRing';
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
 import { MOTION_OK } from '../../styles/motion.css';
 import { selectors } from '../../styles/selectors';
@@ -67,7 +68,7 @@ export const expandAll = style({
 				[selectors.hover]: { color: vars.color.link.hover },
 				[selectors.focusVisible]: {
 					borderRadius: vars.border.radius.xsmall,
-					outline: `${RING_WIDTH} solid ${vars.color.focus.ring}`,
+					outline: `${RING_WIDTH} solid ${focusRingColourOr(vars.color.focus.ring)}`,
 					outlineOffset: RING_WIDTH,
 				},
 				[`&${DISABLED}`]: {
@@ -177,7 +178,7 @@ export const trigger = style({
 				},
 				[selectors.focusVisible]: {
 					borderRadius: vars.border.radius.md,
-					outline: `${RING_WIDTH} solid ${vars.color.focus.ring}`,
+					outline: `${RING_WIDTH} solid ${focusRingColourOr(vars.color.focus.ring)}`,
 					outlineOffset: `calc(-1 * ${RING_WIDTH})`,
 				},
 				[`&${DISABLED}`]: {
@@ -261,7 +262,7 @@ export const triggerInRow = style({
 				[selectors.focusVisible]: { outline: 'none' },
 				'&:focus-visible::after': {
 					borderRadius: vars.border.radius.md,
-					outline: `${RING_WIDTH} solid ${vars.color.focus.ring}`,
+					outline: `${RING_WIDTH} solid ${focusRingColourOr(vars.color.focus.ring)}`,
 					outlineOffset: `calc(-1 * ${RING_WIDTH})`,
 				},
 			},

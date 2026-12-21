@@ -3,6 +3,7 @@ import type { assignInlineVars } from '@vanilla-extract/dynamic';
 import type React from 'react';
 import { createContext, useContext, useEffect } from 'react';
 
+import { accessibleFocusRing as accessibleFocusRingClass } from '../../styles/focusRing.css';
 import type { RuntimeTokens } from '../../themes/makeTheme';
 import type { overdriveTokens } from '../../themes/theme.css';
 import { isBrowser } from '../../utils';
@@ -29,6 +30,12 @@ export interface ProviderContext {
 	themeClass: string;
 	/** Whether the provider opted into the accessible focus ring */
 	accessibleFocusRing?: boolean;
+	/**
+	 * The focus ring class for the provider's wrapper and portals: the
+	 * accessible ring when it opted in, the legacy ring when an ancestor
+	 * provider opted in and it did not, otherwise none.
+	 */
+	focusRingClass?: string;
 	/** The theme's name */
 	themeName: string;
 	/** Inline custom properties that carry the colour overrides */
@@ -97,14 +104,30 @@ const isSafeElement = (element: HTMLElement | null): boolean => {
 };
 
 /**
- * Adds the theme class to `document.body` unless opted out or already there.
+ * Adds the theme class to `document.body` unless opted out or already there,
+ * and the accessible focus ring class when the provider opted into it.
  * Keyed on the theme object, not its class, as `<OverdriveProvider>` always
  * was, so a new theme object re-runs it.
  */
+let bodyFocusRingHolders = 0;
+
 export const useBodyLevelTheming = (
 	theme: { themeRef: string },
 	noBodyLevelTheming: boolean,
+	accessibleFocusRing = false,
 ) => {
+	useEffect(() => {
+		if (!isBrowser || noBodyLevelTheming || !accessibleFocusRing) return;
+
+		bodyFocusRingHolders += 1;
+		document.body.classList.add(accessibleFocusRingClass);
+		return () => {
+			bodyFocusRingHolders -= 1;
+			if (bodyFocusRingHolders === 0)
+				document.body.classList.remove(accessibleFocusRingClass);
+		};
+	}, [accessibleFocusRing, noBodyLevelTheming]);
+
 	useEffect(() => {
 		if (
 			!isBrowser ||

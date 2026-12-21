@@ -424,7 +424,7 @@ const warnOnLinkDerivation = (
 
 	if (onLight === null)
 		warnOnce(
-			`Overdrive Provider: linkColor (${supplied}) cannot reach WCAG AA (4.5:1) against ${theme.lightSurface} without losing the brand. Links and focus rings on light surfaces keep the theme's own link colour.`,
+			`Overdrive Provider: linkColor (${supplied}) cannot reach WCAG AA (4.5:1) against ${theme.lightSurface} without losing the brand. Links on light surfaces keep the theme's own link colour, and focus rings keep the theme's own ring.`,
 		);
 	else if (changedFrom(supplied, onLight))
 		warnOnce(
@@ -729,7 +729,7 @@ const resolveColorOverrideStyles = (
 		},
 		colours: {
 			foreground: {
-				// also brands every focus ring, via focusOutline.css.ts
+				// also brands every focus ring that has not opted into the accessible ring
 				//@ts-expect-error no undefined
 				link: linkOnLight ?? undefined,
 			},

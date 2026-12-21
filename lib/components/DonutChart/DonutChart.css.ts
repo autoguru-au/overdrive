@@ -1,6 +1,7 @@
 import { createVar, globalLayer, style } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
+import { focusRingColourOr } from '../../styles/focusRing';
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 import {
@@ -93,7 +94,7 @@ export const focusRing = style({
 			display: 'none',
 			fill: 'none',
 			pointerEvents: 'none',
-			stroke: vars.color.focus.ring,
+			stroke: focusRingColourOr(vars.color.focus.ring),
 			strokeWidth: vars.border.width['2'],
 			vectorEffect: 'non-scaling-stroke',
 			selectors: {

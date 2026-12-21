@@ -25,7 +25,7 @@ const linkVarsPointingAt = (
 	linkedTextHover: string,
 	linkedTextPressed: string,
 ) => ({
-	// eslint-disable-next-line no-restricted-syntax -- RETAINED: these are the vars today's links and `focusOutline` actually read; a surface has to redeclare them until C-final deletes the legacy contract (docs/ds2026-plan/track-c.md §1.9).
+	// eslint-disable-next-line no-restricted-syntax -- RETAINED: these are the vars today's links, and `focusOutline` without the accessible ring, actually read; a surface has to redeclare them until C-final deletes the legacy contract (docs/ds2026-plan/track-c.md §1.9).
 	[tokens.colours.foreground.link]: link,
 	// eslint-disable-next-line no-restricted-syntax -- RETAINED: same as above; read by TextLink and the `colour="link"` sprinkle.
 	[tokens.typography.colour.link]: link,
@@ -131,5 +131,19 @@ export const withSurfaceLinkVars = (values: Record<string, string>) =>
 			return { backgroundColor, vars: darkSurfaceLinkVars };
 		if (light.has(name))
 			return { backgroundColor, vars: lightSurfaceLinkVars };
+		return { backgroundColor };
+	});
+
+/**
+ * The deprecated `backgroundColour` sprinkle keeps its links as they were, but
+ * its fills still need the ring that suits them once a provider opts into the
+ * accessible focus ring. Without the opt-in these vars resolve to nothing.
+ */
+export const withSurfaceFocusRingVars = (values: Record<string, string>) =>
+	mapValues(values, (backgroundColor, name) => {
+		if (dark.has(name))
+			return { backgroundColor, vars: darkSurfaceFocusRingVars };
+		if (light.has(name))
+			return { backgroundColor, vars: lightSurfaceFocusRingVars };
 		return { backgroundColor };
 	});

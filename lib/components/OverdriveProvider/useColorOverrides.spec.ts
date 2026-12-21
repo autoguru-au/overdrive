@@ -582,7 +582,7 @@ describe('useColorOverrides', () => {
 
 			it('keeps the theme ring on the side a brand cannot reach', () => {
 				vi.spyOn(console, 'warn').mockImplementation(() => {});
-				const PASTEL = '#affff5';
+				const PASTEL = '#aefff4';
 
 				const result = vars({ linkColor: PASTEL });
 
