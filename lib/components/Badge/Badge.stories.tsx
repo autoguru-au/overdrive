@@ -839,10 +839,16 @@ const GHOST_STATUSES = [
 	label: string;
 }>;
 
-/** One row of the ghost test: a filled badge, then a ghost one per colour. */
+/**
+ * One row of the ghost test: a ghost badge per colour, and a filled badge the
+ * test measures their height against. The filled badge is hidden and out of
+ * the flow, so it stays out of the snapshot.
+ */
 const GhostRow = ({ size }: Pick<BadgeProps, 'size'>) => (
-	<Box alignItems="center" display="flex" gap="2">
-		<Badge label="Filled" size={size} />
+	<Box alignItems="center" display="flex" flexWrap="wrap" gap="2">
+		<div aria-hidden style={{ position: 'absolute', visibility: 'hidden' }}>
+			<Badge label="Filled" size={size} />
+		</div>
 		{GHOST_STATUSES.map(({ colour, icon, label }) => (
 			<Badge
 				key={colour}
@@ -858,6 +864,8 @@ const GhostRow = ({ size }: Pick<BadgeProps, 'size'>) => (
 
 export const GhostInteractionTest: Story = {
 	tags: ['test', '!autodocs', 'skip-themes'],
+	// One viewport is enough: the snapshot is there so CI runs the play function.
+	parameters: { chromatic: { viewports: [1024] } },
 	render: () => (
 		<Box display="flex" flexDirection="column" alignItems="start" gap="3">
 			{sizes.map((size) => (
