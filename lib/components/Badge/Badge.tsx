@@ -1,5 +1,5 @@
 import type { IconType } from '@autoguru/icons';
-import { invariant } from '@autoguru/utilities';
+import { invariant, warning } from '@autoguru/utilities';
 import clsx from 'clsx';
 import React, { cloneElement } from 'react';
 
@@ -12,7 +12,7 @@ import type { StyledBadgeProps } from './Badge.css';
 
 type Colours = Exclude<StyledBadgeProps['colour'], undefined>;
 
-export interface BadgeProps extends TestIdProp {
+interface BadgeBaseProps extends TestIdProp {
 	/** The text content */
 	label: string;
 	/**
@@ -24,25 +24,10 @@ export interface BadgeProps extends TestIdProp {
 	/** Override class name with additional styles */
 	className?: string;
 	/**
-	 * The visual style of the badge. `outlined` draws a bordered badge on the
-	 * default surface, where `colour` sets the border. It is as tall as the
-	 * other looks and wider by its border. `ghost` has no fill and no border:
-	 * the label stays in secondary ink and `colour` tints the icon only, so
-	 * pair it with an `icon`: without one, every colour looks the same
-	 * @default 'standard'
-	 */
-	look?: 'standard' | 'inverted' | 'outlined' | 'ghost';
-	/**
 	 * Select the badge size
 	 * @default 'standard'
 	 */
 	size?: StyledBadgeProps['size'];
-	/**
-	 * An icon shown beside the label. It is decorative: the label stays the
-	 * accessible text. The icon takes the label's colour, except in the
-	 * `ghost` look, where it takes `colour`
-	 */
-	icon?: IconType;
 	/**
 	 * Which side of the label the icon sits on. `start` is before the label in
 	 * the reading direction, and `end` after it
@@ -50,6 +35,38 @@ export interface BadgeProps extends TestIdProp {
 	 */
 	iconPosition?: 'start' | 'end';
 }
+
+interface BadgeSurfaceProps {
+	/**
+	 * The visual style of the badge. `outlined` draws a bordered badge on the
+	 * default surface, where `colour` sets the border. It is as tall as the
+	 * other looks and wider by its border. `ghost` has no fill and no border
+	 * and needs an `icon`
+	 * @default 'standard'
+	 */
+	look?: 'standard' | 'inverted' | 'outlined';
+	/**
+	 * An icon shown beside the label. It is decorative: the label stays the
+	 * accessible text, and the icon takes the label's colour
+	 */
+	icon?: IconType;
+}
+
+interface BadgeGhostProps {
+	/**
+	 * The ghost look: no fill and no border. The label is set in sentence case
+	 * and secondary ink, and `colour` tints the icon only, so the label alone
+	 * must carry the meaning
+	 */
+	look: 'ghost';
+	/**
+	 * The icon a ghost badge needs: it is the only part that carries `colour`.
+	 * It is decorative, so the label stays the accessible text
+	 */
+	icon: IconType;
+}
+
+export type BadgeProps = BadgeBaseProps & (BadgeSurfaceProps | BadgeGhostProps);
 
 /**
  * The Badge component shows a short status or identifier label, in a choice of
@@ -68,6 +85,10 @@ export const Badge = ({
 	invariant(
 		['string', 'number'].includes(typeof label),
 		'Badge `label` can only contain strings or numbers',
+	);
+	warning(
+		look !== 'ghost' || Boolean(icon),
+		'Badge `look="ghost"` needs an `icon`: without one it is plain grey text',
 	);
 
 	const badgeStyle = {
