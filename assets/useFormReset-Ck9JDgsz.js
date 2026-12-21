@@ -1,0 +1,1 @@
+import{$ as o}from"./useEffectEvent-r-n8_Nas.js";import{r as d}from"./iframe-DuyH2foq.js";function $(r,a,t){let f=o(e=>{t&&!e.defaultPrevented&&t(a)});d.useEffect(()=>{let e=r?.current?.form;return e?.addEventListener("reset",f),()=>{e?.removeEventListener("reset",f)}},[r])}export{$};
