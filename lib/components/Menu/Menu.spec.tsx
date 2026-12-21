@@ -73,7 +73,7 @@ describe('<Menu />', () => {
 		);
 	});
 
-	it('moves with the arrow keys, wrapping and skipping disabled items', async () => {
+	it('moves with the arrow keys and wraps in both directions', async () => {
 		const user = userEvent.setup();
 		renderMenu();
 		await openWithKeyboard(user);
@@ -84,9 +84,40 @@ describe('<Menu />', () => {
 		await user.keyboard('{ArrowDown}');
 		expect(getItem('New booking')).toHaveFocus();
 		await user.keyboard('{ArrowDown}');
+		expect(getItem('Archive asset')).toHaveFocus();
+		await user.keyboard('{ArrowDown}');
 		expect(getItem('View asset details')).toHaveFocus();
 		await user.keyboard('{ArrowUp}');
+		expect(getItem('Archive asset')).toHaveFocus();
+	});
+
+	it('keeps a disabled item reachable but inert', async () => {
+		const user = userEvent.setup();
+		renderMenu();
+		await openWithKeyboard(user);
+
+		await user.keyboard('{End}');
+		const archive = getItem('Archive asset');
+		expect(archive).toHaveFocus();
+		expect(archive).toHaveAttribute('aria-disabled', 'true');
+		await user.keyboard('{Enter}');
+		expect(getTrigger()).toHaveAttribute('aria-expanded', 'true');
+		expect(archive).toHaveFocus();
+	});
+
+	it('moves to the next item starting with a typed character', async () => {
+		const user = userEvent.setup();
+		renderMenu();
+		await openWithKeyboard(user);
+
+		await user.keyboard('n');
 		expect(getItem('New booking')).toHaveFocus();
+		await user.keyboard('A');
+		expect(getItem('Archive asset')).toHaveFocus();
+		await user.keyboard('v');
+		expect(getItem('View asset details')).toHaveFocus();
+		await user.keyboard('z');
+		expect(getItem('View asset details')).toHaveFocus();
 	});
 
 	it('jumps to the ends with Home and End', async () => {
@@ -95,7 +126,7 @@ describe('<Menu />', () => {
 		await openWithKeyboard(user);
 
 		await user.keyboard('{End}');
-		expect(getItem('New booking')).toHaveFocus();
+		expect(getItem('Archive asset')).toHaveFocus();
 		await user.keyboard('{Home}');
 		expect(getItem('View asset details')).toHaveFocus();
 	});
@@ -104,7 +135,7 @@ describe('<Menu />', () => {
 		const user = userEvent.setup();
 		renderMenu();
 		await openWithKeyboard(user, '{ArrowUp}');
-		await waitFor(() => expect(getItem('New booking')).toHaveFocus());
+		await waitFor(() => expect(getItem('Archive asset')).toHaveFocus());
 	});
 
 	it('closes on Escape and returns focus to the trigger', async () => {
@@ -119,14 +150,30 @@ describe('<Menu />', () => {
 		expect(onOpenChange).toHaveBeenLastCalledWith(false);
 	});
 
-	it('closes on Tab without dropping focus to the body', async () => {
+	it('keeps Escape from reaching a document listener', async () => {
+		const user = userEvent.setup();
+		const onDocumentKeyDown = vi.fn();
+		document.addEventListener('keydown', onDocumentKeyDown);
+		renderMenu();
+		await openWithKeyboard(user);
+		onDocumentKeyDown.mockClear();
+
+		await user.keyboard('{Escape}');
+		document.removeEventListener('keydown', onDocumentKeyDown);
+		expect(getTrigger()).toHaveAttribute('aria-expanded', 'false');
+		expect(onDocumentKeyDown).not.toHaveBeenCalled();
+	});
+
+	it('closes on Tab and moves focus on past the trigger', async () => {
 		const user = userEvent.setup();
 		renderMenu();
 		await openWithKeyboard(user);
 
 		await user.tab();
 		expect(getTrigger()).toHaveAttribute('aria-expanded', 'false');
-		expect(document.activeElement).not.toBe(document.body);
+		expect(
+			screen.getByRole('button', { name: 'Next control' }),
+		).toHaveFocus();
 	});
 
 	it('runs the action, closes and refocuses the trigger on select', async () => {
@@ -157,6 +204,17 @@ describe('<Menu />', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Next control' }));
 		expect(getTrigger()).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	it('warns when a MenuItem is rendered outside a Menu', () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		render(<MenuItem label="Orphan" />);
+		expect(warn).toHaveBeenCalledWith(
+			expect.stringContaining(
+				'`MenuItem` must be rendered inside a `Menu`',
+			),
+		);
+		warn.mockRestore();
 	});
 
 	it('follows the isOpen prop when controlled', () => {

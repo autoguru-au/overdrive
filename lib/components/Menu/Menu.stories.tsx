@@ -6,7 +6,7 @@ import {
 	TrashIcon,
 } from '@autoguru/icons';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import React, { useState } from 'react';
+import React, { type ReactNode, useState } from 'react';
 import { action } from 'storybook/actions';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
@@ -16,6 +16,18 @@ import { Menu } from './Menu';
 import { MenuItem } from './MenuItem';
 
 const onOpenChange = action('onOpenChange');
+
+const Frame = ({ children }: { children: ReactNode }) => (
+	<Box
+		display="flex"
+		justifyContent="center"
+		paddingTop="4"
+		paddingBottom="12"
+		marginBottom="12"
+	>
+		{children}
+	</Box>
+);
 const onSelect = action('onSelect');
 
 const meta = {
@@ -32,14 +44,9 @@ const meta = {
 		icon: { control: false },
 	},
 	render: (args) => (
-		<Box
-			display="flex"
-			alignItems="center"
-			justifyContent="center"
-			style={{ height: '100vh', width: '100vw', maxHeight: '300px' }}
-		>
+		<Frame>
 			<Menu {...args} />
-		</Box>
+		</Frame>
 	),
 } satisfies Meta<typeof Menu>;
 
@@ -113,12 +120,7 @@ export const Controlled: Story = {
 	render: (args) => {
 		const [isOpen, setIsOpen] = useState(true);
 		return (
-			<Box
-				display="flex"
-				alignItems="center"
-				justifyContent="center"
-				style={{ height: '100vh', width: '100vw', maxHeight: '300px' }}
-			>
+			<Frame>
 				<Menu
 					{...args}
 					isOpen={isOpen}
@@ -127,7 +129,7 @@ export const Controlled: Story = {
 						setIsOpen(open);
 					}}
 				/>
-			</Box>
+			</Frame>
 		);
 	},
 };
@@ -161,15 +163,32 @@ export const KeyboardInteraction: Story = {
 			await waitFor(() => expect(doc.activeElement).toBe(view));
 		});
 
-		await step('Arrows wrap and skip disabled items', async () => {
+		await step('Focused items show the focus ring', async () => {
+			const focused = doc.activeElement as HTMLElement;
+			await expect(focused.matches(':focus-visible')).toBe(true);
+			await expect(getComputedStyle(focused).outlineStyle).toBe('solid');
+		});
+
+		await step('Arrows wrap in both directions', async () => {
 			await userEvent.keyboard('{ArrowDown}');
 			await expect(doc.activeElement).toHaveTextContent('New booking');
+			await userEvent.keyboard('{ArrowDown}');
+			await expect(doc.activeElement).toHaveTextContent('Archive asset');
 			await userEvent.keyboard('{ArrowDown}');
 			await expect(doc.activeElement).toHaveTextContent(
 				'View asset details',
 			);
 			await userEvent.keyboard('{ArrowUp}');
-			await expect(doc.activeElement).toHaveTextContent('New booking');
+			await expect(doc.activeElement).toHaveTextContent('Archive asset');
+		});
+
+		await step('A disabled item is reachable but inert', async () => {
+			await expect(doc.activeElement).toHaveAttribute(
+				'aria-disabled',
+				'true',
+			);
+			await userEvent.keyboard('{Enter}');
+			await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 		});
 
 		await step('Home and End jump to the ends', async () => {
@@ -178,8 +197,18 @@ export const KeyboardInteraction: Story = {
 				'View asset details',
 			);
 			await userEvent.keyboard('{End}');
-			await expect(doc.activeElement).toHaveTextContent('New booking');
+			await expect(doc.activeElement).toHaveTextContent('Archive asset');
 		});
+
+		await step(
+			'Typing a character moves to the matching item',
+			async () => {
+				await userEvent.keyboard('n');
+				await expect(doc.activeElement).toHaveTextContent(
+					'New booking',
+				);
+			},
+		);
 
 		await step(
 			'Escape closes and returns focus to the trigger',

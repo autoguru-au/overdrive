@@ -12,8 +12,8 @@ export const list = style([
 	{
 		'@layer': {
 			[cssLayerComponent]: {
-				maxHeight: 300,
-				minWidth: 200,
+				maxHeight: `calc(${vars.space['12']} * 3)`,
+				minWidth: `calc(${vars.space['12']} * 2)`,
 				overflowY: 'auto',
 			},
 		},
@@ -39,7 +39,7 @@ export const item = style({
 					outline: `solid ${vars.border.width['2']} ${focusRingColour}`,
 					outlineOffset: `calc(-1 * ${vars.border.width['2']})`,
 				},
-				'&:disabled': {
+				'&[aria-disabled="true"]': {
 					cursor: 'not-allowed',
 					opacity: '0.3',
 				},

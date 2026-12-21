@@ -71,17 +71,25 @@ export const MenuContext = createContext<MenuContextValue | null>(null);
 
 export const useMenuContext = () => useContext(MenuContext);
 
-const ITEM_SELECTOR = '[role="menuitem"]:not([disabled])';
+const ITEM_SELECTOR = '[role="menuitem"]';
 
 type FocusTarget = 'first' | 'last';
+
+const getItems = (menu: HTMLElement | null) =>
+	Array.from(menu?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? []);
+
+const focusItem = (menu: HTMLElement | null, focusTarget: FocusTarget) => {
+	const items = getItems(menu);
+	(focusTarget === 'last' ? items.at(-1) : items[0])?.focus();
+};
 
 /**
  * An accessible menu button for overflow (kebab) actions. The trigger opens a
  * list of `MenuItem` actions with `role="menu"` semantics and the keyboard
  * behaviour of the WAI-ARIA menu button pattern: the first item takes focus on
- * open, arrow keys move with wrap, Home and End jump to the ends, and Escape or
- * Tab close the menu and return focus to the trigger. Picking an item closes
- * the menu.
+ * open, arrow keys move with wrap, Home and End jump to the ends, typing a
+ * character moves to the next item starting with it, and Escape or Tab close
+ * the menu and return focus to the trigger. Picking an item closes the menu.
  *
  * The trigger is icon-only by default, so `label` must name the action set for
  * screen reader users.
@@ -128,19 +136,9 @@ export const Menu = ({
 		triggerRef.current?.focus();
 	};
 
-	const getItems = () =>
-		Array.from(
-			menuRef.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? [],
-		);
-
-	const focusItem = (focusTarget: FocusTarget) => {
-		const items = getItems();
-		(focusTarget === 'last' ? items.at(-1) : items[0])?.focus();
-	};
-
 	const open = (focusTarget: FocusTarget) => {
 		if (isOpen) {
-			focusItem(focusTarget);
+			focusItem(menuRef.current, focusTarget);
 			return;
 		}
 		focusOnOpenRef.current = focusTarget;
@@ -149,7 +147,7 @@ export const Menu = ({
 
 	useEffect(() => {
 		if (!isOpen) return;
-		focusItem(focusOnOpenRef.current);
+		focusItem(menuRef.current, focusOnOpenRef.current);
 		focusOnOpenRef.current = 'first';
 	}, [isOpen]);
 
@@ -161,12 +159,13 @@ export const Menu = ({
 			event.preventDefault();
 			open(event.key === 'ArrowUp' ? 'last' : 'first');
 		} else if (event.key === 'Escape' && isOpen) {
+			event.stopPropagation();
 			closeAndFocusTrigger();
 		}
 	};
 
 	const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-		const items = getItems();
+		const items = getItems(menuRef.current);
 		if (items.length === 0) return;
 		const index = items.indexOf(document.activeElement as HTMLElement);
 		const focusAt = (next: number) => {
@@ -193,12 +192,36 @@ export const Menu = ({
 			}
 			case 'Escape': {
 				event.preventDefault();
+				event.stopPropagation();
 				closeAndFocusTrigger();
 				break;
 			}
 			case 'Tab': {
 				closeAndFocusTrigger();
 				break;
+			}
+			default: {
+				if (
+					event.key.length !== 1 ||
+					event.altKey ||
+					event.ctrlKey ||
+					event.metaKey
+				)
+					break;
+				const character = event.key.toLocaleLowerCase();
+				const match = [
+					...items.slice(index + 1),
+					...items.slice(0, index + 1),
+				].find((item) =>
+					item.textContent
+						?.trim()
+						.toLocaleLowerCase()
+						.startsWith(character),
+				);
+				if (match) {
+					event.preventDefault();
+					match.focus();
+				}
 			}
 		}
 	};
@@ -239,7 +262,9 @@ export const Menu = ({
 						ref={menuRef}
 						id={menuId}
 						role="menu"
+						tabIndex={-1}
 						aria-label={label}
+						data-od-component="menu"
 						className={styles.list}
 						onKeyDown={onMenuKeyDown}
 					>

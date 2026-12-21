@@ -1,4 +1,5 @@
 import type { IconType } from '@autoguru/icons';
+import { warning } from '@autoguru/utilities';
 import clsx from 'clsx';
 import React, { type MouseEvent } from 'react';
 
@@ -24,7 +25,8 @@ export interface MenuItemProps extends TestIdProp {
 	 */
 	onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
 	/**
-	 * Disabled items stay visible but are skipped by the arrow keys
+	 * Disabled items stay visible and reachable with the arrow keys, so screen
+	 * reader users learn they exist, but picking one does nothing
 	 */
 	disabled?: boolean;
 	/**
@@ -46,14 +48,16 @@ export const MenuItem = ({
 	testId,
 }: MenuItemProps) => {
 	const menu = useMenuContext();
+	warning(menu !== null, '`MenuItem` must be rendered inside a `Menu`');
 
 	return (
 		<button
 			type="button"
 			role="menuitem"
 			tabIndex={-1}
-			disabled={disabled}
+			aria-disabled={disabled || undefined}
 			data-testid={testId}
+			data-od-component="menu-item"
 			className={clsx(
 				elementStyles({
 					as: 'button',
@@ -67,6 +71,7 @@ export const MenuItem = ({
 				styles.item,
 			)}
 			onClick={(event) => {
+				if (disabled) return;
 				onClick?.(event);
 				if (closeOnSelect) menu?.close();
 			}}
