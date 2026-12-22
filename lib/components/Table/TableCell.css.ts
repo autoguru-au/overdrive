@@ -40,6 +40,34 @@ export const root = style({
 
 				/* A cell that opts back in inside a `hover={false}` row washes alone. */
 				'&[data-hover]:hover': wash,
+
+				'tr[data-expandable] > &': {
+					cursor: 'pointer',
+				},
+
+				'tr[data-expanded] > &, tr[data-expanded][data-hover]:has(> &[data-hover]:hover) > &[data-hover]':
+					{
+						backgroundColor: vars.color.background.emphasisInactive,
+					},
+
+				'tr[data-child] > &': {
+					backgroundColor: vars.color.background.emphasisLight,
+				},
+
+				'tr[data-expanded] > &[data-hover]:hover': {
+					backgroundColor: vars.color.background.emphasisInactive,
+				},
+
+				'tr[data-child] > &[data-hover]:hover': {
+					backgroundColor: vars.color.background.emphasisInactive,
+				},
+
+				'tr[data-child][data-hover]:has(> &[data-hover]:hover) > &[data-hover]':
+					{
+						backgroundColor: vars.color.background.emphasisInactive,
+						transitionTimingFunction:
+							vars.animation.easing.decelerate,
+					},
 			},
 		},
 	},
