@@ -1,5 +1,90 @@
 # @autoguru/overdrive
 
+## 9.0.0
+
+### Major Changes
+
+- de3e400: **StandardModal, MinimalModal**: the dialog and its parts are now plain `div`
+  elements, so an open modal no longer adds page landmarks
+  
+  This changes the DOM and the accessibility tree, which MFEs can see. No prop
+  changes, and the modals look and behave the same. `Modal` is not affected.
+  
+  | Part                           | Before                        | Now                   |
+  | ------------------------------ | ----------------------------- | --------------------- |
+  | Dialog, both modals            | `<article role="dialog">`     | `<div role="dialog">` |
+  | Title bar, `StandardModal`     | `<header>`                    | `<div>`               |
+  | Body, both modals              | `<main>`                      | `<div>`               |
+  | `footer` slot, `StandardModal` | `<footer role="contentinfo">` | `<div>`, no role      |
+  
+  The dialog keeps `role="dialog"`, `aria-modal` and `aria-labelledby`. The
+  `banner`, `main` and `contentinfo` landmarks inside the modal are gone, so
+  screen reader users no longer meet a second set of page landmarks.
+  
+  **To migrate**, search your code, tests and end-to-end scripts for anything that
+  finds a modal's parts by `article`, `header`, `main`, `footer`, `banner` or
+  `contentinfo`:
+  
+  - Find a `StandardModal` by its role and title:
+    `getByRole('dialog', { name: 'Add asset' })`.
+  - Find a `MinimalModal` by its role alone: `getByRole('dialog')`. It has no
+    accessible name, before or after this change.
+  - Find the title, body or footer by its content within the dialog, for example
+    `within(dialog).getByRole('button', { name: 'Save' })` instead of
+    `getByRole('contentinfo')`.
+  - In CSS, replace selectors such as `article[role='dialog']` with
+    `[role='dialog']`, and style your own body and footer content through a class
+    you put on it, not through `main` or `footer`.
+  - Update snapshots that include an open modal.
+  
+  If you use neither these elements nor these landmarks, there is nothing to do.
+
+### Minor Changes
+
+- fac839a: The `accessibleFocusRing` opt-in now reaches more rings:
+  
+  - A nested provider sets its own ring. Leaving the prop off there keeps the
+    legacy ring, and its portals follow it.
+  - Popovers (the DatePicker and DateField calendar, and PopoverTrigger content)
+    and portals with `noThemedWrapper` take the accessible ring. It never goes on
+    `document.body`, so another app on the page that did not opt in keeps its
+    ring.
+  - A focus ring takes the colour of the ground it is drawn on, not the fill of
+    the control. ToggleButtons, DateField and TimeField on dark grounds now reach
+    3:1. TextLink keeps its own ring for now.
+  - Accordion, StackedBarChart, DonutChart and the DataTable scroll region use the
+    shared ring. Accordion cards, and the hover and disabled fills of its headers,
+    take the ring for light grounds, so they reach 3:1 inside a dark section.
+  - Fills from the deprecated `backgroundColour` sprinkle, which
+    `useAttachedBoxes` uses, switch the ring like `backgroundColor` fills do.
+  
+  `useTheme()` now returns `focusRingClass`, for containers you portal yourself:
+  apply it next to `themeClass` and `overrideStyles`. Without the prop, nothing
+  changes.
+- 707271f: Badge: add an opt-in `uppercase` prop. It defaults to `true`, so existing badges
+  look exactly as before. Pass `uppercase={false}` to show the label in the case
+  it was given, with no added letter-spacing, in bold at the newer sizes: `small`
+  is 12px type and 20px tall, `standard` 14px and 22px, `large` 16px and 32px. The
+  neutral, blue and red fills also move to stronger semantic colours, and every
+  colour meets WCAG AA text contrast in both filled looks.
+- a7c9950: Menu: a new `Menu` and `MenuItem` pair for overflow (kebab) actions, with the
+  WAI-ARIA menu button pattern built in. The trigger carries
+  `aria-haspopup="menu"` and `aria-expanded`, the list is a `role="menu"` of
+  `role="menuitem"` buttons, and the keyboard works without extra wiring: the
+  first item takes focus on open, the arrow keys move with wrap, Home and End jump
+  to the ends, typing a character moves to the next item starting with it, and
+  Escape or Tab close the menu and return focus to the trigger. Escape stops at
+  the menu, so a menu inside a modal does not close the modal too. Disabled items
+  stay reachable, so screen reader users know they exist, but do nothing when
+  picked.
+  
+  Focused items show the design-system focus ring, items take a leading `icon`,
+  and picking an item closes the menu unless it sets `closeOnSelect={false}`. The
+  trigger is icon-only by default, with `label` as its accessible name.
+  
+  Use it in place of a `DropDown` built as a menu. `DropDown` itself does not
+  change.
+
 ## 8.1.0
 
 ### Minor Changes
