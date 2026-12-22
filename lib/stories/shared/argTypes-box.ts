@@ -79,14 +79,12 @@ export const boxArgTypes: Partial<ArgTypes<ComponentProps<typeof Box>>> = {
 	},
 	width: {
 		options: widthOptions,
-		defaultValue: null,
 		control: {
 			type: 'select',
 		},
 	},
 	order: {
 		options: orderOptions,
-		defaultValue: null,
 		control: {
 			type: 'select',
 		},

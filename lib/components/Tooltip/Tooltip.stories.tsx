@@ -40,7 +40,6 @@ const meta = {
 		children: { control: false },
 		alignment: {
 			options: Object.values(EAlignment),
-			defaultValue: EAlignment.RIGHT,
 			control: {
 				type: 'select',
 			},
@@ -52,11 +51,7 @@ const meta = {
 				type: 'select',
 			},
 		},
-		label: {
-			defaultValue: '',
-		},
 		closeAfter: {
-			defaultValue: EAlignment.RIGHT,
 			control: {
 				type: 'number',
 			},

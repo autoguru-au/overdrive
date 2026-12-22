@@ -8,7 +8,6 @@ const meta: Meta<typeof TextAreaInput> = {
 	component: TextAreaInput,
 	argTypes: {
 		maxLength: {
-			defaultValue: null,
 			description: 'Set the max length of the input',
 			control: {
 				type: 'number',

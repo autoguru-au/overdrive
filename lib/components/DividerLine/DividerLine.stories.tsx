@@ -59,21 +59,18 @@ const meta = {
 	argTypes: {
 		space: {
 			options: valueArrays.spaceWithNone,
-			defaultValue: 1,
 			control: {
 				type: 'select',
 			},
 		},
 		colour: {
 			options: [...colours, 'gray300'],
-			defaultValue: 1,
 			control: {
 				type: 'select',
 			},
 		},
 		size: {
 			options: sizeOptions,
-			defaultValue: 1,
 			control: {
 				type: 'select',
 			},

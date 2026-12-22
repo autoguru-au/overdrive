@@ -41,7 +41,6 @@ const meta = {
 	},
 	argTypes: {
 		icon: {
-			defaultValue: null,
 			description: 'Input field Icon',
 			...argTypesExampleIcons,
 		},

@@ -11,7 +11,6 @@ const meta = {
 	argTypes: {
 		colour: {
 			options: ['muted', 'primary', 'secondary'],
-			defaultValue: 'primary',
 			control: {
 				type: 'select',
 			},
