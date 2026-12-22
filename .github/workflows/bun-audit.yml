@@ -1,0 +1,66 @@
+name: Bun audit
+
+# GitHub does not read `bun.lock`, so Dependabot alerts miss most of the packages
+# that our direct dependencies bring in. `bun audit` checks all of them.
+#
+# Report only: advisories never fail this workflow. It fails when the audit itself
+# could not run, so that an outage does not read as a clean result.
+
+on:
+    schedule:
+        # 07:00 AEST every Monday
+        - cron: '0 21 * * 0'
+    workflow_dispatch:
+    pull_request:
+        paths:
+            - 'bun.lock'
+            - '.github/workflows/bun-audit.yml'
+            - '.github/scripts/bun-audit/**'
+
+permissions:
+    contents: read
+
+concurrency:
+    group: bun-audit-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    audit:
+        name: Bun audit
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  # The merge commit and its parents, so that HEAD^1 is the base branch.
+                  fetch-depth: 2
+                  persist-credentials: false
+
+            - name: Setup Bun
+              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version-file: 'package.json'
+
+            - name: Test the report script
+              run: bun test ./.github/scripts/bun-audit/report.bun-test.mjs
+
+            - name: Audit
+              env:
+                  IS_PR: ${{ github.event_name == 'pull_request' }}
+              run: |
+                  set -euo pipefail
+                  # Exit code 1 also means "found advisories". report.mjs tells them apart.
+                  bun audit --json > "$RUNNER_TEMP/audit.json" || true
+                  audits=("$RUNNER_TEMP/audit.json")
+
+                  if [ "$IS_PR" = true ]; then
+                    mkdir "$RUNNER_TEMP/base"
+                    git show HEAD^1:package.json > "$RUNNER_TEMP/base/package.json"
+                    git show HEAD^1:bun.lock > "$RUNNER_TEMP/base/bun.lock"
+                    (cd "$RUNNER_TEMP/base" && bun audit --json > "$RUNNER_TEMP/base.json" || true)
+                    audits+=("$RUNNER_TEMP/base.json")
+                  fi
+
+                  bun .github/scripts/bun-audit/report.mjs "${audits[@]}" > "$RUNNER_TEMP/report.md"
+                  cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
