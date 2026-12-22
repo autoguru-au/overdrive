@@ -85,17 +85,17 @@ export interface TableRowProps extends TestIdProp {
 
 	/**
 	 * Opt-in expansion. `true` renders a leading cell holding a disclosure
-	 * button, and a click anywhere on the row toggles it too. `false` renders
-	 * the same leading cell empty, so a row with nothing to expand lines up with
-	 * rows that have. Omit it for a table with no expandable rows.
+	 * button, and a click anywhere else on the row toggles it too. `false`
+	 * renders the same leading cell empty, so a row with nothing to expand
+	 * lines up with rows that have. Omit it for a table with no expandable rows.
 	 *
 	 * The leading cell is an extra column: add a track for it to the `Table`'s
-	 * `columnTemplate`, and an empty `TableHeadCell` to the header row.
+	 * `columnTemplate`, and a `TableHeadCell` holding a visually hidden label
+	 * to the header row, so the column header has a name.
 	 *
-	 * Anything interactive inside an expandable row, such as a menu button or
-	 * a link, must call `event.stopPropagation()` in its click handler, or the
-	 * click also toggles the row. Calling `event.preventDefault()` in this
-	 * row's own `onClick` stops the toggle as well.
+	 * A click on a button, link or form control inside the row does not toggle
+	 * it. Calling `event.preventDefault()` in this row's own `onClick` stops a
+	 * row click from toggling; the disclosure button always toggles.
 	 *
 	 * Ignored on a child row: tables nest one level only.
 	 */
@@ -117,6 +117,7 @@ export interface TableRowProps extends TestIdProp {
 	/**
 	 * The child rows shown under this row while it is expanded: an array of
 	 * `TableRow` elements, each with a `key`, in the order they should appear.
+	 * Pass the array itself, not a Fragment around it.
 	 * Each must start with no leading cell of its own; it gets an empty one so
 	 * its columns line up. Collapsed, they are not rendered at all, so they
 	 * are absent from the accessibility tree.
@@ -142,28 +143,43 @@ export interface TableRowProps extends TestIdProp {
 	children: ReactNode | ReactNode[];
 }
 
-const levelOf = (isChild: boolean, hasLeadingCell: boolean) => {
-	if (isChild) return 2;
-	return hasLeadingCell ? 1 : undefined;
+const INTERACTIVE =
+	'a[href], button, input, select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="menuitem"]';
+
+const fromInteractiveChild = (event: MouseEvent<HTMLTableRowElement>) => {
+	const target = event.target as Element;
+	const control = target.closest(INTERACTIVE);
+	return control !== null && event.currentTarget.contains(control);
 };
 
 interface ExpandToggleProps {
 	label: string;
 	expanded: boolean;
 	controls: string;
+	onToggle: () => void;
 }
 
-const ExpandToggle = ({ label, expanded, controls }: ExpandToggleProps) => (
+const ExpandToggle = ({
+	label,
+	expanded,
+	controls,
+	onToggle,
+}: ExpandToggleProps) => (
 	<Box
 		as="button"
 		type="button"
 		display="flex"
 		alignItems="center"
 		justifyContent="center"
+		padding="1"
 		aria-label={label}
 		aria-expanded={expanded}
 		aria-controls={controls || undefined}
 		className={expandButton}
+		onClick={(event: MouseEvent<HTMLButtonElement>) => {
+			event.stopPropagation();
+			onToggle();
+		}}
 	>
 		<Icon icon={CaretDownIcon} size="small" className={expandCaret} />
 	</Box>
@@ -195,7 +211,6 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 		const expanded = Boolean(expandable && incomingExpanded);
 		const hasLeadingCell = isChild || expandable !== undefined;
 		const childRowList = expanded ? Children.toArray(childRows) : [];
-		const ariaLevel = levelOf(isChild, hasLeadingCell);
 
 		const shouldAnimate = typeof staggerIndex === 'number';
 		const mergedStyle = shouldAnimate
@@ -209,7 +224,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 
 		const handleClick = (event: MouseEvent<HTMLTableRowElement>) => {
 			onClick?.(event);
-			if (expandable && !event.defaultPrevented) {
+			if (!event.defaultPrevented && !fromInteractiveChild(event)) {
 				onExpandedChange?.(!expanded);
 			}
 		};
@@ -225,9 +240,6 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 						id={childRow?.id}
 						display="contents"
 						role="row"
-						aria-level={ariaLevel}
-						aria-posinset={childRow?.posInSet}
-						aria-setsize={childRow?.setSize}
 						onClick={expandable ? handleClick : onClick}
 						className={clsx(className, {
 							[rowEntering]: shouldAnimate,
@@ -249,6 +261,9 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 									<ExpandToggle
 										label={expandLabel}
 										expanded={expanded}
+										onToggle={() =>
+											onExpandedChange?.(!expanded)
+										}
 										controls={childRowList
 											.map((_, index) =>
 												childRowId(index),
@@ -258,7 +273,9 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 								) : null}
 							</TableCell>
 						) : null}
-						{children}
+						<TableChildRowContextProvider value={null}>
+							{children}
+						</TableChildRowContextProvider>
 					</Box>
 				</TableRowContextProvider>
 				{childRowList.map((row, index) => (
@@ -268,11 +285,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 								? row.key
 								: index
 						}
-						value={{
-							id: childRowId(index),
-							posInSet: index + 1,
-							setSize: childRowList.length,
-						}}
+						value={{ id: childRowId(index) }}
 					>
 						{row}
 					</TableChildRowContextProvider>

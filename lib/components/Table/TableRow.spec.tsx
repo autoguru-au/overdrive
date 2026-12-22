@@ -34,9 +34,13 @@ const PAYMENTS: Payment[] = [
 const RollUp = ({
 	descending = false,
 	onMenu,
+	onRowClick,
+	onChange,
 }: {
 	descending?: boolean;
 	onMenu?: () => void;
+	onRowClick?: (event: React.MouseEvent<HTMLTableRowElement>) => void;
+	onChange?: (expanded: boolean) => void;
 }) => {
 	const [open, setOpen] = useState<Record<string, boolean>>({});
 	const rows = descending ? [...PAYMENTS].reverse() : PAYMENTS;
@@ -45,7 +49,7 @@ const RollUp = ({
 		<Table columnTemplate="auto 1fr auto">
 			<TableRowGroup>
 				<TableRow>
-					<TableHeadCell />
+					<TableHeadCell aria-label="Expand" />
 					<TableHeadCell>Reference</TableHeadCell>
 					<TableHeadCell>Actions</TableHeadCell>
 				</TableRow>
@@ -56,12 +60,14 @@ const RollUp = ({
 						key={payment.id}
 						expandable
 						expanded={open[payment.id]}
-						onExpandedChange={(expanded) =>
+						onClick={onRowClick}
+						onExpandedChange={(expanded) => {
+							onChange?.(expanded);
 							setOpen((prev) => ({
 								...prev,
 								[payment.id]: expanded,
-							}))
-						}
+							}));
+						}}
 						expandLabel={`Payments in ${payment.reference}`}
 						childRows={payment.children.map((child) => (
 							<TableRow key={child.id}>
@@ -72,13 +78,7 @@ const RollUp = ({
 					>
 						<TableCell>{payment.reference}</TableCell>
 						<TableCell>
-							<button
-								type="button"
-								onClick={(event) => {
-									event.stopPropagation();
-									onMenu?.();
-								}}
-							>
+							<button type="button" onClick={onMenu}>
 								{`Menu ${payment.reference}`}
 							</button>
 						</TableCell>
@@ -115,7 +115,7 @@ describe('<TableRow /> expansion', () => {
 		expect(toggle('Alpha')).not.toHaveAttribute('aria-controls');
 	});
 
-	it('points the toggle at the child rows and marks their level and position', async () => {
+	it('points the toggle at the child rows', async () => {
 		const user = userEvent.setup();
 		render(<RollUp />);
 
@@ -128,11 +128,9 @@ describe('<TableRow /> expansion', () => {
 			(id) => document.querySelector<HTMLElement>(`[id="${id}"]`)!,
 		);
 		expect(within(first).getByText('Bridgestone')).toBeInTheDocument();
-		expect(first).toHaveAttribute('aria-level', '2');
-		expect(first).toHaveAttribute('aria-posinset', '1');
-		expect(first).toHaveAttribute('aria-setsize', '2');
 		expect(first).toHaveAttribute('data-child');
-		expect(second).toHaveAttribute('aria-posinset', '2');
+		expect(first).not.toHaveAttribute('aria-level');
+		expect(within(second).getByText('Bob Jane')).toBeInTheDocument();
 	});
 
 	it('keeps two parents open at the same time', async () => {
@@ -157,7 +155,41 @@ describe('<TableRow /> expansion', () => {
 		expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'true');
 	});
 
-	it('does not toggle when a control inside the row stops the click', async () => {
+	it('calls onExpandedChange once per click', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(<RollUp onChange={onChange} />);
+
+		await user.click(toggle('Alpha'));
+		await user.keyboard('{Enter}');
+
+		expect(onChange).toHaveBeenCalledTimes(2);
+		expect(onChange).toHaveBeenNthCalledWith(1, true);
+		expect(onChange).toHaveBeenNthCalledWith(2, false);
+	});
+
+	it('does not toggle from a row click the consumer prevents', async () => {
+		const user = userEvent.setup();
+		render(<RollUp onRowClick={(event) => event.preventDefault()} />);
+
+		await user.click(screen.getByText('Alpha'));
+		expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'false');
+
+		await user.click(toggle('Alpha'));
+		expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('does not toggle the parent when a child row is clicked', async () => {
+		const user = userEvent.setup();
+		render(<RollUp />);
+
+		await user.click(toggle('Alpha'));
+		await user.click(screen.getByText('Bridgestone'));
+
+		expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('does not toggle when a control inside the row is used', async () => {
 		const user = userEvent.setup();
 		const onMenu = vi.fn();
 		render(<RollUp onMenu={onMenu} />);
@@ -168,14 +200,13 @@ describe('<TableRow /> expansion', () => {
 		expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'false');
 	});
 
-	it('keeps a row open when the parents are re-sorted', async () => {
+	it('keeps child rows under their parent when the parents are re-sorted', async () => {
 		const user = userEvent.setup();
 		const { rerender } = render(<RollUp />);
 
 		await user.click(toggle('Alpha'));
 		rerender(<RollUp descending />);
 
-		expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'true');
 		const rows = screen.getAllByRole('row').map((row) => row.textContent);
 		expect(rows.indexOf('Bridgestone')).toBe(
 			rows.findIndex((text) => text?.startsWith('Alpha')) + 1,
@@ -207,6 +238,39 @@ describe('<TableRow /> expansion', () => {
 		expect(child.querySelectorAll('td')).toHaveLength(2);
 	});
 
+	it('does not treat a table inside a child row as child rows', () => {
+		render(
+			<Table columnTemplate="auto 1fr">
+				<TableRowGroup>
+					<TableRow
+						expandable
+						expanded
+						childRows={[
+							<TableRow key="child">
+								<TableCell>
+									<Table columnTemplate="1fr">
+										<TableRowGroup>
+											<TableRow testId="inner">
+												<TableCell>Inner</TableCell>
+											</TableRow>
+										</TableRowGroup>
+									</Table>
+								</TableCell>
+							</TableRow>,
+						]}
+					>
+						<TableCell>Parent</TableCell>
+					</TableRow>
+				</TableRowGroup>
+			</Table>,
+		);
+
+		const inner = screen.getByTestId('inner');
+		expect(inner).not.toHaveAttribute('data-child');
+		expect(inner).not.toHaveAttribute('id');
+		expect(inner.querySelectorAll('td')).toHaveLength(1);
+	});
+
 	it('reserves an empty leading cell when expandable is false', () => {
 		render(
 			<Table columnTemplate="auto 1fr">
@@ -221,7 +285,6 @@ describe('<TableRow /> expansion', () => {
 		const row = screen.getByRole('row');
 		expect(row.querySelectorAll('td')).toHaveLength(2);
 		expect(within(row).queryByRole('button')).toBeNull();
-		expect(row).toHaveAttribute('aria-level', '1');
 	});
 
 	it('renders no leading cell when expandable is omitted', () => {
@@ -237,6 +300,6 @@ describe('<TableRow /> expansion', () => {
 
 		const row = screen.getByRole('row');
 		expect(row.querySelectorAll('td')).toHaveLength(1);
-		expect(row).not.toHaveAttribute('aria-level');
+		expect(row).not.toHaveAttribute('data-expandable');
 	});
 });

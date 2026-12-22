@@ -9,6 +9,7 @@ import { FlexStack } from '../Flex/FlexStack';
 import { Heading } from '../Heading/Heading';
 import { SearchBar } from '../SearchBar/SearchBar';
 import { Text } from '../Text/Text';
+import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 
 import { Table } from './Table';
 import { TableCell } from './TableCell';
@@ -1032,7 +1033,9 @@ const RollUpTable = ({
 			<Table columnTemplate="auto 1fr 2fr auto auto">
 				<TableRowGroup>
 					<TableRow>
-						<TableHeadCell />
+						<TableHeadCell>
+							<VisuallyHidden>Expand</VisuallyHidden>
+						</TableHeadCell>
 						<TableHeadCell>Reference</TableHeadCell>
 						<TableHeadCell>Description</TableHeadCell>
 						<TableHeadCell align="right">Amount</TableHeadCell>
@@ -1087,7 +1090,6 @@ const RollUpTable = ({
 									variant="secondary"
 									minimal
 									aria-label={`Download ${payment.reference}`}
-									onClick={(event) => event.stopPropagation()}
 								>
 									Download
 								</Button>
@@ -1100,25 +1102,21 @@ const RollUpTable = ({
 	);
 };
 
-const rollUpDocs = (story: string) => ({
-	docs: { description: { story } },
-});
+const rollUpParameters = { a11y: { test: 'error' } };
 
 /**
  * Roll-up rows, collapsed. `expandable` adds a leading cell with a disclosure
  * button; the row itself toggles too. The leading cell is an extra column, so
- * the table gives it a track in `columnTemplate` and the header row an empty
- * `TableHeadCell`. A payment with no children passes `expandable={false}`,
- * which keeps the leading cell empty so its columns still line up.
+ * the table gives it a track in `columnTemplate` and the header row a
+ * `TableHeadCell` holding a visually hidden label. A payment with no children
+ * passes `expandable={false}`, which keeps the leading cell empty so its
+ * columns still line up.
  *
- * Anything interactive in the row, such as the Download button here, calls
- * `event.stopPropagation()` in its click handler so it does not toggle the
- * row.
+ * A click on a button or link inside the row, such as Download here, does
+ * not toggle the row.
  */
 export const ExpandableCollapsed: Story = {
-	parameters: rollUpDocs(
-		'Collapsed roll-up rows. State is controlled and keyed by row id.',
-	),
+	parameters: rollUpParameters,
 	render: () => <RollUpTable />,
 };
 
@@ -1129,6 +1127,7 @@ export const ExpandableCollapsed: Story = {
  * their columns line up with the parent's.
  */
 export const ExpandableExpanded: Story = {
+	parameters: rollUpParameters,
 	render: () => <RollUpTable initiallyOpen={['p1']} />,
 };
 
@@ -1137,6 +1136,7 @@ export const ExpandableExpanded: Story = {
  * id, not a single value, so opening one never closes another.
  */
 export const ExpandableTwoOpen: Story = {
+	parameters: rollUpParameters,
 	render: () => <RollUpTable initiallyOpen={['p1', 'p2']} />,
 };
 
@@ -1149,7 +1149,8 @@ export const ExpandableTwoOpen: Story = {
  * Try "Midas": the second payment stays, and opening it shows the match.
  */
 export const ExpandableSearchReturnsParent: Story = {
-	render: () => <RollUpTable withSearch initiallyOpen={['p2']} />,
+	parameters: rollUpParameters,
+	render: () => <RollUpTable withSearch />,
 };
 
 /**
@@ -1159,7 +1160,7 @@ export const ExpandableSearchReturnsParent: Story = {
  */
 export const ExpandableInteractionTest: Story = {
 	tags: ['test', '!autodocs', 'skip-themes'],
-	parameters: { chromatic: { disable: true } },
+	parameters: { ...rollUpParameters, chromatic: { disable: true } },
 	render: () => <RollUpTable />,
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
@@ -1188,7 +1189,7 @@ export const ExpandableInteractionTest: Story = {
 			await expect(canvas.queryByText(childText)).toBeNull();
 		});
 
-		await step('a row click expands it', async () => {
+		await step('A row click expands it', async () => {
 			await userEvent.click(canvas.getByText(ROLL_UP[0].description));
 			await expect(toggle()).toHaveAttribute('aria-expanded', 'true');
 		});
