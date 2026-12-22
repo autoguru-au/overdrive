@@ -7,6 +7,8 @@ import { overdriveTokens as tokens } from '../../themes/theme.css';
 // Declared here too, so the order holds wherever a bundler puts this file.
 globalLayer(LAYER_ORDER);
 
+const INLINE_FLEX = 'inline-flex';
+
 /** The box and type every look shares. */
 const base = {
 	display: 'inline-block',
@@ -216,7 +218,7 @@ export const styledGhostBadge = recipe({
 		alignItems: 'center',
 		backgroundColor: 'transparent',
 		color: tokens.color.foreground.secondary,
-		display: 'inline-flex',
+		display: INLINE_FLEX,
 		fontWeight: tokens.typography.fontWeight.semiBold,
 		letterSpacing: 'normal',
 		paddingBlock: base.padding,
@@ -264,7 +266,7 @@ export const ghostIcon = recipe({
 export const withIcon = recipe({
 	base: {
 		alignItems: 'center',
-		display: 'inline-flex',
+		display: INLINE_FLEX,
 		gap: tokens.space[1],
 		maxInlineSize: '100%',
 	},
@@ -287,4 +289,211 @@ export const iconLabel = style({
 	minInlineSize: 0,
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
+});
+
+/** The type and padding of each size of a sentence-case badge. */
+const sentenceSizes = {
+	small: {
+		fontSize: tokens.typography.size.p3.fontSize,
+		paddingBlock: tokens.space[1],
+		paddingInline: tokens.space[1],
+	},
+	standard: {
+		fontSize: tokens.typography.size.p2.fontSize,
+		paddingBlock: tokens.space[1],
+		paddingInline: tokens.space[2],
+	},
+	large: {
+		fontSize: tokens.typography.size.p1.fontSize,
+		paddingBlock: tokens.space[2],
+		paddingInline: tokens.space[2],
+	},
+} as const satisfies Record<string, StyleRule>;
+
+type BadgeSize = keyof typeof sentenceSizes;
+
+/**
+ * The box and type every sentence-case look shares. The label keeps the case it was
+ * given, and the resets stop an ancestor's case or spacing leaking in.
+ */
+const sentenceBase = {
+	display: 'inline-block',
+	overflow: 'hidden',
+	fontWeight: tokens.typography.fontWeight.bold,
+	letterSpacing: 'normal',
+	textOverflow: 'ellipsis',
+	textTransform: 'none',
+	lineHeight: '1',
+	whiteSpace: 'nowrap',
+	...sentenceSizes.standard,
+} as const satisfies StyleRule;
+
+/** The sentence-case fill and label of each colour, standard look then inverted. */
+const sentenceFills = {
+	neutral: {
+		standard: {
+			backgroundColor: tokens.color.foreground.secondary,
+			color: tokens.color.foreground.reverse,
+		},
+		inverted: {
+			backgroundColor: tokens.color.background.emphasisInactive,
+			color: tokens.color.foreground.secondary,
+		},
+	},
+	blue: {
+		standard: {
+			backgroundColor: tokens.color.info.foreground,
+			color: tokens.color.foreground.reverse,
+		},
+		inverted: {
+			backgroundColor: tokens.color.info.backgroundSubtle,
+			color: tokens.color.info.text,
+		},
+	},
+	green: {
+		standard: {
+			backgroundColor: tokens.color.success.backgroundStrong,
+			color: tokens.color.foreground.reverse,
+		},
+		inverted: {
+			backgroundColor: tokens.color.success.backgroundSubtle,
+			color: tokens.color.success.text,
+		},
+	},
+	red: {
+		standard: {
+			backgroundColor: tokens.color.alert.foreground,
+			color: tokens.color.foreground.reverse,
+		},
+		inverted: {
+			backgroundColor: tokens.color.alert.backgroundSubtle,
+			color: tokens.color.alert.text,
+		},
+	},
+	yellow: {
+		standard: {
+			backgroundColor: tokens.color.warning.backgroundStrong,
+			color: tokens.color.warning.text,
+		},
+		inverted: {
+			backgroundColor: tokens.color.warning.backgroundSubtle,
+			color: tokens.color.warning.text,
+		},
+	},
+} as const satisfies Record<
+	BadgeColour,
+	Record<'standard' | 'inverted', StyleRule>
+>;
+
+/**
+ * The filled looks with `uppercase={false}`. Every label holds at least 4.5:1 against its
+ * fill.
+ */
+export const styledSentenceBadge = recipe({
+	base: layered(sentenceBase),
+	variants: {
+		colour: {
+			neutral: {},
+			red: {},
+			green: {},
+			blue: {},
+			yellow: {},
+		},
+		inverted: {
+			true: {},
+			false: {},
+		},
+		size: {
+			small: layered(sentenceSizes.small),
+			standard: layered(sentenceSizes.standard),
+			large: layered(sentenceSizes.large),
+		},
+	},
+	compoundVariants: (Object.keys(sentenceFills) as BadgeColour[]).flatMap(
+		(colour) => [
+			{
+				variants: { colour, inverted: false },
+				style: layered(sentenceFills[colour].standard),
+			},
+			{
+				variants: { colour, inverted: true },
+				style: layered(sentenceFills[colour].inverted),
+			},
+		],
+	),
+});
+
+/**
+ * The type and padding of a sentence-case outlined badge. The border comes out of
+ * the block padding, so it is as tall as a filled one, and a one-character
+ * badge is a square.
+ */
+const sentenceInsideOutline = (size: BadgeSize) => {
+	const { fontSize, paddingBlock, paddingInline } = sentenceSizes[size];
+
+	return layered({
+		fontSize,
+		minInlineSize: `calc(1em + 2 * ${paddingBlock})`,
+		paddingBlock: `calc(${paddingBlock} - ${OUTLINE_WIDTH})`,
+		paddingInline,
+	});
+};
+
+/** The outlined look with `uppercase={false}`. `colour` tints the border only. */
+export const styledOutlinedSentenceBadge = recipe({
+	base: layered({
+		...sentenceBase,
+		backgroundColor: tokens.color.background.default,
+		borderStyle: 'solid',
+		borderWidth: OUTLINE_WIDTH,
+		color: tokens.color.foreground.primary,
+		textAlign: 'center',
+	}),
+	variants: {
+		colour: {
+			neutral: layered({ borderColor: tokens.color.border.strong }),
+			red: layered({ borderColor: tokens.color.alert.foreground }),
+			green: layered({
+				borderColor: tokens.color.success.backgroundStrong,
+			}),
+			blue: layered({ borderColor: tokens.color.info.foreground }),
+			yellow: layered({ borderColor: tokens.color.warning.foreground }),
+		},
+		size: {
+			small: sentenceInsideOutline('small'),
+			standard: sentenceInsideOutline('standard'),
+			large: sentenceInsideOutline('large'),
+		},
+	},
+});
+
+/** A sentence-case ghost badge at a size, held to the height of a filled one. */
+const sentenceGhostSize = (size: BadgeSize) => {
+	const { fontSize, paddingBlock } = sentenceSizes[size];
+
+	return layered({
+		blockSize: `calc(${fontSize} + 2 * ${paddingBlock})`,
+		fontSize,
+		paddingBlock,
+	});
+};
+
+/** The ghost look with `uppercase={false}`: only the label and its icon. */
+export const styledGhostSentenceBadge = recipe({
+	base: layered({
+		...sentenceBase,
+		alignItems: 'center',
+		backgroundColor: 'transparent',
+		color: tokens.color.foreground.secondary,
+		display: INLINE_FLEX,
+		fontWeight: tokens.typography.fontWeight.semiBold,
+		paddingInline: 0,
+	}),
+	variants: {
+		size: {
+			small: sentenceGhostSize('small'),
+			standard: sentenceGhostSize('standard'),
+			large: sentenceGhostSize('large'),
+		},
+	},
 });

@@ -156,6 +156,104 @@ const surfaceLooks = [
 
 const looks = [...surfaceLooks, 'ghost'] as const;
 
+const filledLooks = ['standard', 'inverted'] as const satisfies ReadonlyArray<
+	BadgeProps['look']
+>;
+
+/** The height each size draws at with `uppercase={false}`. */
+const heights = {
+	small: 20,
+	standard: 22,
+	large: 32,
+} as const satisfies Record<(typeof sizes)[number], number>;
+
+/**
+ * `uppercase={false}`: every colour of the standard and inverted looks at
+ * every size, one size to a row. Labels show exactly as passed in, with no
+ * added letter-spacing. Without it a badge keeps its uppercase look.
+ */
+export const SentenceCaseAllCombinations: Story = {
+	tags: ['test'],
+	args: {
+		uppercase: false,
+		label: 'Titanium',
+	},
+	render: (args) => (
+		<Box display="flex" flexDirection="column" gap="5">
+			{filledLooks.map((look) => (
+				<Box key={look} display="flex" flexDirection="column" gap="3">
+					{sizes.map((size) => (
+						<Box
+							key={size}
+							alignItems="center"
+							display="flex"
+							flexWrap="wrap"
+							gap="2"
+						>
+							{colours.map((colour) => (
+								<Badge
+									key={colour}
+									{...args}
+									colour={colour}
+									look={look}
+									size={size}
+									testId={`badge-${look}-${size}-${colour}`}
+								/>
+							))}
+						</Box>
+					))}
+				</Box>
+			))}
+		</Box>
+	),
+	play: async ({ args, canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step('the label keeps the case it was given', async () => {
+			const badge = canvas.getAllByTestId(
+				'badge-standard-standard-neutral',
+			)[0];
+			const { letterSpacing, textTransform } = getComputedStyle(badge);
+
+			await expect(badge).toHaveTextContent(args.label);
+			await expect(textTransform).toBe('none');
+			await expect(letterSpacing).toBe('normal');
+		});
+
+		for (const size of sizes) {
+			await step(
+				`a ${size} badge is ${heights[size]}px tall`,
+				async () => {
+					for (const look of filledLooks) {
+						const badge = canvas.getAllByTestId(
+							`badge-${look}-${size}-neutral`,
+						)[0];
+
+						await expect(badge.getBoundingClientRect().height).toBe(
+							heights[size],
+						);
+					}
+				},
+			);
+		}
+
+		await step('each look gives every colour its own fill', async () => {
+			for (const look of filledLooks) {
+				const fills = colours.map(
+					(colour) =>
+						getComputedStyle(
+							canvas.getAllByTestId(
+								`badge-${look}-standard-${colour}`,
+							)[0],
+						).backgroundColor,
+				);
+
+				await expect(new Set(fills).size).toBe(colours.length);
+			}
+		});
+	},
+};
+
 /**
  * The outlined look: a bordered badge on the default surface, with its label
  * in body ink. It is the quiet one of the bordered looks, for a label that

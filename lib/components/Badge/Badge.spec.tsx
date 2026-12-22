@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 
 import { Badge } from './Badge';
+import * as styles from './Badge.css';
 
 /** The badge's children, an icon by name and the label by its text. */
 const parts = (container: HTMLElement) =>
@@ -35,6 +36,28 @@ describe('<Badge />', () => {
 			<Badge className="badge-class" label="Hello World!" />,
 		);
 		expect(container.firstChild!.firstChild).toHaveClass('badge-class');
+	});
+
+	describe('uppercase', () => {
+		const filled = {
+			colour: 'neutral',
+			inverted: false,
+			size: 'standard',
+		} as const;
+
+		it('should keep the uppercase look by default', () => {
+			render(<Badge label="Titanium" testId="badge" />);
+			const badge = screen.getByTestId('badge');
+			expect(badge).toHaveClass(styles.styledBadge(filled));
+			expect(badge).not.toHaveClass(styles.styledSentenceBadge(filled));
+		});
+
+		it('should take the sentence-case look only when opted out', () => {
+			render(<Badge uppercase={false} label="Titanium" testId="badge" />);
+			const badge = screen.getByTestId('badge');
+			expect(badge).toHaveClass(styles.styledSentenceBadge(filled));
+			expect(badge).not.toHaveClass(styles.styledBadge(filled));
+		});
 	});
 
 	describe('with an icon', () => {
