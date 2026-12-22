@@ -1,0 +1,1 @@
+import{L as a}from"./iframe-DfdXKZAF.js";var s="za95nn0",e=a({defaultClassName:"za95nn3 za95nn2",variantClassNames:{isMonospace:{true:"za95nn4 za95nn1",false:"za95nn5"}},defaultVariants:{isMonospace:!1},compoundVariants:[]});export{s as c,e as f};

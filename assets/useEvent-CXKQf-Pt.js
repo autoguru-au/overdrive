@@ -1,0 +1,1 @@
+import{$,a as o}from"./useEffectEvent-_XTGe5N9.js";import{r as u}from"./iframe-DfdXKZAF.js";function p(f,r,a,t){let c=$(a),e=a==null;u.useEffect(()=>{if(!(e||f.current==null))return o(f.current,r,c,t)},[f,r,t,e])}export{p as $};
