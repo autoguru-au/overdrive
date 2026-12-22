@@ -53,6 +53,15 @@ const meta: Meta<typeof TableRow> = {
 				defaultValue: { summary: 'undefined (no accent)' },
 			},
 		},
+		selected: {
+			control: 'boolean',
+			description:
+				"Marks the row as selected: the selected background plus a 2px brand bar on the first cell's left edge. Mirrored to `aria-selected`; leave undefined on rows that cannot be selected.",
+			table: {
+				type: { summary: 'boolean' },
+				defaultValue: { summary: 'undefined (not selectable)' },
+			},
+		},
 		hover: {
 			control: 'boolean',
 			description:
@@ -916,5 +925,137 @@ export const IntentNoLayoutShift: StoryObj<IntentLayoutArgs> = {
 				await expect(measured()).toEqual(before);
 			});
 		}
+	},
+};
+
+const stateRows = [
+	{ id: 1_523_036, state: 'Default', rego: 'DB40ZI', selected: false },
+	{ id: 1_522_939, state: 'Hover me', rego: 'CX72RM', selected: false },
+	{ id: 1_522_871, state: 'Selected', rego: 'FA18PQ', selected: true },
+	{
+		id: 1_522_804,
+		state: 'Selected, hover me',
+		rego: 'EK55TW',
+		selected: true,
+	},
+];
+
+const RowStatesTable = () => (
+	<Table columnTemplate="1fr auto auto">
+		<TableRowGroup>
+			<TableRow>
+				<TableHeadCell>State</TableHeadCell>
+				<TableHeadCell>Rego</TableHeadCell>
+				<TableHeadCell align="right">Action</TableHeadCell>
+			</TableRow>
+		</TableRowGroup>
+		<TableRowGroup>
+			{stateRows.map((row) => (
+				<TableRow key={row.id} selected={row.selected}>
+					<TableCell>{row.state}</TableCell>
+					<TableCell>{row.rego}</TableCell>
+					<TableCell align="right">
+						<Button size="small" variant="secondary">
+							Edit
+						</Button>
+					</TableCell>
+				</TableRow>
+			))}
+		</TableRowGroup>
+	</Table>
+);
+
+/**
+ * The four row states. Hover paints the row in the hover tint. `selected`
+ * paints the selected background and a 2px brand bar along the left edge of
+ * the first cell; hovering a selected row swaps in the hover tint and keeps
+ * the bar. Hover the rows by hand to see it.
+ *
+ * Keyboard focus inside a row draws a focus ring around the whole row, so it
+ * reads differently from hover. Tab to an Edit button to see it.
+ *
+ * Every row here is selectable, so each carries `aria-selected`.
+ */
+export const RowStates: Story = {
+	render: () => <RowStatesTable />,
+};
+
+const SELECTED_BAR = '2px 0px 0px 0px inset';
+
+const columnEdges = (row: HTMLElement) =>
+	within(row)
+		.getAllByRole('gridcell')
+		.map((cell) => {
+			const text = cell.querySelector('span') ?? cell;
+			return [
+				cell.getBoundingClientRect().left,
+				cell.getBoundingClientRect().width,
+				text.getBoundingClientRect().left,
+			];
+		});
+
+/**
+ * Interaction Test: `selected` reaches assistive tech, paints the selected
+ * background and the bar on the first cell only, moves no cell, and keyboard
+ * focus in a row rings every cell of it.
+ */
+export const RowStatesInteractionTest: Story = {
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disable: true } },
+	render: () => <RowStatesTable />,
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const [, ...bodyRows] = canvas.getAllByRole('row');
+		const [plain, , selected] = bodyRows;
+		const cellsOf = (row: HTMLElement) =>
+			within(row).getAllByRole('gridcell');
+
+		await step('selected is exposed as aria-selected', async () => {
+			for (const [index, row] of bodyRows.entries()) {
+				await expect(row).toHaveAttribute(
+					'aria-selected',
+					String(stateRows[index].selected),
+				);
+			}
+		});
+
+		await step('a selected row paints its own background', async () => {
+			const [plainCell] = cellsOf(plain);
+			for (const cell of cellsOf(selected)) {
+				await expect(getComputedStyle(cell).backgroundColor).not.toBe(
+					getComputedStyle(plainCell).backgroundColor,
+				);
+			}
+		});
+
+		await step('only the first cell carries the bar', async () => {
+			const [first, ...rest] = cellsOf(selected);
+			await expect(getComputedStyle(first).boxShadow).toContain(
+				SELECTED_BAR,
+			);
+			for (const cell of [...rest, ...cellsOf(plain)]) {
+				await expect(getComputedStyle(cell).boxShadow).not.toContain(
+					SELECTED_BAR,
+				);
+			}
+		});
+
+		await step('the bar moves no cell and no text', async () => {
+			await expect(columnEdges(selected)).toEqual(columnEdges(plain));
+		});
+
+		await step('keyboard focus rings every cell of its row', async () => {
+			await userEvent.tab();
+			const focusedRow = document.activeElement?.closest('tr');
+			await expect(focusedRow).toBe(plain);
+			for (const cell of cellsOf(plain)) {
+				await expect(getComputedStyle(cell).boxShadow).toContain(
+					'inset',
+				);
+			}
+			for (const cell of cellsOf(bodyRows[1])) {
+				await expect(getComputedStyle(cell).boxShadow).toBe('none');
+			}
+		});
 	},
 };

@@ -355,6 +355,62 @@ describe('<Table />', () => {
 
 			expect(getByRole('row')).not.toHaveAttribute('data-hover');
 		});
+
+		it.each([
+			[true, 'true'],
+			[false, 'false'],
+		])(
+			'should mirror selected={%s} to aria-selected',
+			(selected, expected) => {
+				const { getByRole } = render(
+					<Table columnTemplate="">
+						<TableRowGroup>
+							<TableRow selected={selected}>
+								<TableCell>test child</TableCell>
+							</TableRow>
+						</TableRowGroup>
+					</Table>,
+				);
+
+				expect(getByRole('row')).toHaveAttribute(
+					'aria-selected',
+					expected,
+				);
+			},
+		);
+
+		it('should set data-selected only when selected', () => {
+			const { getAllByRole } = render(
+				<Table columnTemplate="">
+					<TableRowGroup>
+						<TableRow selected>
+							<TableCell>selected</TableCell>
+						</TableRow>
+						<TableRow selected={false}>
+							<TableCell>not selected</TableCell>
+						</TableRow>
+					</TableRowGroup>
+				</Table>,
+			);
+
+			const [selectedRow, plainRow] = getAllByRole('row');
+			expect(selectedRow).toHaveAttribute('data-selected');
+			expect(plainRow).not.toHaveAttribute('data-selected');
+		});
+
+		it('should leave aria-selected off a row that cannot be selected', () => {
+			const { getByRole } = render(
+				<Table columnTemplate="">
+					<TableRowGroup>
+						<TableRow>
+							<TableCell>test child</TableCell>
+						</TableRow>
+					</TableRowGroup>
+				</Table>,
+			);
+
+			expect(getByRole('row')).not.toHaveAttribute('aria-selected');
+		});
 	});
 
 	describe('when implemented', () => {
