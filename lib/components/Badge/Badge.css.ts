@@ -7,6 +7,8 @@ import { overdriveTokens as tokens } from '../../themes/theme.css';
 // Declared here too, so the order holds wherever a bundler puts this file.
 globalLayer(LAYER_ORDER);
 
+const INLINE_FLEX = 'inline-flex';
+
 /** The box and type every look shares. */
 const base = {
 	display: 'inline-block',
@@ -216,7 +218,7 @@ export const styledGhostBadge = recipe({
 		alignItems: 'center',
 		backgroundColor: 'transparent',
 		color: tokens.color.foreground.secondary,
-		display: 'inline-flex',
+		display: INLINE_FLEX,
 		fontWeight: tokens.typography.fontWeight.semiBold,
 		letterSpacing: 'normal',
 		paddingBlock: base.padding,
@@ -264,7 +266,7 @@ export const ghostIcon = recipe({
 export const withIcon = recipe({
 	base: {
 		alignItems: 'center',
-		display: 'inline-flex',
+		display: INLINE_FLEX,
 		gap: tokens.space[1],
 		maxInlineSize: '100%',
 	},
@@ -483,7 +485,7 @@ export const styledGhostSentenceBadge = recipe({
 		alignItems: 'center',
 		backgroundColor: 'transparent',
 		color: tokens.color.foreground.secondary,
-		display: 'inline-flex',
+		display: INLINE_FLEX,
 		fontWeight: tokens.typography.fontWeight.semiBold,
 		paddingInline: 0,
 	}),
