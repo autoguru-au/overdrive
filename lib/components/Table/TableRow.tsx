@@ -19,6 +19,7 @@ import { Icon } from '../Icon/Icon';
 
 import { TableCell } from './TableCell';
 import {
+	contentCell,
 	expandButton,
 	expandCaret,
 	rowEntering,
@@ -29,6 +30,7 @@ import {
 	type TableRowContext,
 	TableRowContextProvider,
 	useTableChildRowContext,
+	useTableContext,
 } from './context';
 
 export interface TableRowProps extends TestIdProp {
@@ -125,6 +127,18 @@ export interface TableRowProps extends TestIdProp {
 	childRows?: ReactNode;
 
 	/**
+	 * Free content shown under this row while it is expanded, such as a
+	 * description, a card or a form. It renders in one full-width row whose
+	 * single cell spans every column, below any `childRows`. Like
+	 * `childRows`, it is not rendered while the row is collapsed, and the
+	 * disclosure button's `aria-controls` points at it while it is open.
+	 *
+	 * A click inside it never toggles the row. It takes the child-row
+	 * background and no hover wash, and gets the table's cell padding.
+	 */
+	expandedContent?: ReactNode;
+
+	/**
 	 * The accessible name of the disclosure button. It does not change with
 	 * the state: `aria-expanded` announces that. Every expandable row shows
 	 * the same button, so name the row it acts on, such as
@@ -185,6 +199,33 @@ const ExpandToggle = ({
 	</Box>
 );
 
+const ContentRow = ({ id, children }: { id: string; children: ReactNode }) => {
+	const tableContext = useTableContext();
+
+	return (
+		<Box
+			as="tr"
+			id={id}
+			display="contents"
+			role="row"
+			odComponent="table-row-content"
+			{...dataAttrs({ child: true })}
+		>
+			<Box
+				as="td"
+				role="gridcell"
+				padding={tableContext.padding ?? 'none'}
+				borderBottomWidth="1"
+				className={contentCell}
+			>
+				<TableChildRowContextProvider value={null}>
+					{children}
+				</TableChildRowContextProvider>
+			</Box>
+		</Box>
+	);
+};
+
 export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 	(
 		{
@@ -199,6 +240,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 			expanded: incomingExpanded = false,
 			onExpandedChange,
 			childRows,
+			expandedContent,
 			expandLabel = 'Child rows',
 			testId,
 		},
@@ -230,6 +272,15 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 		};
 
 		const childRowId = (index: number) => `${id}-child-${index}`;
+		const contentRowId = `${id}-content`;
+		const hasContent =
+			expanded &&
+			expandedContent !== undefined &&
+			expandedContent !== null;
+		const controlledIds = [
+			...childRowList.map((_, index) => childRowId(index)),
+			...(hasContent ? [contentRowId] : []),
+		];
 
 		return (
 			<>
@@ -264,11 +315,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 										onToggle={() =>
 											onExpandedChange?.(!expanded)
 										}
-										controls={childRowList
-											.map((_, index) =>
-												childRowId(index),
-											)
-											.join(' ')}
+										controls={controlledIds.join(' ')}
 									/>
 								) : null}
 							</TableCell>
@@ -290,6 +337,9 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 						{row}
 					</TableChildRowContextProvider>
 				))}
+				{hasContent ? (
+					<ContentRow id={contentRowId}>{expandedContent}</ContentRow>
+				) : null}
 			</>
 		);
 	},

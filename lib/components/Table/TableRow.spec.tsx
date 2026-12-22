@@ -271,6 +271,85 @@ describe('<TableRow /> expansion', () => {
 		expect(inner.querySelectorAll('td')).toHaveLength(1);
 	});
 
+	it('shows expandedContent in one full-width row only while expanded', async () => {
+		const user = userEvent.setup();
+		const Detail = () => {
+			const [open, setOpen] = useState(false);
+			return (
+				<Table columnTemplate="auto 1fr 1fr">
+					<TableRowGroup>
+						<TableRow
+							expandable
+							expanded={open}
+							onExpandedChange={setOpen}
+							expandLabel="Details"
+							expandedContent={
+								<label>
+									Note
+									<input type="text" />
+								</label>
+							}
+						>
+							<TableCell>Parent</TableCell>
+							<TableCell>Amount</TableCell>
+						</TableRow>
+					</TableRowGroup>
+				</Table>
+			);
+		};
+		render(<Detail />);
+		const button = screen.getByRole('button', { name: 'Details' });
+
+		expect(screen.queryByRole('textbox')).toBeNull();
+		expect(button).not.toHaveAttribute('aria-controls');
+
+		await user.click(button);
+		const row = document.querySelector<HTMLElement>(
+			`[id="${button.getAttribute('aria-controls')}"]`,
+		)!;
+		expect(row).toHaveAttribute('role', 'row');
+		expect(within(row).getAllByRole('gridcell')).toHaveLength(1);
+
+		await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Hi');
+		await user.click(screen.getByText('Note'));
+		expect(button).toHaveAttribute('aria-expanded', 'true');
+		expect(screen.getByRole('textbox')).toHaveValue('Hi');
+
+		await user.click(button);
+		expect(screen.queryByRole('textbox')).toBeNull();
+	});
+
+	it('points the toggle at both child rows and expandedContent', () => {
+		render(
+			<Table columnTemplate="auto 1fr">
+				<TableRowGroup>
+					<TableRow
+						expandable
+						expanded
+						expandLabel="Details"
+						childRows={[
+							<TableRow key="c">
+								<TableCell>Child</TableCell>
+							</TableRow>,
+						]}
+						expandedContent="Summary"
+					>
+						<TableCell>Parent</TableCell>
+					</TableRow>
+				</TableRowGroup>
+			</Table>,
+		);
+
+		const ids = screen
+			.getByRole('button', { name: 'Details' })
+			.getAttribute('aria-controls')!
+			.split(' ');
+		expect(ids).toHaveLength(2);
+		const rows = screen.getAllByRole('row');
+		expect(rows.at(-1)).toHaveTextContent('Summary');
+		expect(rows.at(-1)!.id).toBe(ids[1]);
+	});
+
 	it('reserves an empty leading cell when expandable is false', () => {
 		render(
 			<Table columnTemplate="auto 1fr">

@@ -9,6 +9,7 @@ import { FlexStack } from '../Flex/FlexStack';
 import { Heading } from '../Heading/Heading';
 import { SearchBar } from '../SearchBar/SearchBar';
 import { Text } from '../Text/Text';
+import { TextInput } from '../TextInput/TextInput';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 
 import { Table } from './Table';
@@ -1201,6 +1202,137 @@ export const ExpandableInteractionTest: Story = {
 				}),
 			);
 			await expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+		});
+	},
+};
+
+const PaymentNoteTable = () => {
+	const [open, setOpen] = useState<Record<string, boolean>>({});
+
+	return (
+		<Table columnTemplate="auto 1fr 2fr auto">
+			<TableRowGroup>
+				<TableRow>
+					<TableHeadCell>
+						<VisuallyHidden>Expand</VisuallyHidden>
+					</TableHeadCell>
+					<TableHeadCell>Reference</TableHeadCell>
+					<TableHeadCell>Description</TableHeadCell>
+					<TableHeadCell align="right">Amount</TableHeadCell>
+				</TableRow>
+			</TableRowGroup>
+			<TableRowGroup>
+				{ROLL_UP.map((payment) => (
+					<TableRow
+						key={payment.id}
+						expandable
+						expanded={open[payment.id]}
+						onExpandedChange={(expanded) =>
+							setOpen((prev) => ({
+								...prev,
+								[payment.id]: expanded,
+							}))
+						}
+						expandLabel={`Details of ${payment.reference}`}
+						expandedContent={
+							<FlexStack gap="3">
+								<Text size="3" color="secondary">
+									{`${payment.description} across ${payment.children.length || 1} supplier(s). Add a note for the fleet manager.`}
+								</Text>
+								<TextInput
+									name={`note-${payment.id}`}
+									placeholder={`Note for ${payment.reference}`}
+								/>
+								<Box>
+									<Button size="small" variant="primary">
+										Save note
+									</Button>
+								</Box>
+							</FlexStack>
+						}
+					>
+						<TableCell>
+							<Text size="3" strong>
+								{payment.reference}
+							</Text>
+						</TableCell>
+						<TableCell>{payment.description}</TableCell>
+						<TableCell align="right">{payment.amount}</TableCell>
+					</TableRow>
+				))}
+			</TableRowGroup>
+		</Table>
+	);
+};
+
+/**
+ * Free content instead of child rows. `expandedContent` takes any node, such
+ * as a description, a card or a form, and shows it in one full-width row
+ * under the parent while it is expanded. Its single cell spans every column
+ * and gets the table's cell padding. A click or typing inside it never
+ * toggles the row.
+ */
+export const ExpandableWithContent: Story = {
+	parameters: rollUpParameters,
+	render: () => <PaymentNoteTable />,
+};
+
+/**
+ * Interaction test: `expandedContent` mounts only while expanded, sits in a
+ * full-width row the toggle's `aria-controls` points at, and a click or
+ * typing inside it leaves the row open.
+ */
+export const ExpandableContentInteractionTest: Story = {
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { ...rollUpParameters, chromatic: { disable: true } },
+	render: () => <PaymentNoteTable />,
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const payment = ROLL_UP[0];
+		const toggle = () =>
+			canvas.getByRole('button', {
+				name: `Details of ${payment.reference}`,
+			});
+		const note = () =>
+			canvas.queryByRole('textbox', {
+				name: `Note for ${payment.reference}`,
+			});
+
+		await step('Collapsed, the content is not rendered', async () => {
+			await expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+			await expect(note()).toBeNull();
+		});
+
+		await step(
+			'Expanding shows the content in a full-width row',
+			async () => {
+				await userEvent.click(toggle());
+				await expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+				const row = canvasElement.querySelector<HTMLElement>(
+					`[id="${toggle().getAttribute('aria-controls')}"]`,
+				)!;
+				await expect(row).toHaveAttribute('role', 'row');
+				const cell = within(row).getByRole('gridcell');
+				const grid = canvas.getAllByRole('grid')[0];
+				await expect(cell.getBoundingClientRect().width).toBeCloseTo(
+					grid.getBoundingClientRect().width,
+					0,
+				);
+			},
+		);
+
+		await step('Typing and clicking inside keep the row open', async () => {
+			await userEvent.type(note()!, 'Checked with supplier');
+			await expect(note()).toHaveValue('Checked with supplier');
+			await userEvent.click(
+				canvas.getAllByRole('button', { name: 'Save note' })[0],
+			);
+			await expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+		});
+
+		await step('Collapsing removes the content', async () => {
+			await userEvent.click(toggle());
+			await expect(note()).toBeNull();
 		});
 	},
 };

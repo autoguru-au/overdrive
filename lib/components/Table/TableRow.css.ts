@@ -106,3 +106,13 @@ export const expandCaret = style({
 		},
 	},
 });
+
+export const contentCell = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			backgroundColor: vars.color.background.emphasisLight,
+			borderBottomColor: vars.color.border.default,
+			gridColumn: '1 / -1',
+		},
+	},
+});
