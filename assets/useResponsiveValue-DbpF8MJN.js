@@ -1,0 +1,1 @@
+import{h as a,r as u}from"./iframe-CsIbpVR9.js";import{u as i}from"./useMedia-BTFEXs6w.js";import{g as m}from"./resolveResponsiveProps-CP_q2s1w.js";function p(r,n){if(!a)return null;if(!Array.isArray(r))return r;const e=i(["mobile","tablet","desktop","largeDesktop"]).reduce((t,o,s)=>(o&&(t=s+1),t),1);return u.useMemo(()=>m(r,e),[r,e])}export{p as u};

@@ -1,1 +1,0 @@
-import{$ as f}from"./iframe-DuyH2foq.js";let r=new Map;function d(e){let{locale:a}=f(),t=a+(e?Object.entries(e).sort((l,$)=>l[0]<$[0]?-1:1).join():"");if(r.has(t))return r.get(t);let c=new Intl.Collator(a,e);return r.set(t,c),c}export{d as $};
