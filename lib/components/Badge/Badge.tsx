@@ -34,6 +34,13 @@ interface BadgeBaseProps extends TestIdProp {
 	 * @default 'start'
 	 */
 	iconPosition?: 'start' | 'end';
+	/**
+	 * Sets the label in uppercase. Pass `false` to show the label in the case
+	 * it was given, with the newer sizes and colours that go with it. A ghost
+	 * label is never uppercase; `false` only gives it the newer sizes
+	 * @default true
+	 */
+	uppercase?: boolean;
 }
 
 interface BadgeSurfaceProps {
@@ -81,6 +88,7 @@ export const Badge = ({
 	testId,
 	icon,
 	iconPosition = 'start',
+	uppercase = true,
 }: BadgeProps) => {
 	invariant(
 		['string', 'number'].includes(typeof label),
@@ -91,11 +99,23 @@ export const Badge = ({
 		'Badge `look="ghost"` needs an `icon`: without one it is plain grey text',
 	);
 
+	const recipes = uppercase
+		? {
+				filled: styles.styledBadge,
+				outlined: styles.styledOutlinedBadge,
+				ghost: styles.styledGhostBadge,
+			}
+		: {
+				filled: styles.styledSentenceBadge,
+				outlined: styles.styledOutlinedSentenceBadge,
+				ghost: styles.styledGhostSentenceBadge,
+			};
+
 	const badgeStyle = {
-		outlined: () => styles.styledOutlinedBadge({ colour, size }),
-		ghost: () => styles.styledGhostBadge({ size }),
-		standard: () => styles.styledBadge({ colour, inverted: false, size }),
-		inverted: () => styles.styledBadge({ colour, inverted: true, size }),
+		outlined: () => recipes.outlined({ colour, size }),
+		ghost: () => recipes.ghost({ size }),
+		standard: () => recipes.filled({ colour, inverted: false, size }),
+		inverted: () => recipes.filled({ colour, inverted: true, size }),
 	}[look]();
 
 	if (!icon) {

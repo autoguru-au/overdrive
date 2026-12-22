@@ -51,7 +51,7 @@ export default {
 export const Standard: Story = {
 	decorators: [],
 	args: {
-		label: 'Titanium',
+		label: 'TITANIUM',
 	},
 };
 
@@ -79,7 +79,7 @@ export const StandardAllColours: Story = {
 		),
 	],
 	args: {
-		label: 'Titanium',
+		label: 'TITANIUM',
 	},
 	render: (args) => (
 		<>
@@ -93,7 +93,7 @@ export const StandardAllColours: Story = {
 export const LargeAllColours: Story = {
 	decorators: StandardAllColours.decorators,
 	args: {
-		label: 'Titanium',
+		label: 'TITANIUM',
 		size: 'large',
 	},
 	render: (args) => (
@@ -108,7 +108,7 @@ export const LargeAllColours: Story = {
 export const SmallAllColours: Story = {
 	decorators: StandardAllColours.decorators,
 	args: {
-		label: 'Titanium',
+		label: 'TITANIUM',
 		size: 'small',
 	},
 	render: (args) => (
@@ -123,7 +123,7 @@ export const SmallAllColours: Story = {
 export const Inverted: Story = {
 	decorators: StandardAllColours.decorators,
 	args: {
-		label: 'Titanium',
+		label: 'TITANIUM',
 		look: 'inverted',
 	},
 };
@@ -131,7 +131,7 @@ export const Inverted: Story = {
 export const InvertedAllColours: Story = {
 	decorators: StandardAllColours.decorators,
 	args: {
-		label: 'Titanium',
+		label: 'TITANIUM',
 		look: 'inverted',
 	},
 	render: (args) => (
@@ -160,7 +160,7 @@ const filledLooks = ['standard', 'inverted'] as const satisfies ReadonlyArray<
 	BadgeProps['look']
 >;
 
-/** The height each size draws at, from the DS-2026 Figma Badge. */
+/** The height each size draws at with `uppercase={false}`. */
 const heights = {
 	small: 20,
 	standard: 22,
@@ -168,13 +168,14 @@ const heights = {
 } as const satisfies Record<(typeof sizes)[number], number>;
 
 /**
- * Every colour of the standard and inverted looks at every size, one size to
- * a row. Labels show exactly as passed in: sentence case, with no added
- * letter-spacing.
+ * `uppercase={false}`: every colour of the standard and inverted looks at
+ * every size, one size to a row. Labels show exactly as passed in, with no
+ * added letter-spacing. Without it a badge keeps its uppercase look.
  */
-export const AllCombinations: Story = {
+export const SentenceCaseAllCombinations: Story = {
 	tags: ['test'],
 	args: {
+		uppercase: false,
 		label: 'Titanium',
 	},
 	render: (args) => (
@@ -273,7 +274,7 @@ export const Outlined: Story = {
  */
 export const OutlinedAllColours: Story = {
 	args: {
-		label: 'Titanium',
+		label: 'TITANIUM',
 		look: 'outlined',
 	},
 	render: (args) => (
