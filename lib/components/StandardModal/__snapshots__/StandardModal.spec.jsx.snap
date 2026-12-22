@@ -35,14 +35,14 @@ exports[`<StandardModal /> > should match snapshot with title and body 1`] = `
           class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4 sprinkles_display_flex_mobile__onxwjufe sprinkles_height_full_mobile__onxwjur6 sprinkles_alignItems_center_mobile__onxwju106 sprinkles_justifyContent_center_mobile__onxwju11u StandardModal_container__1trinj20"
           role="none presentation"
         >
-          <article
+          <div
             aria-labelledby="od-4"
             aria-modal="true"
-            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_article__18vhvlio elementReset_block__18vhvli4 sprinkles_display_flex_mobile__onxwjufe sprinkles_overflow_hidden_mobile__onxwjuga sprinkles_backgroundColor_default__onxwjuav sprinkles_flexDirection_column_mobile__onxwju13a sprinkles_marginTop_9_mobile__onxwju1iq StandardModal_modal__1trinj21 StandardModal_modalSizeStandard__1trinj24"
+            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4 sprinkles_display_flex_mobile__onxwjufe sprinkles_overflow_hidden_mobile__onxwjuga sprinkles_backgroundColor_default__onxwjuav sprinkles_flexDirection_column_mobile__onxwju13a sprinkles_marginTop_9_mobile__onxwju1iq StandardModal_modal__1trinj21 StandardModal_modalSizeStandard__1trinj24"
             role="dialog"
           >
-            <header
-              class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_header__18vhvliu elementReset_block__18vhvli4 elementReset_resetVariants_hasBorder_true__18vhvli1f elementReset_borderReset__18vhvli1 sprinkles_borderBottomColor_muted__onxwju4 sprinkles_borderLeftColor_muted__onxwju1t sprinkles_borderRightColor_muted__onxwju3i sprinkles_borderTopColor_muted__onxwju57 sprinkles_borderBottomWidth_1_mobile__onxwjuo2 sprinkles_paddingTop_3_mobile__onxwju1bm sprinkles_paddingBottom_3_mobile__onxwju16y sprinkles_display_flex_mobile__onxwjufe sprinkles_position_relative_mobile__onxwjuha sprinkles_width_full_mobile__onxwjut6 sprinkles_alignItems_center_mobile__onxwju106 sprinkles_flexShrink_0_mobile__onxwju142 sprinkles_justifyContent_space-between_mobile__onxwju12y sprinkles_paddingLeft_5_mobile__onxwju18q sprinkles_paddingRight_2_mobile__onxwju19y"
+            <div
+              class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4 elementReset_resetVariants_hasBorder_true__18vhvli1f elementReset_borderReset__18vhvli1 sprinkles_borderBottomColor_muted__onxwju4 sprinkles_borderLeftColor_muted__onxwju1t sprinkles_borderRightColor_muted__onxwju3i sprinkles_borderTopColor_muted__onxwju57 sprinkles_borderBottomWidth_1_mobile__onxwjuo2 sprinkles_paddingTop_3_mobile__onxwju1bm sprinkles_paddingBottom_3_mobile__onxwju16y sprinkles_display_flex_mobile__onxwjufe sprinkles_position_relative_mobile__onxwjuha sprinkles_width_full_mobile__onxwjut6 sprinkles_alignItems_center_mobile__onxwju106 sprinkles_flexShrink_0_mobile__onxwju142 sprinkles_justifyContent_space-between_mobile__onxwju12y sprinkles_paddingLeft_5_mobile__onxwju18q sprinkles_paddingRight_2_mobile__onxwju19y"
             >
               <div
                 class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4 sprinkles_flexGrow_0_mobile__onxwju13q"
@@ -77,15 +77,15 @@ exports[`<StandardModal /> > should match snapshot with title and body 1`] = `
                   </svg>
                 </span>
               </button>
-            </header>
-            <main
+            </div>
+            <div
               class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4 sprinkles_display_flex_mobile__onxwjufe sprinkles_height_full_mobile__onxwjur6 sprinkles_flexDirection_column_mobile__onxwju13a sprinkles_flexGrow_1_mobile__onxwju13u StandardModal_content__1trinj26"
             >
               <p>
                 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis convallis neque a laoreet maximus. Vestibulum hendrerit quam at mi venenatis faucibus at vel nisi. In ut risus et ipsum tincidunt tempor. Suspendisse potenti. Praesent faucibus posuere risus, at congue mauris porttitor ut. Donec sit amet elit vitae purus dictum aliquet quis ut ligula. Orci varius natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Vestibulum dui sapien, porttitor ac erat vel, malesuada rutrum mauris. Nam arcu tellus, pretium ut aliquet eget, ultrices vel est. Maecenas dapibus volutpat eros a volutpat.
               </p>
-            </main>
-          </article>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -133,14 +133,14 @@ exports[`<StandardModal /> > should match snapshot without title and body 1`] = 
           class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4 sprinkles_display_flex_mobile__onxwjufe sprinkles_height_full_mobile__onxwjur6 sprinkles_alignItems_center_mobile__onxwju106 sprinkles_justifyContent_center_mobile__onxwju11u StandardModal_container__1trinj20"
           role="none presentation"
         >
-          <article
+          <div
             aria-labelledby="od-3"
             aria-modal="true"
-            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_article__18vhvlio elementReset_block__18vhvli4 sprinkles_display_flex_mobile__onxwjufe sprinkles_overflow_hidden_mobile__onxwjuga sprinkles_backgroundColor_default__onxwjuav sprinkles_flexDirection_column_mobile__onxwju13a sprinkles_marginTop_9_mobile__onxwju1iq StandardModal_modal__1trinj21 StandardModal_modalSizeStandard__1trinj24"
+            class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4 sprinkles_display_flex_mobile__onxwjufe sprinkles_overflow_hidden_mobile__onxwjuga sprinkles_backgroundColor_default__onxwjuav sprinkles_flexDirection_column_mobile__onxwju13a sprinkles_marginTop_9_mobile__onxwju1iq StandardModal_modal__1trinj21 StandardModal_modalSizeStandard__1trinj24"
             role="dialog"
           >
-            <header
-              class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_header__18vhvliu elementReset_block__18vhvli4 elementReset_resetVariants_hasBorder_true__18vhvli1f elementReset_borderReset__18vhvli1 sprinkles_borderBottomColor_muted__onxwju4 sprinkles_borderLeftColor_muted__onxwju1t sprinkles_borderRightColor_muted__onxwju3i sprinkles_borderTopColor_muted__onxwju57 sprinkles_borderBottomWidth_1_mobile__onxwjuo2 sprinkles_paddingTop_3_mobile__onxwju1bm sprinkles_paddingBottom_3_mobile__onxwju16y sprinkles_display_flex_mobile__onxwjufe sprinkles_position_relative_mobile__onxwjuha sprinkles_width_full_mobile__onxwjut6 sprinkles_alignItems_center_mobile__onxwju106 sprinkles_flexShrink_0_mobile__onxwju142 sprinkles_justifyContent_space-between_mobile__onxwju12y sprinkles_paddingLeft_5_mobile__onxwju18q sprinkles_paddingRight_2_mobile__onxwju19y"
+            <div
+              class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4 elementReset_resetVariants_hasBorder_true__18vhvli1f elementReset_borderReset__18vhvli1 sprinkles_borderBottomColor_muted__onxwju4 sprinkles_borderLeftColor_muted__onxwju1t sprinkles_borderRightColor_muted__onxwju3i sprinkles_borderTopColor_muted__onxwju57 sprinkles_borderBottomWidth_1_mobile__onxwjuo2 sprinkles_paddingTop_3_mobile__onxwju1bm sprinkles_paddingBottom_3_mobile__onxwju16y sprinkles_display_flex_mobile__onxwjufe sprinkles_position_relative_mobile__onxwjuha sprinkles_width_full_mobile__onxwjut6 sprinkles_alignItems_center_mobile__onxwju106 sprinkles_flexShrink_0_mobile__onxwju142 sprinkles_justifyContent_space-between_mobile__onxwju12y sprinkles_paddingLeft_5_mobile__onxwju18q sprinkles_paddingRight_2_mobile__onxwju19y"
             >
               <div
                 class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4 sprinkles_flexGrow_0_mobile__onxwju13q"
@@ -173,11 +173,11 @@ exports[`<StandardModal /> > should match snapshot without title and body 1`] = 
                   </svg>
                 </span>
               </button>
-            </header>
-            <main
+            </div>
+            <div
               class="elementReset_resetVariants__18vhvlid elementReset_resetVariants_as_div__18vhvlie elementReset_block__18vhvli4 sprinkles_display_flex_mobile__onxwjufe sprinkles_height_full_mobile__onxwjur6 sprinkles_flexDirection_column_mobile__onxwju13a sprinkles_flexGrow_1_mobile__onxwju13u StandardModal_content__1trinj26"
             />
-          </article>
+          </div>
         </div>
       </div>
     </div>

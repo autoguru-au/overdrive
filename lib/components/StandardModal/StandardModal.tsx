@@ -154,7 +154,6 @@ export const StandardModal: FunctionComponent<StandardModalProps> = ({
 				onClick={backdropHandler}
 			>
 				<Box
-					as="article"
 					ref={dialogRef}
 					overflow="hidden"
 					role="dialog"
@@ -174,7 +173,6 @@ export const StandardModal: FunctionComponent<StandardModalProps> = ({
 				>
 					<MoveFocusIntoDialog dialogRef={dialogRef} />
 					<Box
-						as="header"
 						flexShrink="0"
 						position="relative"
 						display="flex"
@@ -208,7 +206,6 @@ export const StandardModal: FunctionComponent<StandardModalProps> = ({
 						</Button>
 					</Box>
 					<Box
-						as="main"
 						display="flex"
 						flexDirection="column"
 						flexGrow="1"
@@ -219,8 +216,6 @@ export const StandardModal: FunctionComponent<StandardModalProps> = ({
 					</Box>
 					{footer ? (
 						<Box
-							as="footer"
-							role="contentinfo"
 							flexShrink="0"
 							width="full"
 							borderWidthTop="1"
