@@ -117,8 +117,8 @@ const SelectionControls = ({ idPrefix }: { idPrefix: string }) => (
  * verbatim: one inline var serves every surface, so it is shaded per surface
  * until it clears 4.5:1 — darker for a pale card, lighter for a dark fill. The
  * dark Box below carries no extra class; `backgroundColor` picks the surface's
- * link colour on its own. The same token drives every focus ring in the
- * library, so both follow.
+ * link colour on its own. Without `accessibleFocusRing` the same token drives
+ * every focus ring in the library, so both follow.
  */
 const OptInGroup = () => (
 	<Stack space="2">

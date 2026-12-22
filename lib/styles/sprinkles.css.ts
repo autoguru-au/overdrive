@@ -7,7 +7,10 @@ import { overdriveTokens as tokens } from '../themes/theme.css';
 import { arrayFromKeys } from '../utils/object';
 
 import { cssLayerStyleprops } from './layers.css';
-import { withSurfaceLinkVars } from './surfaceLinkVars';
+import {
+	withSurfaceFocusRingVars,
+	withSurfaceLinkVars,
+} from './surfaceLinkVars';
 import { gapVar } from './vars.css';
 
 const { space } = tokens;
@@ -157,10 +160,7 @@ const gapSizesWithVar = mapValues(space, (value) => ({
 }));
 
 // --- MAPPED COLOURS ---
-const mappedBackgroundColours = mapValues(
-	backgroundColours,
-	(backgroundColor) => ({ backgroundColor }),
-);
+const mappedBackgroundColours = withSurfaceFocusRingVars(backgroundColours);
 
 const mappedBorderBottomColours = mapValues(
 	borderColours,

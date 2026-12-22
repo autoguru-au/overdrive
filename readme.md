@@ -72,6 +72,22 @@ You can also customise the theme colours using the provider props:
 </OverdriveProvider>
 ```
 
+### Accessible focus ring
+
+Pass `accessibleFocusRing` to give every focus ring a colour that reaches 3:1
+(WCAG 1.4.11) on light and dark surfaces. It is off by default, so nothing
+changes until you opt in. Set it on the provider at the app root. A nested
+provider sets its own ring, so pass it there too.
+
+```jsx
+<OverdriveProvider accessibleFocusRing>
+  <App />
+</OverdriveProvider>
+```
+
+If you portal a container yourself, give it `focusRingClass` from `useTheme()`,
+next to `themeClass` and `overrideStyles`.
+
 ## Lite provider
 
 `OverdriveLiteProvider` is a lighter `OverdriveProvider` for apps whose colours
@@ -93,9 +109,10 @@ import { Button } from '@autoguru/overdrive/components/Button';
 - Use it when the app has no brand colours, or knows them when it is built. Keep
   `OverdriveProvider` when brand colours arrive at runtime, for example per
   tenant from an API.
-- It takes the same `theme`, `breakpoints`, `locale`, `portalMountPoint` and
-  `noBodyLevelTheming` props. In place of `colorOverrides` it takes
-  `colorOverrideStyles`, the output of `makeColorOverrideStyles`.
+- It takes the same `theme`, `breakpoints`, `locale`, `portalMountPoint`,
+  `noBodyLevelTheming` and `accessibleFocusRing` props. In place of
+  `colorOverrides` it takes `colorOverrideStyles`, the output of
+  `makeColorOverrideStyles`.
 - Run `makeColorOverrideStyles` at build time or on the server, not in the
   browser, or the colour library comes back. In a vanilla-extract `.css.ts`
   file, import it from `@autoguru/overdrive/themes/colorOverrides`: a style file

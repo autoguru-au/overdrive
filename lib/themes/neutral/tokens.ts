@@ -82,7 +82,7 @@ export const tokens = deepmerge(baseTokens, {
 	//
 	// The only DS-2026 `color` tokens this theme overrides. Everything else in
 	// that contract is inherited from base. The ring has to be overridden
-	// because the legacy `focusOutlineStyle` every other component uses reads
+	// because `focusOutlineStyle`, without the accessible ring, falls back to
 	// `colours.foreground.link`, which this theme moves to blue — leaving a
 	// `color.focus.ring` consumer ringing base green next to a blue one. The
 	// per-surface link pair has to follow for the same reason: a dark-surface

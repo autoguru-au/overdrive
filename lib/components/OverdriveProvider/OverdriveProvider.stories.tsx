@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { colord } from 'colord';
-import React from 'react';
+import React, { useId } from 'react';
 import { expect, within } from 'storybook/test';
 
 import { focusOutlineStyle } from '../../styles/focusOutline.css';
@@ -101,6 +101,9 @@ const darkGrounds = ['gray700', 'gray900'] as const;
 const grounds = [...lightGrounds, ...darkGrounds];
 const legacyLabel = 'baseTheme without accessibleFocusRing';
 
+const isDarkGround = (ground: (typeof grounds)[number]) =>
+	(darkGrounds as readonly string[]).includes(ground);
+
 const RingsOnGrounds = ({
 	accessibleFocusRing,
 	label,
@@ -110,7 +113,7 @@ const RingsOnGrounds = ({
 	label: string;
 	theme: (typeof themes)[number];
 }) => {
-	const labelId = label.replaceAll(' ', '-');
+	const labelId = useId();
 	return (
 		<OverdriveProvider
 			theme={theme}
@@ -122,31 +125,58 @@ const RingsOnGrounds = ({
 					{label}
 				</Text>
 				<Box display="flex" role="group" aria-labelledby={labelId}>
-					{grounds.map((ground) => (
-						<Box key={ground} backgroundColor={ground} padding="6">
+					{grounds.map((ground) => {
+						const dark = isDarkGround(ground);
+						return (
 							<Box
-								as="button"
-								type="button"
-								className={focusOutlineStyle}
-								data-focus-visible
-								padding="2"
+								key={ground}
+								backgroundColor={ground}
+								display="flex"
+								gap="4"
+								padding="6"
 							>
-								{ground}
+								<Box
+									as="button"
+									type="button"
+									className={focusOutlineStyle}
+									color={dark ? 'reverse' : 'primary'}
+									data-focus-visible
+									padding="2"
+								>
+									{ground}
+								</Box>
+								<Box
+									as="button"
+									type="button"
+									className={focusOutlineStyle}
+									backgroundColor={dark ? 'page' : 'gray900'}
+									color={dark ? 'primary' : 'reverse'}
+									data-focus-visible
+									padding="2"
+								>
+									{`${ground} filled`}
+								</Box>
 							</Box>
-						</Box>
-					))}
+						);
+					})}
 				</Box>
 			</Stack>
 		</OverdriveProvider>
 	);
 };
 
-const ringsIn = (canvasElement: HTMLElement, label: string) => {
+const ringsIn = (
+	canvasElement: HTMLElement,
+	label: string,
+	{ filled = false } = {},
+) => {
 	const [group] = within(canvasElement).getAllByRole('group', {
 		name: label,
 	});
 	return grounds.map((ground) => {
-		const [ring] = within(group).getAllByRole('button', { name: ground });
+		const [ring] = within(group).getAllByRole('button', {
+			name: filled ? `${ground} filled` : ground,
+		});
 		return {
 			ground,
 			outline: getComputedStyle(ring).outlineColor,
@@ -164,7 +194,8 @@ const ringsIn = (canvasElement: HTMLElement, label: string) => {
  * override still colours it. Without the prop the ring keeps the theme's link
  * colour on every ground, as the last row shows, so nothing changes until a
  * consumer opts in. Each ring is drawn permanently here so all of them can be
- * compared at once.
+ * compared at once. The second button on each ground paints its own fill: its
+ * ring is drawn outside it, on the ground, so it takes the ground's colour.
  */
 export const AccessibleFocusRing: Story = {
 	render: () => (
@@ -189,14 +220,17 @@ export const AccessibleFocusRing: Story = {
 			await step(
 				`${theme.name} reaches 3:1 on every ground`,
 				async () => {
-					for (const { ground, outline, surface } of ringsIn(
-						canvasElement,
-						theme.name,
-					)) {
-						expect(
-							1 / getContrastRatio(outline, surface),
-							`${theme.name} ring ${outline} on ${ground} ${surface}`,
-						).toBeGreaterThanOrEqual(3);
+					for (const filled of [false, true]) {
+						for (const { ground, outline, surface } of ringsIn(
+							canvasElement,
+							theme.name,
+							{ filled },
+						)) {
+							expect(
+								1 / getContrastRatio(outline, surface),
+								`${theme.name} ring ${outline} on ${ground} ${surface}`,
+							).toBeGreaterThanOrEqual(3);
+						}
 					}
 				},
 			);

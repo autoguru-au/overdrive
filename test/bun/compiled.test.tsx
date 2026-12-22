@@ -219,7 +219,7 @@ describe('@autoguru/overdrive/compiled', () => {
 			.filter(({ component }) => component === 'data-table')
 			.flatMap(({ classNames }) => classNames.flatMap(rulesFor))
 			.join('\n');
-		expect(dataTable).toMatch(/outline:\s*2px solid var\(--od-/);
+		expect(dataTable).toMatch(/outline:\s*2px solid var\(--[\w-]+, var\(--od-/);
 		expect(dataTable).toContain('animation-timeline');
 		expect(html).toMatch(/<button[^>]*>[^]*Save[^]*<\/button>/);
 

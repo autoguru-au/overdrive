@@ -4,6 +4,9 @@ import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
+import { accessibleFocusRing } from '../../styles/focusRing.css';
+import { OverdriveProvider } from '../OverdriveProvider/OverdriveProvider';
+
 import * as stories from './Popover.stories';
 import { PopoverTrigger } from './PopoverTrigger';
 
@@ -32,6 +35,23 @@ describe('Popover', () => {
 	afterAll(() => {
 		// Cleanup if needed
 	});
+	it('carries the accessible focus ring into the overlay', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<OverdriveProvider accessibleFocusRing noBodyLevelTheming>
+				<Standard />
+			</OverdriveProvider>,
+		);
+		await user.click(screen.getByRole('button', { name: /open popover/i }));
+
+		const scope = screen
+			.getByRole('dialog')
+			.closest(`.${accessibleFocusRing}`);
+		expect(scope).not.toBeNull();
+		expect(scope).not.toHaveAttribute('data-od-component', 'provider');
+	});
+
 	it('renders with default props and expected structure', () => {
 		render(<Standard />);
 

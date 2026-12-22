@@ -1,9 +1,9 @@
 import clsx from 'clsx';
 import { isEqual } from 'es-toolkit';
-import React, { useMemo } from 'react';
+import React, { useContext, useMemo } from 'react';
 import { I18nProvider as ReactAriaI18nProvider } from 'react-aria';
 
-import { accessibleFocusRing as accessibleFocusRingClass } from '../../styles/focusRing.css';
+import { resolveFocusRingClass } from '../../styles/focusRing';
 import type { BreakPoints } from '../../themes';
 import baseTheme from '../../themes/base';
 import { makeRuntimeTokens } from '../../themes/makeTheme';
@@ -43,10 +43,15 @@ export interface ProviderProps {
 	 */
 	colorOverrides?: Partial<ColorOverrides>;
 	/**
-	 * Opts into a focus ring that reaches 3:1 (WCAG 1.4.11) on every light and
-	 * dark surface. It reads `color.focus.ringOnLight` and
-	 * `color.focus.ringOnDark`, and a `linkColor` brand override still colours
-	 * it. Applies to the provider's children and its portals.
+	 * Opts into a focus ring that reaches 3:1 (WCAG 1.4.11) on the surfaces
+	 * Overdrive can classify: white to gray300 and gray700 to gray900, painted
+	 * by the `backgroundColor` or `backgroundColour` sprinkle, and anything
+	 * marked `darkSurface`. Mid greys, tinted fills and raw CSS fills take the
+	 * ring of the nearest classified ancestor. It reads
+	 * `color.focus.ringOnLight` and `color.focus.ringOnDark`, and a `linkColor`
+	 * brand override still colours it. Applies to the provider's children, its
+	 * portals and popovers. A nested provider sets its own ring, so leaving the
+	 * prop off there keeps the legacy ring inside it.
 	 *
 	 * @default false
 	 */
@@ -85,17 +90,30 @@ export const Provider = ({
 	// contrast decisions be made against this theme's own page background and
 	// body ink rather than the base theme's.
 	const styles = useColorOverrides(colorOverrides, theme.tokens);
+	const parent = useContext(OverdriveContext);
+	const focusRingClass = resolveFocusRingClass(
+		accessibleFocusRing,
+		parent?.focusRingClass,
+	);
 	const themeValues = useMemo(
 		() => ({
 			themeClass: theme.themeRef,
 			themeName: theme.name,
 			accessibleFocusRing,
+			focusRingClass,
 			colorOverrides,
 			overrideStyles: styles,
 			portalMountPoint,
 			vars: theme.vars,
 		}),
-		[accessibleFocusRing, colorOverrides, portalMountPoint, styles, theme],
+		[
+			accessibleFocusRing,
+			colorOverrides,
+			focusRingClass,
+			portalMountPoint,
+			styles,
+			theme,
+		],
 	);
 
 	useBodyLevelTheming(theme, noBodyLevelTheming);
@@ -108,10 +126,7 @@ export const Provider = ({
 			<RuntimeTokensContext.Provider value={runtimeTokens}>
 				<ReactAriaI18nProvider locale={resolvedLocale}>
 					<div
-						className={clsx(
-							theme.themeRef,
-							accessibleFocusRing && accessibleFocusRingClass,
-						)}
+						className={clsx(theme.themeRef, focusRingClass)}
 						style={styles}
 						data-od-component="provider"
 					>

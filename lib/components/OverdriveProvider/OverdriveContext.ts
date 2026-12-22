@@ -29,6 +29,12 @@ export interface ProviderContext {
 	themeClass: string;
 	/** Whether the provider opted into the accessible focus ring */
 	accessibleFocusRing?: boolean;
+	/**
+	 * The focus ring class for the provider's wrapper and portals: the
+	 * accessible ring when it opted in, the legacy ring when an ancestor
+	 * provider opted in and it did not, otherwise none.
+	 */
+	focusRingClass?: string;
 	/** The theme's name */
 	themeName: string;
 	/** Inline custom properties that carry the colour overrides */

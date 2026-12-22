@@ -3,7 +3,10 @@ import React from 'react';
 import { useLocale } from 'react-aria';
 import { describe, expect, it } from 'vitest';
 
-import { accessibleFocusRing } from '../../styles/focusRing.css';
+import {
+	accessibleFocusRing,
+	legacyFocusRing,
+} from '../../styles/focusRing.css';
 import { Portal } from '../Portal/Portal';
 
 import { OverdriveProvider, useTheme } from './OverdriveProvider';
@@ -101,7 +104,7 @@ describe('<OverdriveProvider />', () => {
 			return <div data-testid="locale-display">{locale}</div>;
 		};
 
-		(window as any).i18next = { language: 'en' };
+		(globalThis as any).i18next = { language: 'en' };
 
 		render(
 			<OverdriveProvider>
@@ -111,7 +114,7 @@ describe('<OverdriveProvider />', () => {
 
 		expect(screen.getByTestId('locale-display')).toHaveTextContent('en-AU');
 
-		delete (window as any).i18next;
+		delete (globalThis as any).i18next;
 	});
 
 	it('should fall back to browser default when no locale prop and no i18next', () => {
@@ -120,7 +123,7 @@ describe('<OverdriveProvider />', () => {
 			return <div data-testid="locale-display">{locale}</div>;
 		};
 
-		delete (window as any).i18next;
+		delete (globalThis as any).i18next;
 
 		render(
 			<OverdriveProvider>
@@ -206,6 +209,97 @@ describe('<OverdriveProvider />', () => {
 				screen.getByRole('button', { name: 'In a portal' })
 					.parentElement,
 			).toHaveClass(accessibleFocusRing);
+		});
+
+		it('adds no ring class when no provider opted in', () => {
+			render(
+				<OverdriveProvider>
+					<OverdriveProvider>
+						<button type="button">Nested default</button>
+					</OverdriveProvider>
+				</OverdriveProvider>,
+			);
+
+			expect(providerOf('Nested default')).not.toHaveClass(
+				legacyFocusRing,
+			);
+		});
+
+		it('resets to the legacy ring in a nested provider that did not opt in', () => {
+			render(
+				<OverdriveProvider accessibleFocusRing>
+					<OverdriveProvider>
+						<button type="button">Nested</button>
+						<Portal>
+							<button type="button">Nested portal</button>
+						</Portal>
+					</OverdriveProvider>
+				</OverdriveProvider>,
+			);
+
+			expect(providerOf('Nested')).toHaveClass(legacyFocusRing);
+			expect(
+				screen.getByRole('button', { name: 'Nested portal' })
+					.parentElement,
+			).toHaveClass(legacyFocusRing);
+		});
+
+		it('re-declares the accessible ring in a nested provider that opted in', () => {
+			render(
+				<OverdriveProvider accessibleFocusRing>
+					<OverdriveProvider accessibleFocusRing>
+						<button type="button">Nested opted in</button>
+					</OverdriveProvider>
+				</OverdriveProvider>,
+			);
+
+			expect(providerOf('Nested opted in')).toHaveClass(
+				accessibleFocusRing,
+			);
+		});
+
+		it('leaves the body alone so another app on the page keeps its ring', () => {
+			render(
+				<>
+					<OverdriveProvider accessibleFocusRing>
+						<button type="button">Opted in</button>
+					</OverdriveProvider>
+					<OverdriveProvider>
+						<button type="button">Sibling</button>
+					</OverdriveProvider>
+				</>,
+			);
+
+			expect(document.body).not.toHaveClass(accessibleFocusRing);
+			expect(providerOf('Sibling')).not.toHaveClass(accessibleFocusRing);
+		});
+
+		it('scopes a portal without a themed wrapper to the accessible ring', () => {
+			render(
+				<OverdriveProvider accessibleFocusRing>
+					<Portal noThemedWrapper>
+						<button type="button">Unwrapped</button>
+					</Portal>
+				</OverdriveProvider>,
+			);
+
+			expect(
+				screen.getByRole('button', { name: 'Unwrapped' }).parentElement,
+			).toHaveClass(accessibleFocusRing);
+		});
+
+		it('adds nothing around a portal without a themed wrapper by default', () => {
+			render(
+				<OverdriveProvider>
+					<Portal noThemedWrapper>
+						<button type="button">Bare</button>
+					</Portal>
+				</OverdriveProvider>,
+			);
+
+			expect(
+				screen.getByRole('button', { name: 'Bare' }).parentElement,
+			).toBe(document.body);
 		});
 	});
 });

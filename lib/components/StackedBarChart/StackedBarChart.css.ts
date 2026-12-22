@@ -1,6 +1,7 @@
 import { createVar, globalLayer, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { focusRingColourOr } from '../../styles/focusRingColourOr';
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 import {
@@ -219,7 +220,7 @@ export const stack = style({
 			width: COLUMN_BAND_SHARE,
 			selectors: {
 				[`${column}:focus-visible &`]: {
-					outline: `${vars.border.width['2']} solid ${vars.color.focus.ring}`,
+					outline: `${vars.border.width['2']} solid ${focusRingColourOr(vars.color.focus.ring)}`,
 					outlineOffset: vars.border.width['2'],
 				},
 				// Only the bars of the other columns dim. The total and the X axis

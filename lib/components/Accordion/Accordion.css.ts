@@ -1,6 +1,8 @@
 import { globalLayer, style } from '@vanilla-extract/css';
 import { recipe, type RecipeVariants } from '@vanilla-extract/recipes';
 
+import { lightSurfaceFocusRingVars } from '../../styles/focusRing.css';
+import { focusRingColourOr } from '../../styles/focusRingColourOr';
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
 import { MOTION_OK } from '../../styles/motion.css';
 import { selectors } from '../../styles/selectors';
@@ -67,7 +69,7 @@ export const expandAll = style({
 				[selectors.hover]: { color: vars.color.link.hover },
 				[selectors.focusVisible]: {
 					borderRadius: vars.border.radius.xsmall,
-					outline: `${RING_WIDTH} solid ${vars.color.focus.ring}`,
+					outline: `${RING_WIDTH} solid ${focusRingColourOr(vars.color.focus.ring)}`,
 					outlineOffset: RING_WIDTH,
 				},
 				[`&${DISABLED}`]: {
@@ -103,6 +105,7 @@ export const item = recipe({
 						border: RULE,
 						borderRadius: vars.border.radius.md,
 						overflow: 'clip',
+						vars: lightSurfaceFocusRingVars,
 						selectors: {
 							'&[data-disabled]': {
 								backgroundColor:
@@ -174,16 +177,18 @@ export const trigger = style({
 			selectors: {
 				[selectors.hover]: {
 					backgroundColor: vars.color.background.emphasisInactive,
+					vars: lightSurfaceFocusRingVars,
 				},
 				[selectors.focusVisible]: {
 					borderRadius: vars.border.radius.md,
-					outline: `${RING_WIDTH} solid ${vars.color.focus.ring}`,
+					outline: `${RING_WIDTH} solid ${focusRingColourOr(vars.color.focus.ring)}`,
 					outlineOffset: `calc(-1 * ${RING_WIDTH})`,
 				},
 				[`&${DISABLED}`]: {
 					backgroundColor: vars.color.background.emphasisInactive,
 					color: vars.color.foreground.tertiary,
 					cursor: 'not-allowed',
+					vars: lightSurfaceFocusRingVars,
 					'@media': {
 						// Forced colours replace the tokens above, so name the
 						// disabled state in the system's own colour.
@@ -251,17 +256,23 @@ export const triggerInRow = style({
 					},
 				},
 				[selectors.hover]: { backgroundColor: 'transparent' },
+				[`&:hover:not(${DISABLED})`]: {
+					vars: lightSurfaceFocusRingVars,
+				},
 				[`&:hover:not(${DISABLED})::after`]: {
 					backgroundColor: vars.color.background.emphasisInactive,
 				},
-				[`&${DISABLED}`]: { backgroundColor: 'transparent' },
+				[`&${DISABLED}`]: {
+					backgroundColor: 'transparent',
+					vars: lightSurfaceFocusRingVars,
+				},
 				[`&${DISABLED}::after`]: {
 					backgroundColor: vars.color.background.emphasisInactive,
 				},
 				[selectors.focusVisible]: { outline: 'none' },
 				'&:focus-visible::after': {
 					borderRadius: vars.border.radius.md,
-					outline: `${RING_WIDTH} solid ${vars.color.focus.ring}`,
+					outline: `${RING_WIDTH} solid ${focusRingColourOr(vars.color.focus.ring)}`,
 					outlineOffset: `calc(-1 * ${RING_WIDTH})`,
 				},
 			},
