@@ -220,8 +220,14 @@ describe('<TableRow /> expansion', () => {
 					<TableRow
 						expandable
 						expanded
+						expandLabel="Children"
 						childRows={[
-							<TableRow key="child" expandable expanded>
+							<TableRow
+								key="child"
+								expandable
+								expanded
+								expandLabel="Grandchildren"
+							>
 								<TableCell>Child</TableCell>
 							</TableRow>,
 						]}
@@ -245,6 +251,7 @@ describe('<TableRow /> expansion', () => {
 					<TableRow
 						expandable
 						expanded
+						expandLabel="Children"
 						childRows={[
 							<TableRow key="child">
 								<TableCell>

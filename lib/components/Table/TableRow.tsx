@@ -33,7 +33,7 @@ import {
 	useTableContext,
 } from './context';
 
-export interface TableRowProps extends TestIdProp {
+interface TableRowBaseProps extends TestIdProp {
 	/** Click handler fired when any part of the row is clicked. */
 	onClick?: MouseEventHandler<HTMLTableRowElement>;
 
@@ -86,24 +86,6 @@ export interface TableRowProps extends TestIdProp {
 	staggerIndex?: number;
 
 	/**
-	 * Opt-in expansion. `true` renders a leading cell holding a disclosure
-	 * button, and a click anywhere else on the row toggles it too. `false`
-	 * renders the same leading cell empty, so a row with nothing to expand
-	 * lines up with rows that have. Omit it for a table with no expandable rows.
-	 *
-	 * The leading cell is an extra column: add a track for it to the `Table`'s
-	 * `columnTemplate`, and a `TableHeadCell` holding a visually hidden label
-	 * to the header row, so the column header has a name.
-	 *
-	 * A click on a button, link or form control inside the row does not toggle
-	 * it. Calling `event.preventDefault()` in this row's own `onClick` stops a
-	 * row click from toggling; the disclosure button always toggles.
-	 *
-	 * Ignored on a child row: tables nest one level only.
-	 */
-	expandable?: boolean;
-
-	/**
 	 * Whether the row's `childRows` are shown. Controlled: pair it with
 	 * `onExpandedChange` and keep the state keyed by row id, so it survives
 	 * sorting and filtering. Defaults to `false`.
@@ -138,15 +120,6 @@ export interface TableRowProps extends TestIdProp {
 	 */
 	expandedContent?: ReactNode;
 
-	/**
-	 * The accessible name of the disclosure button. It does not change with
-	 * the state: `aria-expanded` announces that. Every expandable row shows
-	 * the same button, so name the row it acts on, such as
-	 * `"Payments in 1HGCM82605069"`. Pass it translated. Defaults to
-	 * `"Child rows"`.
-	 */
-	expandLabel?: string;
-
 	/** Custom className applied to the underlying `<tr>` element. */
 	className?: string;
 
@@ -156,6 +129,67 @@ export interface TableRowProps extends TestIdProp {
 	/** The cells of the row - `TableCell` or `TableHeadCell` elements. */
 	children: ReactNode | ReactNode[];
 }
+
+interface ExpandableTableRowProps {
+	/**
+	 * Opt-in expansion. `true` renders a leading cell holding a disclosure
+	 * button, and a click anywhere else on the row toggles it too. `false`
+	 * renders the same leading cell empty, so a row with nothing to expand
+	 * lines up with rows that have. Omit it for a table with no expandable rows.
+	 *
+	 * The leading cell is an extra column: add a track for it to the `Table`'s
+	 * `columnTemplate`, and a `TableHeadCell` holding a visually hidden label
+	 * to the header row, so the column header has a name.
+	 *
+	 * A click on a button, link or form control inside the row does not toggle
+	 * it. Calling `event.preventDefault()` in this row's own `onClick` stops a
+	 * row click from toggling; the disclosure button always toggles.
+	 *
+	 * Ignored on a child row: tables nest one level only.
+	 */
+	expandable: true;
+
+	/**
+	 * The accessible name of the disclosure button. It does not change with
+	 * the state: `aria-expanded` announces that. Every expandable row shows
+	 * the same button, so name the row it acts on, such as
+	 * `"Payments in 1HGCM82605069"`. Pass it translated.
+	 * Required on an expandable row.
+	 */
+	expandLabel: string;
+}
+
+interface PlainTableRowProps {
+	/**
+	 * Opt-in expansion. `true` renders a leading cell holding a disclosure
+	 * button, and a click anywhere else on the row toggles it too. `false`
+	 * renders the same leading cell empty, so a row with nothing to expand
+	 * lines up with rows that have. Omit it for a table with no expandable rows.
+	 *
+	 * The leading cell is an extra column: add a track for it to the `Table`'s
+	 * `columnTemplate`, and a `TableHeadCell` holding a visually hidden label
+	 * to the header row, so the column header has a name.
+	 *
+	 * A click on a button, link or form control inside the row does not toggle
+	 * it. Calling `event.preventDefault()` in this row's own `onClick` stops a
+	 * row click from toggling; the disclosure button always toggles.
+	 *
+	 * Ignored on a child row: tables nest one level only.
+	 */
+	expandable?: false;
+
+	/**
+	 * The accessible name of the disclosure button. It does not change with
+	 * the state: `aria-expanded` announces that. Every expandable row shows
+	 * the same button, so name the row it acts on, such as
+	 * `"Payments in 1HGCM82605069"`. Pass it translated.
+	 * Required on an expandable row.
+	 */
+	expandLabel?: string;
+}
+
+export type TableRowProps = TableRowBaseProps &
+	(ExpandableTableRowProps | PlainTableRowProps);
 
 const INTERACTIVE =
 	'a[href], button, input, select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="menuitem"]';
@@ -199,6 +233,8 @@ const ExpandToggle = ({
 	</Box>
 );
 
+ExpandToggle.displayName = 'ExpandToggle';
+
 const ContentRow = ({ id, children }: { id: string; children: ReactNode }) => {
 	const tableContext = useTableContext();
 
@@ -226,6 +262,8 @@ const ContentRow = ({ id, children }: { id: string; children: ReactNode }) => {
 	);
 };
 
+ContentRow.displayName = 'TableRowContent';
+
 export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 	(
 		{
@@ -241,7 +279,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 			onExpandedChange,
 			childRows,
 			expandedContent,
-			expandLabel = 'Child rows',
+			expandLabel,
 			testId,
 		},
 		ref,
@@ -310,7 +348,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 							<TableCell>
 								{expandable ? (
 									<ExpandToggle
-										label={expandLabel}
+										label={expandLabel ?? ''}
 										expanded={expanded}
 										onToggle={() =>
 											onExpandedChange?.(!expanded)

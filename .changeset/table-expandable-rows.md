@@ -5,12 +5,13 @@
 TableRow: add opt-in expandable rows for roll-up tables. `expandable`,
 `expanded` and `onExpandedChange` make a parent row a controlled disclosure,
 like `TableHeadCell`'s `sort` and `onSort`, and `childRows` holds the rows shown
-under it while it is open. The row gets a leading cell with a real button that
-carries `aria-expanded` and `aria-controls` and toggles on click, Enter and
-Space. A click elsewhere on the row toggles it too, unless it lands on a button,
-link or form control inside the row. Child rows render only while their parent
-is open, so they are absent from the accessibility tree when collapsed. Tables
-nest one level only.
+under it while it is open. An expandable row requires `expandLabel`, the
+translated accessible name of its disclosure button. The row gets a leading cell
+with a real button that carries `aria-expanded` and `aria-controls` and toggles
+on click, Enter and Space. A click elsewhere on the row toggles it too, unless
+it lands on a button, link or form control inside the row. Child rows render
+only while their parent is open, so they are absent from the accessibility tree
+when collapsed. Tables nest one level only.
 
 `expandedContent` takes any node instead of, or as well as, child rows: a
 description, a card or a form. It shows in one full-width row under the parent

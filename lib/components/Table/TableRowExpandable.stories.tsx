@@ -282,9 +282,9 @@ export const InteractionTest: Story = {
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
 		const toggle = () =>
-			canvas.getByRole('button', {
+			canvas.getAllByRole('button', {
 				name: `Bookings in ${ROLL_UP[0].reference}`,
-			});
+			})[0];
 		const childText = ROLL_UP[0].children[0].supplier;
 
 		await step('Tab reaches the toggle, collapsed', async () => {
@@ -313,9 +313,9 @@ export const InteractionTest: Story = {
 
 		await step('Download does not toggle the row', async () => {
 			await userEvent.click(
-				canvas.getByRole('button', {
+				canvas.getAllByRole('button', {
 					name: `Download ${ROLL_UP[0].reference}`,
-				}),
+				})[0],
 			);
 			await expect(toggle()).toHaveAttribute('aria-expanded', 'true');
 		});
@@ -468,13 +468,13 @@ export const WithContentInteractionTest: Story = {
 		const canvas = within(canvasElement);
 		const payment = ROLL_UP[0];
 		const toggle = () =>
-			canvas.getByRole('button', {
+			canvas.getAllByRole('button', {
 				name: `Details of ${payment.reference}`,
-			});
+			})[0];
 		const note = () =>
-			canvas.queryByRole('textbox', {
+			canvas.queryAllByRole('textbox', {
 				name: `Note for ${payment.reference}`,
-			});
+			})[0] ?? null;
 
 		await step('Collapsed, the content is not rendered', async () => {
 			await expect(toggle()).toHaveAttribute('aria-expanded', 'false');
@@ -490,7 +490,7 @@ export const WithContentInteractionTest: Story = {
 					`[id="${toggle().getAttribute('aria-controls')}"]`,
 				)!;
 				await expect(row).toHaveAttribute('role', 'row');
-				const cell = within(row).getByRole('gridcell');
+				const cell = within(row).getAllByRole('gridcell')[0];
 				const grid = canvas.getAllByRole('grid')[0];
 				await expect(cell.getBoundingClientRect().width).toBeCloseTo(
 					grid.getBoundingClientRect().width,

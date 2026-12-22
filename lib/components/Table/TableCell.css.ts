@@ -54,6 +54,14 @@ export const root = style({
 					backgroundColor: vars.color.background.emphasisLight,
 				},
 
+				'tr[data-expanded] > &[data-hover]:hover': {
+					backgroundColor: vars.color.background.emphasisInactive,
+				},
+
+				'tr[data-child] > &[data-hover]:hover': {
+					backgroundColor: vars.color.background.emphasisInactive,
+				},
+
 				'tr[data-child][data-hover]:has(> &[data-hover]:hover) > &[data-hover]':
 					{
 						backgroundColor: vars.color.background.emphasisInactive,
