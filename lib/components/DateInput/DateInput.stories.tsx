@@ -53,7 +53,6 @@ const meta: Meta<typeof DateInput> = {
 	},
 	argTypes: {
 		attach: {
-			defaultValue: 'NONE',
 			description: 'Input attach',
 			options: {
 				// @ts-expect-error NONE does not exist on types
@@ -69,7 +68,6 @@ const meta: Meta<typeof DateInput> = {
 			},
 		},
 		prefixIcon: {
-			defaultValue: null,
 			description: 'Input prefix Icon',
 			options: {
 				// @ts-expect-error should be typed

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import { vanillaExtractPlugin } from '@vanilla-extract/vite-plugin';
+import { playwright } from '@vitest/browser-playwright';
 import { configDefaults, defineConfig } from 'vitest/config';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -31,7 +32,7 @@ export default defineConfig({
 		},
 		projects: [
 			{
-				extends: 'vite.config.ts',
+				extends: true,
 				plugins: [
 					// The plugin will run tests for the stories defined in your Storybook config
 					// See options at: https://storybook.js.org/docs/writing-tests/test-addon#storybooktest
@@ -48,7 +49,7 @@ export default defineConfig({
 					browser: {
 						enabled: true,
 						headless: true,
-						provider: 'playwright',
+						provider: playwright(),
 						// Vitest defaults to 414px, below the 1024px `desktop`
 						// breakpoint, which puts every story on its mobile branch.
 						instances: [
@@ -58,11 +59,10 @@ export default defineConfig({
 							},
 						],
 					},
-					setupFiles: ['.storybook/vitest.setup.ts'],
 				},
 			},
 			{
-				extends: 'vite.config.ts',
+				extends: true,
 				test: {
 					environment: 'jsdom',
 					globals: true,

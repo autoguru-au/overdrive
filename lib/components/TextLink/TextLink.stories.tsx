@@ -51,7 +51,6 @@ const meta = {
 	},
 	argTypes: {
 		icon: {
-			defaultValue: null,
 			description: 'Input field Icon',
 			options: ['Arrow Right', 'Chevron Right'],
 			mapping: {
@@ -61,21 +60,18 @@ const meta = {
 		},
 		noWrap: {
 			options: noWrapOptions,
-			defaultValue: false,
 			control: {
 				type: 'boolean',
 			},
 		},
 		transform: {
 			options: transformOptions,
-			defaultValue: null,
 			control: {
 				type: 'select',
 			},
 		},
 		weight: {
 			options: fontWeightOptions,
-			defaultValue: null,
 			control: {
 				type: 'select',
 			},
