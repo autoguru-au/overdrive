@@ -8,8 +8,18 @@ import { configDefaults, defineConfig } from 'vitest/config';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// `Features.DirSelector` from `lightningcss`, which isn't a direct dependency.
+const LIGHTNING_CSS_DIR_SELECTOR = 4;
+
 export default defineConfig({
 	plugins: [vanillaExtractPlugin()],
+	css: {
+		lightningcss: {
+			// Otherwise minifying turns `:dir(rtl)` into a list of `:lang()`
+			// checks, which ignore the `dir` attribute.
+			exclude: LIGHTNING_CSS_DIR_SELECTOR,
+		},
+	},
 	optimizeDeps: {
 		include: [
 			'@vanilla-extract/sprinkles/createRuntimeSprinkles',
