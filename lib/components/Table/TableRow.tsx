@@ -47,6 +47,21 @@ export interface TableRowProps extends TestIdProp {
 	intent?: TableRowContext['intent'];
 
 	/**
+	 * Marks the row as selected. Paints the selected background and a 2px
+	 * brand bar along the left edge of the row's first cell, which takes no
+	 * space and moves no content.
+	 *
+	 * Set it on every row of a table whose rows can be selected: `true` or
+	 * `false` is mirrored to `aria-selected`, so assistive tech announces the
+	 * state. Leave it undefined on rows that cannot be selected, which then
+	 * carry no `aria-selected` at all.
+	 *
+	 * @example
+	 * <TableRow selected={selectedIds.includes(row.id)}>…</TableRow>
+	 */
+	selected?: boolean;
+
+	/**
 	 * Opt-in entrance animation. When set to a number, the row's cells
 	 * animate in with a staggered slide-up-and-fade (translateY 12px → 0,
 	 * opacity 0 → 1, 300 ms with the decelerate easing token).
@@ -82,6 +97,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 			staggerIndex,
 			hover = true,
 			intent,
+			selected,
 			testId,
 		},
 		ref,
@@ -104,13 +120,14 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 					display="contents"
 					role="row"
 					onClick={onClick}
+					aria-selected={selected}
 					className={clsx(className, {
 						[rowEntering]: shouldAnimate,
 					})}
 					style={mergedStyle}
 					odComponent="table-row"
 					testId={testId}
-					{...dataAttrs({ hover, intent })}
+					{...dataAttrs({ hover, intent, selected })}
 				>
 					{children}
 				</Box>
