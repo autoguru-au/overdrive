@@ -5,12 +5,11 @@ name: Bun audit
 #
 # Report only: advisories never fail this workflow. It fails when the audit itself
 # could not run, so that an outage does not read as a clean result.
+#
+# This repository is public, so nothing here has a secret to leak. The weekly
+# report on `main` runs from a private repository instead.
 
 on:
-    schedule:
-        # 07:00 AEST every Monday
-        - cron: '0 21 * * 0'
-    workflow_dispatch:
     pull_request:
         paths:
             - 'bun.lock'
@@ -21,7 +20,7 @@ permissions:
     contents: read
 
 concurrency:
-    group: bun-audit-${{ github.event.pull_request.number || github.ref }}
+    group: bun-audit-${{ github.event.pull_request.number }}
     cancel-in-progress: true
 
 jobs:
@@ -46,21 +45,15 @@ jobs:
               run: bun test ./.github/scripts/bun-audit/report.bun-test.mjs
 
             - name: Audit
-              env:
-                  IS_PR: ${{ github.event_name == 'pull_request' }}
               run: |
                   set -euo pipefail
+                  mkdir "$RUNNER_TEMP/base"
+                  git show HEAD^1:package.json > "$RUNNER_TEMP/base/package.json"
+                  git show HEAD^1:bun.lock > "$RUNNER_TEMP/base/bun.lock"
+
                   # Exit code 1 also means "found advisories". report.mjs tells them apart.
                   bun audit --json > "$RUNNER_TEMP/audit.json" || true
-                  audits=("$RUNNER_TEMP/audit.json")
+                  (cd "$RUNNER_TEMP/base" && bun audit --json > "$RUNNER_TEMP/base.json" || true)
 
-                  if [ "$IS_PR" = true ]; then
-                    mkdir "$RUNNER_TEMP/base"
-                    git show HEAD^1:package.json > "$RUNNER_TEMP/base/package.json"
-                    git show HEAD^1:bun.lock > "$RUNNER_TEMP/base/bun.lock"
-                    (cd "$RUNNER_TEMP/base" && bun audit --json > "$RUNNER_TEMP/base.json" || true)
-                    audits+=("$RUNNER_TEMP/base.json")
-                  fi
-
-                  bun .github/scripts/bun-audit/report.mjs "${audits[@]}" > "$RUNNER_TEMP/report.md"
+                  bun .github/scripts/bun-audit/report.mjs "$RUNNER_TEMP/audit.json" "$RUNNER_TEMP/base.json" > "$RUNNER_TEMP/report.md"
                   cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
