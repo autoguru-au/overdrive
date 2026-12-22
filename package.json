@@ -249,7 +249,7 @@
 		"storybook-addon-tag-badges": "2.0.3",
 		"typescript": "5.9.3",
 		"url-loader": "4.1.1",
-		"vite": "7.1.12",
+		"vite": "7.3.8",
 		"vitest": "3.2.7",
 		"webpack": "5.102.1"
 	},
