@@ -6,7 +6,9 @@ import {
 	style,
 } from '@vanilla-extract/css';
 
+import { focusOutline } from '../../styles/focusOutline.css';
 import { LAYER_ORDER, cssLayerComponent } from '../../styles/layers.css';
+import { MOTION_OK } from '../../styles/motion.css';
 import { overdriveTokens as vars } from '../../themes/theme.css';
 
 globalLayer(LAYER_ORDER);
@@ -69,6 +71,36 @@ export const intentStripe = style({
 			selectors: {
 				':not(:first-child) > &': {
 					display: 'none',
+				},
+			},
+		},
+	},
+});
+
+export const expandButton = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			borderRadius: vars.border.radius.small,
+			color: vars.color.foreground.primary,
+			cursor: 'pointer',
+			selectors: {
+				'&:focus-visible': focusOutline,
+			},
+		},
+	},
+});
+
+export const expandCaret = style({
+	'@layer': {
+		[cssLayerComponent]: {
+			'@media': {
+				[MOTION_OK]: {
+					transition: `transform ${vars.animation.duration.medium} ${vars.animation.easing.standard}`,
+				},
+			},
+			selectors: {
+				[`${expandButton}[aria-expanded="true"] &`]: {
+					transform: 'rotate(180deg)',
 				},
 			},
 		},

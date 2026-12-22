@@ -37,8 +37,24 @@ export interface TableRowContext {
 	intent?: IntentStripeProps['intent'];
 }
 
+export interface TableChildRowContext {
+	/** The id of the child row's `<tr>`, which the parent's toggle controls. */
+	id: string;
+
+	/** The child row's position among its siblings, counted from 1. */
+	posInSet: number;
+
+	/** How many child rows the parent has. */
+	setSize: number;
+}
+
 const tableContext = createContext<TableContext | null>(null);
 const tableRowContext = createContext<TableRowContext | null>(null);
+const tableChildRowContext = createContext<TableChildRowContext | null>(null);
+
+export const TableChildRowContextProvider = tableChildRowContext.Provider;
+
+export const useTableChildRowContext = () => useContext(tableChildRowContext);
 
 export const TableContextProvider: FunctionComponent<
 	PropsWithChildren<TableContext>

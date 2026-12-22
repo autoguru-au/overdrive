@@ -7,6 +7,7 @@ import { Button } from '../Button/Button';
 import { DataTable } from '../DataTable/DataTable';
 import { FlexStack } from '../Flex/FlexStack';
 import { Heading } from '../Heading/Heading';
+import { SearchBar } from '../SearchBar/SearchBar';
 import { Text } from '../Text/Text';
 
 import { Table } from './Table';
@@ -916,5 +917,289 @@ export const IntentNoLayoutShift: StoryObj<IntentLayoutArgs> = {
 				await expect(measured()).toEqual(before);
 			});
 		}
+	},
+};
+
+interface RollUpChild {
+	id: string;
+	supplier: string;
+	location: string;
+	amount: string;
+}
+
+interface RollUpPayment {
+	id: string;
+	reference: string;
+	description: string;
+	amount: string;
+	children: RollUpChild[];
+}
+
+const ROLL_UP: RollUpPayment[] = [
+	{
+		id: 'p1',
+		reference: '1HGCM82605069',
+		description: '3 bookings collected',
+		amount: '$165.00',
+		children: [
+			{
+				id: 'p1-1',
+				supplier: 'Bridgestone',
+				location: 'Albion Park Rail NSW',
+				amount: '$55.00',
+			},
+			{
+				id: 'p1-2',
+				supplier: 'Bob Jane T-Marts',
+				location: 'Wollongong NSW',
+				amount: '$55.00',
+			},
+			{
+				id: 'p1-3',
+				supplier: 'Tyrepower',
+				location: 'Shellharbour NSW',
+				amount: '$55.00',
+			},
+		],
+	},
+	{
+		id: 'p2',
+		reference: '2FMDK3GC4BBA',
+		description: '2 bookings collected',
+		amount: '$110.00',
+		children: [
+			{
+				id: 'p2-1',
+				supplier: 'Midas',
+				location: 'Fortitude Valley QLD',
+				amount: '$55.00',
+			},
+			{
+				id: 'p2-2',
+				supplier: 'Ultra Tune',
+				location: 'Newstead QLD',
+				amount: '$55.00',
+			},
+		],
+	},
+	{
+		id: 'p3',
+		reference: '3VWFE21C04M',
+		description: '1 booking collected',
+		amount: '$55.00',
+		children: [],
+	},
+];
+
+const matchesSearch = (payment: RollUpPayment, search: string) => {
+	const needle = search.trim().toLowerCase();
+	if (!needle) return true;
+	return [
+		payment.reference,
+		payment.description,
+		...payment.children.flatMap((child) => [
+			child.supplier,
+			child.location,
+		]),
+	].some((field) => field.toLowerCase().includes(needle));
+};
+
+interface RollUpTableProps {
+	initiallyOpen?: string[];
+	withSearch?: boolean;
+}
+
+const RollUpTable = ({
+	initiallyOpen = [],
+	withSearch = false,
+}: RollUpTableProps) => {
+	const [open, setOpen] = useState<Record<string, boolean>>(() =>
+		Object.fromEntries(initiallyOpen.map((id) => [id, true])),
+	);
+	const [search, setSearch] = useState('');
+	const payments = ROLL_UP.filter((payment) =>
+		matchesSearch(payment, search),
+	);
+
+	return (
+		<FlexStack gap="4">
+			{withSearch ? (
+				<SearchBar
+					placeholder="Search payments and suppliers"
+					onChange={setSearch}
+				/>
+			) : null}
+			<Table columnTemplate="auto 1fr 2fr auto auto">
+				<TableRowGroup>
+					<TableRow>
+						<TableHeadCell />
+						<TableHeadCell>Reference</TableHeadCell>
+						<TableHeadCell>Description</TableHeadCell>
+						<TableHeadCell align="right">Amount</TableHeadCell>
+						<TableHeadCell>Actions</TableHeadCell>
+					</TableRow>
+				</TableRowGroup>
+				<TableRowGroup>
+					{payments.map((payment) => (
+						<TableRow
+							key={payment.id}
+							expandable={payment.children.length > 0}
+							expanded={open[payment.id]}
+							onExpandedChange={(expanded) =>
+								setOpen((prev) => ({
+									...prev,
+									[payment.id]: expanded,
+								}))
+							}
+							expandLabel={`Bookings in ${payment.reference}`}
+							childRows={payment.children.map((child) => (
+								<TableRow key={child.id}>
+									<TableCell />
+									<TableCell>
+										<FlexStack gap="1">
+											<Text size="3" strong>
+												{child.supplier}
+											</Text>
+											<Text size="2" color="secondary">
+												{child.location}
+											</Text>
+										</FlexStack>
+									</TableCell>
+									<TableCell align="right">
+										{child.amount}
+									</TableCell>
+									<TableCell />
+								</TableRow>
+							))}
+						>
+							<TableCell>
+								<Text size="3" strong>
+									{payment.reference}
+								</Text>
+							</TableCell>
+							<TableCell>{payment.description}</TableCell>
+							<TableCell align="right">
+								{payment.amount}
+							</TableCell>
+							<TableCell>
+								<Button
+									size="small"
+									variant="secondary"
+									minimal
+									aria-label={`Download ${payment.reference}`}
+									onClick={(event) => event.stopPropagation()}
+								>
+									Download
+								</Button>
+							</TableCell>
+						</TableRow>
+					))}
+				</TableRowGroup>
+			</Table>
+		</FlexStack>
+	);
+};
+
+const rollUpDocs = (story: string) => ({
+	docs: { description: { story } },
+});
+
+/**
+ * Roll-up rows, collapsed. `expandable` adds a leading cell with a disclosure
+ * button; the row itself toggles too. The leading cell is an extra column, so
+ * the table gives it a track in `columnTemplate` and the header row an empty
+ * `TableHeadCell`. A payment with no children passes `expandable={false}`,
+ * which keeps the leading cell empty so its columns still line up.
+ *
+ * Anything interactive in the row, such as the Download button here, calls
+ * `event.stopPropagation()` in its click handler so it does not toggle the
+ * row.
+ */
+export const ExpandableCollapsed: Story = {
+	parameters: rollUpDocs(
+		'Collapsed roll-up rows. State is controlled and keyed by row id.',
+	),
+	render: () => <RollUpTable />,
+};
+
+/**
+ * One parent expanded. Its child rows follow it, rest on
+ * `background.emphasisLight` and take their own hover. The parent takes
+ * `background.emphasisInactive`. Child rows get an empty leading cell, so
+ * their columns line up with the parent's.
+ */
+export const ExpandableExpanded: Story = {
+	render: () => <RollUpTable initiallyOpen={['p1']} />,
+};
+
+/**
+ * Several parents stay open at once: the open state is a map keyed by row
+ * id, not a single value, so opening one never closes another.
+ */
+export const ExpandableTwoOpen: Story = {
+	render: () => <RollUpTable initiallyOpen={['p1', 'p2']} />,
+};
+
+/**
+ * Search matches child fields but returns the parent. Filter the parents
+ * with a predicate that also reads their children, and render the children
+ * through `childRows` unchanged. Because the open state is keyed by row id,
+ * an open parent stays open while the search narrows and widens.
+ *
+ * Try "Midas": the second payment stays, and opening it shows the match.
+ */
+export const ExpandableSearchReturnsParent: Story = {
+	render: () => <RollUpTable withSearch initiallyOpen={['p2']} />,
+};
+
+/**
+ * Interaction test: the disclosure button is reachable by Tab, flips
+ * `aria-expanded` on Enter, Space and a row click, and adds and removes the
+ * child rows from the accessibility tree.
+ */
+export const ExpandableInteractionTest: Story = {
+	tags: ['test', '!autodocs', 'skip-themes'],
+	parameters: { chromatic: { disable: true } },
+	render: () => <RollUpTable />,
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const toggle = () =>
+			canvas.getByRole('button', {
+				name: `Bookings in ${ROLL_UP[0].reference}`,
+			});
+		const childText = ROLL_UP[0].children[0].supplier;
+
+		await step('Tab reaches the toggle, collapsed', async () => {
+			await userEvent.tab();
+			await expect(toggle()).toHaveFocus();
+			await expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+			await expect(canvas.queryByText(childText)).toBeNull();
+		});
+
+		await step('Enter expands and adds the children', async () => {
+			await userEvent.keyboard('{Enter}');
+			await expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+			await expect(canvas.getByText(childText)).toBeVisible();
+		});
+
+		await step('Space collapses and removes the children', async () => {
+			await userEvent.keyboard(' ');
+			await expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+			await expect(canvas.queryByText(childText)).toBeNull();
+		});
+
+		await step('a row click expands it', async () => {
+			await userEvent.click(canvas.getByText(ROLL_UP[0].description));
+			await expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+		});
+
+		await step('Download does not toggle the row', async () => {
+			await userEvent.click(
+				canvas.getByRole('button', {
+					name: `Download ${ROLL_UP[0].reference}`,
+				}),
+			);
+			await expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+		});
 	},
 };
