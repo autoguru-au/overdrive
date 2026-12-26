@@ -165,6 +165,7 @@ export const withEnhancedInput = <
 				suffixIcon,
 				wrapperRef,
 				autoFocus,
+				autoComplete = 'off',
 				attach,
 				borderMerged,
 				...rest
@@ -273,6 +274,7 @@ export const withEnhancedInput = <
 					disabled,
 					value,
 					autoFocus,
+					autoComplete,
 					className: inputItselfClassName,
 					placeholder: notch ? undefined : placeholder,
 					ref,

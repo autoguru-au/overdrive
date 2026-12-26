@@ -777,7 +777,6 @@ const AutoSuggestInputPrimitive = withEnhancedInput<{ clearLabel: string }>(
 					ref={handleRef}
 					autoCapitalize="none"
 					spellCheck="false"
-					autoComplete="off"
 					className={[fieldClassName, styles.inputPrimitive]}
 					{...rest}
 					type="search"

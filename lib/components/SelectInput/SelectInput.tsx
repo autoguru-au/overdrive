@@ -40,7 +40,6 @@ export const SelectInput = withEnhancedInput<
 				{...field}
 				{...rest}
 				className={[styles.input, styles.paddedInput, field.className]}
-				autoComplete="off"
 			/>
 			{isLoading ? null : (
 				<Box

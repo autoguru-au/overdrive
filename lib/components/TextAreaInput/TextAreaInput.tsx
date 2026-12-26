@@ -23,7 +23,6 @@ export const TextAreaInput = withEnhancedInput<
 			{...eventHandlers}
 			{...field}
 			{...rest}
-			autoComplete="off"
 			maxLength={rest.maxLength || MAX_TEXT_AREA_INPUT_LENGTH}
 		/>
 	),

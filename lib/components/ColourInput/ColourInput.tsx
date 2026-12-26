@@ -71,7 +71,6 @@ export const ColourInput = withEnhancedInput<{}, HTMLInputElement>(
 					{...field}
 					{...rest}
 					className={[styles.input, field.className]}
-					autoComplete="off"
 				/>
 			</Box>
 		);
