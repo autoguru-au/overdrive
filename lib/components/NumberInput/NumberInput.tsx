@@ -57,7 +57,6 @@ export const NumberInput = withEnhancedInput<NumberInputProps>(
 				onChange={onChange}
 				{...incomingFieldProps}
 				{...rest}
-				autoComplete="off"
 				type={type}
 				value={value}
 				max={max || MAX_NUMBER_INPUT_VALUE}

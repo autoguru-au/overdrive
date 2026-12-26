@@ -166,6 +166,7 @@ export const withEnhancedInput = <
 				suffixIcon,
 				wrapperRef,
 				autoFocus,
+				autoComplete = 'off',
 				attach,
 				borderMerged,
 				'aria-describedby': describedBy,
@@ -282,6 +283,7 @@ export const withEnhancedInput = <
 					disabled,
 					value,
 					autoFocus,
+					autoComplete,
 					className: inputItselfClassName,
 					placeholder: notch ? undefined : placeholder,
 					'aria-describedby':
