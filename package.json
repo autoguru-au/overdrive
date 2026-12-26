@@ -228,7 +228,7 @@
 		"mockdate": "3.0.5",
 		"playwright": "1.56.1",
 		"plop": "4.0.4",
-		"postcss": "8.5.6",
+		"postcss": "8.5.23",
 		"prettier": "3.6.2",
 		"prop-types": "15.8.1",
 		"rand-seed": "3.0.0",
