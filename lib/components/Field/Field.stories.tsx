@@ -299,7 +299,8 @@ const EMAIL_ERROR = 'Enter a full email address.';
  * An error belongs to the control, not to `Field`. It shows in the hint line
  * under the input, which `reserveHintSpace` already holds open, so nothing
  * moves when it appears. The description stays where it is, above the
- * control, and the control points at both with `aria-describedby`.
+ * control. The caller points the control at the description, and the input
+ * adds its own hint line and `aria-invalid`.
  */
 export const WithError: Story = {
 	play: async ({ canvasElement, step }) => {
@@ -324,11 +325,10 @@ export const WithError: Story = {
 				notch={false}
 				required
 				value="driver@"
-				aria-describedby={`${descriptionId('field-error')} field-error-message`}
-				aria-invalid
+				aria-describedby={descriptionId('field-error')}
 				isTouched
 				isValid={false}
-				hintText={<span id="field-error-message">{EMAIL_ERROR}</span>}
+				hintText={EMAIL_ERROR}
 				reserveHintSpace
 			/>
 		),
@@ -641,8 +641,8 @@ interface ValidatedEmailInputProps
 /**
  * A `TextInput` that validates when the user leaves it and clears the error as
  * soon as the value is fixed, the timing Modern Web Guidance recommends. While
- * the error shows, the control points at it as well as at the description, so a
- * screen reader reads the message and not only "invalid".
+ * the error shows, the input describes itself by it as well as by the
+ * description, so a screen reader reads the message and not only "invalid".
  */
 const ValidatedEmailInput = ({
 	id,
@@ -654,7 +654,6 @@ const ValidatedEmailInput = ({
 	const [isValid, setIsValid] = useState(true);
 	const [isTouched, setIsTouched] = useState(false);
 	const showError = isTouched && !isValid;
-	const errorId = `${id}-error`;
 
 	return (
 		<TextInput
@@ -664,15 +663,10 @@ const ValidatedEmailInput = ({
 			placeholder={placeholder}
 			notch={false}
 			required
-			aria-describedby={
-				showError ? `${describedBy} ${errorId}` : describedBy
-			}
-			aria-invalid={showError}
+			aria-describedby={describedBy}
 			isTouched={isTouched}
 			isValid={isValid}
-			hintText={
-				showError ? <span id={errorId}>{errorText}</span> : undefined
-			}
+			hintText={showError ? errorText : undefined}
 			reserveHintSpace
 			onBlur={(event) => {
 				setIsTouched(true);
@@ -825,7 +819,7 @@ export const ZeroLayoutShift: StoryObj<ZeroLayoutShiftArgs> = {
 						0,
 					),
 				);
-				await expect(input).toHaveAttribute('aria-invalid', 'false');
+				await expect(input).not.toHaveAttribute('aria-invalid');
 				await expect(boxOf(field)).toEqual(initial);
 			},
 		);

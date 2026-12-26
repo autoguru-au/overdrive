@@ -137,6 +137,40 @@ describe('DateInput', () => {
 		}
 	});
 
+	it('names the group of segments by its label', () => {
+		render(<DateInput name="dob" placeholder="" label="Date of birth" />);
+
+		expect(
+			screen.getByRole('group', { name: 'Date of birth' }),
+		).toBeInTheDocument();
+	});
+
+	it('ties the hint and the error to the group and its segments', () => {
+		const props = {
+			name: 'dob',
+			placeholder: '',
+			label: 'Date of birth',
+			value: '2050-10-13',
+			hintText: 'Enter a day in the past.',
+		};
+		const { rerender } = render(<DateInput {...props} />);
+
+		const group = screen.getByRole('group', { name: 'Date of birth' });
+		const segments = screen.getAllByRole('spinbutton');
+		// React Aria adds the chosen date to the description of the group.
+		expect(group).toHaveAccessibleDescription(
+			expect.stringContaining(props.hintText),
+		);
+		for (const segment of segments) expect(segment).toBeValid();
+
+		rerender(<DateInput {...props} isTouched isValid={false} />);
+
+		expect(group).toHaveAccessibleDescription(
+			expect.stringContaining(props.hintText),
+		);
+		for (const segment of segments) expect(segment).toBeInvalid();
+	});
+
 	it('marks dates outside min/max constraints as invalid', async () => {
 		const ariaInvalidTrue = 'true';
 

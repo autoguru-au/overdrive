@@ -13,6 +13,8 @@ export interface HintTextProps {
 	disabled?: boolean;
 	size?: InputSize;
 	className?: string;
+	/** Set only while the hint shows, so nothing points at a reserved blank line. */
+	id?: string;
 }
 
 export const HintText: FunctionComponent<HintTextProps> = ({
@@ -21,6 +23,7 @@ export const HintText: FunctionComponent<HintTextProps> = ({
 	hintText,
 	size = 'medium',
 	className = '',
+	id,
 }) => {
 	if (!hintText && !reserveHintSpace) return null;
 
@@ -29,6 +32,7 @@ export const HintText: FunctionComponent<HintTextProps> = ({
 	return (
 		<Text
 			as="p"
+			id={showHintText ? id : undefined}
 			size={size === 'large' ? '4' : '2'}
 			color="unset"
 			className={clsx(
