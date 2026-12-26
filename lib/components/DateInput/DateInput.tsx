@@ -44,6 +44,9 @@ function createCalendar(identifier: string) {
 	throw new Error(`Unsupported calendar configured ${identifier}`);
 }
 
+const isAriaInvalid = (value: React.AriaAttributes['aria-invalid']) =>
+	value !== undefined && value !== false && value !== 'false';
+
 const defaultCalendarOptions: DatePickerProps['calendarOptions'] = {
 	allowPastDate: true,
 };
@@ -185,11 +188,14 @@ export const DateInput = withEnhancedInput<DateInputProps>(
 		const hookProps = {
 			...filteredProps,
 			isDisabled: field.disabled,
+			// `false` would switch off the check of `min` and `max`.
+			isInvalid: isAriaInvalid(field['aria-invalid']) || undefined,
 			onBlur: handleBlur,
 			onChange: handleDateChange,
 			onFocus: handleFocus,
 			value: selectedDate,
-			label,
+			// No label element is drawn here, so the name goes on the group itself.
+			'aria-label': label,
 			minValue: min ? safeParseDateString(min) : undefined,
 			maxValue: max ? safeParseDateString(max) : undefined,
 		};

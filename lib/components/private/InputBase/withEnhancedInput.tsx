@@ -15,6 +15,7 @@ import React, {
 	type Ref,
 	type RefObject,
 	useCallback,
+	useId,
 	useState,
 } from 'react';
 
@@ -167,6 +168,8 @@ export const withEnhancedInput = <
 				autoFocus,
 				attach,
 				borderMerged,
+				'aria-describedby': describedBy,
+				'aria-invalid': ariaInvalid,
 				...rest
 			},
 			ref,
@@ -187,6 +190,12 @@ export const withEnhancedInput = <
 
 			const [isActive, setActive] = useState<boolean>(false);
 			const [isHovered, setIsHovered] = useState<boolean>(false);
+
+			// Not made from the `id`, which defaults to `name` and may repeat on a page.
+			const hintId = useId();
+			const isHintShown = Boolean(hintText) && !disabled;
+			// The same rule that draws the field in its error colours.
+			const isInvalid = isTouched === true && !isValid && !disabled;
 
 			const isEmpty =
 				primitiveType === 'date' && value === '' ? false : value === '';
@@ -275,6 +284,9 @@ export const withEnhancedInput = <
 					autoFocus,
 					className: inputItselfClassName,
 					placeholder: notch ? undefined : placeholder,
+					'aria-describedby':
+						clsx(describedBy, isHintShown && hintId) || undefined,
+					'aria-invalid': ariaInvalid ?? (isInvalid || undefined),
 					ref,
 				},
 				prefixed: Boolean(prefixIcon),
@@ -380,6 +392,7 @@ export const withEnhancedInput = <
 					</NotchedBase>
 					{hintText || reserveHintSpace ? (
 						<HintText
+							id={hintId}
 							className={derivedColours.colour}
 							hintText={hintText}
 							disabled={disabled}
