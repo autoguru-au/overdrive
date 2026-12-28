@@ -33,7 +33,6 @@ const meta: Meta<typeof ColourInput> = {
 			},
 		},
 		attach: {
-			defaultValue: 'NONE',
 			description: 'Input attach',
 			options: Object.values(attachOptions),
 			control: {
@@ -41,7 +40,6 @@ const meta: Meta<typeof ColourInput> = {
 			},
 		},
 		suffixIcon: {
-			defaultValue: null,
 			description: 'Input suffix Icon',
 			...argTypesExampleIcons,
 		},

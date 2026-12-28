@@ -16,7 +16,7 @@
 		"allowJs": true,
 		"target": "esnext",
 		"module": "esnext",
-		"moduleResolution": "node",
+		"moduleResolution": "bundler",
 		"jsx": "react",
 		"lib": ["dom", "ESNext"],
 		"noFallthroughCasesInSwitch": true,
@@ -30,7 +30,7 @@
 		"allowSyntheticDefaultImports": true,
 		"downlevelIteration": true,
 		"esModuleInterop": false,
-		"types": ["vitest/globals"]
+		"types": ["node", "vitest/globals"]
 	},
 	"ts-node": {
 		"compilerOptions": {

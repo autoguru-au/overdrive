@@ -11,7 +11,6 @@ export const globalTypes = {
 	theme: {
 		name: 'theme',
 		description: 'Global theme for components',
-		defaultValue: themes.baseTheme.name,
 		title: 'theme',
 		toolbar: {
 			icon: 'mirror',
@@ -36,7 +35,6 @@ export const globalTypes = {
 	overrideColours: {
 		name: 'overrides',
 		description: 'Primary background colour override',
-		defaultValue: 'defaults',
 		toolbar: {
 			icon: 'paintbrush',
 			items: ['defaults', 'bright', 'dark'],
@@ -48,6 +46,10 @@ export const globalTypes = {
 };
 
 const preview: Preview = {
+	initialGlobals: {
+		theme: themes.baseTheme.name,
+		overrideColours: 'defaults',
+	},
 	decorators: [withOverdriveTheme],
 
 	parameters: {

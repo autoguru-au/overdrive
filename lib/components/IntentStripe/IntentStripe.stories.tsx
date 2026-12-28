@@ -17,7 +17,6 @@ export default {
 				'warning',
 				'danger',
 			] as Intent[],
-			defaultValue: 'primary',
 			control: {
 				type: 'select',
 			},

@@ -78,13 +78,11 @@ const meta: Meta<typeof AutoSuggest> = {
 					mockSuggestions.map((item) => [item.text, item]),
 				),
 			},
-			defaultValue: null,
 			control: {
 				type: 'select',
 			},
 		},
 		attach: {
-			defaultValue: 'NONE',
 			description: 'Input attach',
 			options: Object.values(attachOptions),
 			control: {
@@ -92,12 +90,10 @@ const meta: Meta<typeof AutoSuggest> = {
 			},
 		},
 		fieldIcon: {
-			defaultValue: null,
 			description: 'Input field Icon',
 			...argTypesExampleIcons,
 		},
 		prefixIcon: {
-			defaultValue: null,
 			description: 'Input prefix Icon',
 			...argTypesExampleIcons,
 		},

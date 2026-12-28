@@ -2,7 +2,7 @@ import { addons } from 'storybook/manager-api';
 import {
 	defaultConfig,
 	type TagBadgeParameters,
-} from 'storybook-addon-tag-badges';
+} from 'storybook-addon-tag-badges/manager-helpers';
 
 import agTheme from './ag-theme';
 

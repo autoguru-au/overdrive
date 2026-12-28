@@ -68,11 +68,9 @@ const meta: Meta<typeof NumberInput> = {
 	argTypes: {
 		prefixIcon: {
 			...argTypesExampleIcons,
-			defaultValue: null,
 			description: 'Input prefix Icon',
 		},
 		attach: {
-			defaultValue: 'NONE',
 			description: 'Input attach',
 			options: Object.values(attachOptions),
 			control: {
@@ -81,11 +79,9 @@ const meta: Meta<typeof NumberInput> = {
 		},
 		suffixIcon: {
 			...argTypesExampleIcons,
-			defaultValue: null,
 			description: 'Input suffix Icon',
 		},
 		maxLength: {
-			defaultValue: null,
 			description: 'Set the max length of the number',
 			control: {
 				type: 'number',

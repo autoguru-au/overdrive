@@ -46,7 +46,6 @@ const meta: Meta = {
 	},
 	argTypes: {
 		attach: {
-			defaultValue: 'NONE',
 			description: 'Input attach',
 			options: Object.keys(attachOptions),
 			control: {
@@ -55,17 +54,14 @@ const meta: Meta = {
 		},
 		prefixIcon: {
 			...argTypesExampleIcons,
-			defaultValue: null,
 			description: 'Input prefix Icon',
 		},
 		suffixIcon: {
 			...argTypesExampleIcons,
-			defaultValue: null,
 			description: 'Input suffix Icon',
 		},
 		backgroundColour: boxArgTypes['backgroundColour'],
 		maxLength: {
-			defaultValue: null,
 			description: 'Set the max length of the input',
 			control: {
 				type: 'number',
