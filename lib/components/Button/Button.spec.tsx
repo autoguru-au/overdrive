@@ -350,6 +350,36 @@ describe('<Button />', () => {
 		).toHaveAttribute(ARIA_PRESSED, 'true');
 	});
 
+	const ARIA_BUSY = 'aria-busy';
+
+	it('forwards aria-busy so a button that keeps its label can say it is working', () => {
+		const { rerender } = render(<Button aria-busy>Load more</Button>);
+		const button = screen.getByRole('button', { name: 'Load more' });
+		expect(button).toHaveAttribute(ARIA_BUSY, 'true');
+		expect(button).toBeEnabled();
+
+		rerender(<Button aria-busy={false}>Load more</Button>);
+		expect(button).toHaveAttribute(ARIA_BUSY, 'false');
+	});
+
+	it('renders no aria-busy attribute by default', () => {
+		render(<Button>Not busy</Button>);
+		expect(
+			screen.getByRole('button', { name: 'Not busy' }),
+		).not.toHaveAttribute(ARIA_BUSY);
+	});
+
+	it('keeps the aria-busy of an as element when the prop is unset', () => {
+		render(
+			<Button as={<button type="button" aria-busy="true" />}>
+				Own state
+			</Button>,
+		);
+		expect(
+			screen.getByRole('button', { name: 'Own state' }),
+		).toHaveAttribute(ARIA_BUSY, 'true');
+	});
+
 	it('is keyboard accessible', async () => {
 		const user = userEvent.setup();
 		const handleClick = vi.fn();

@@ -86,6 +86,13 @@ export interface ButtonProps
 	 * the double-click guard.
 	 */
 	'aria-pressed'?: AriaAttributes['aria-pressed'];
+	/**
+	 * Says that the button is working while it keeps its label and can still
+	 * be reached, as a "Load more" does. When unset, no `aria-busy` attribute
+	 * is rendered. `isLoading` does not set it: that disables the button and
+	 * puts a spinner in place of the label.
+	 */
+	'aria-busy'?: AriaAttributes['aria-busy'];
 }
 
 const Spinner = ({
@@ -188,6 +195,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 			'aria-expanded': ariaExpanded,
 			'aria-haspopup': ariaHasPopup,
 			'aria-pressed': ariaPressed,
+			'aria-busy': ariaBusy,
 		},
 		ref,
 	) => {
@@ -254,10 +262,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 			'aria-describedby': ariaDescribedBy,
 			'aria-expanded': ariaExpanded,
 			'aria-haspopup': ariaHasPopup,
-			// Only when set, so an `as` element keeps its own aria-pressed.
+			// Only when set, so an `as` element keeps its own.
 			...(ariaPressed === undefined
 				? {}
 				: { 'aria-pressed': ariaPressed }),
+			...(ariaBusy === undefined ? {} : { 'aria-busy': ariaBusy }),
 			'data-loading': isLoading ? '' : undefined,
 
 			onBlur,
