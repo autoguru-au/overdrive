@@ -1,5 +1,12 @@
 # @autoguru/overdrive
 
+## 10.0.1
+
+### Patch Changes
+
+- 6d1aa16: Build `@autoguru/overdrive/compiled` with Vite 8. The CSS rules and class names
+  are the same, but their order in `compiled/styles.css` has changed.
+
 ## 10.0.0
 
 ### Major Changes
