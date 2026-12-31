@@ -111,7 +111,6 @@ lenses:
               - '**/__snapshots__/**'
               - '**/test/**'
               - '**/*.stories.{ts,tsx}'
-              - '.storybook/vitest.setup.ts'
           exclude:
               - '**/bun.lock'
               - '**/*.{png,jpg,jpeg,gif,svg,webp,ico,woff,woff2,ttf,otf,eot}'
